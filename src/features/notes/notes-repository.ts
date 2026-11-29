@@ -160,7 +160,7 @@ export async function ensureInitialNotes(
       now,
       createId(),
       rootId,
-      'Как быстро работать как в Notion',
+      'Как быстро работать с заметками',
       now,
       createId(),
       rootId,
@@ -394,7 +394,7 @@ export async function ensureDemoNotePages(
       createId(),
       sotaqIdeasId,
       'Что уже работает стабильно',
-      'Локальная SQLite (v7), авторизация с ролями Admin/User, Канбан с drag-and-drop, To-Do со связью с доской и этот Notion-редактор.',
+      'Локальная SQLite, авторизация с ролями Admin/User, Канбан, задачи, привычки, фокус и блочный редактор заметок.',
       now,
     );
 
@@ -487,7 +487,7 @@ export async function ensureDemoNotePages(
       now,
       createId(),
       journalId,
-      'Нажмите Enter в середине строки или Tab для вложенного пункта — всё работает как в Notion.',
+      'Нажмите Enter в середине строки или Tab для вложенного пункта — всё редактируется прямо по месту.',
       now,
       createId(),
       journalId,

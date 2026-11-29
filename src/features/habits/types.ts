@@ -72,7 +72,7 @@ export const HABIT_MAP_STYLES: readonly {
 }[] = [
   { key: 'voronoi', label: 'Вороной', subtitle: 'Органическая мозаика', icon: 'sparkles' },
   { key: 'crystal', label: 'Кристалл', subtitle: 'Острые грани-самоцветы', icon: 'zap' },
-  { key: 'grid', label: 'Сетка', subtitle: 'Календарь в стиле GitHub', icon: 'calendarDays' },
+  { key: 'grid', label: 'Сетка', subtitle: 'Календарная тепловая сетка', icon: 'calendarDays' },
 ] as const;
 
 export const MONTH_NAMES_RU = [

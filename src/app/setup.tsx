@@ -78,7 +78,7 @@ export default function SetupScreen() {
               <TextInput
                 value={displayName}
                 onChangeText={setDisplayName}
-                placeholder="Например: Стас"
+                placeholder="Ваше имя"
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.input,

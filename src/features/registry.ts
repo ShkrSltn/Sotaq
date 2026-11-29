@@ -100,7 +100,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
     key: 'notes',
     title: 'Заметки',
     shortTitle: 'Заметки',
-    description: 'Блочный редактор мыслей в стиле Notion',
+    description: 'Блочный редактор заметок и страниц',
     icon: 'notes',
     route: '/notes' as Href,
     status: 'active',

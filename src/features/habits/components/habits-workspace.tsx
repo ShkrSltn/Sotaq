@@ -14,7 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
 import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { HistoryToast, UndoRedoButtons } from '@/components/undo-redo-bar';
+import { useToast } from '@/components/toast-context';
+import { UndoRedoButtons } from '@/components/undo-redo-bar';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
 import { HabitDialog } from '@/features/habits/components/habit-dialog';
@@ -58,6 +59,7 @@ export function HabitsWorkspace() {
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
+  const toast = useToast();
 
   const [habits, setHabits] = useState<HabitWithStats[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,27 +85,9 @@ export function HabitsWorkspace() {
   const pastRef = useRef<HabitsSnapshot[]>([]);
   const futureRef = useRef<HabitsSnapshot[]>([]);
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const historyBusyRef = useRef(false);
 
   const currentTodayKey = todayKey();
-
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => setToast(null), 1800);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
 
   const syncHistoryMeta = useCallback(() => {
     setHistoryMeta({
@@ -164,11 +148,11 @@ export function HabitsWorkspace() {
       await restoreHabitsSnapshot(db, userId, prev);
       await refresh();
       syncHistoryMeta();
-      showToast('Отменено');
+      toast.show({ title: 'Отменено', tone: 'undo' });
     } finally {
       historyBusyRef.current = false;
     }
-  }, [db, userId, refresh, syncHistoryMeta, showToast]);
+  }, [db, userId, refresh, syncHistoryMeta, toast]);
 
   const handleRedo = useCallback(async () => {
     if (!userId || historyBusyRef.current || futureRef.current.length === 0) {
@@ -185,11 +169,11 @@ export function HabitsWorkspace() {
       await restoreHabitsSnapshot(db, userId, next);
       await refresh();
       syncHistoryMeta();
-      showToast('Возвращено');
+      toast.show({ title: 'Возвращено', tone: 'undo', icon: 'redo' });
     } finally {
       historyBusyRef.current = false;
     }
-  }, [db, userId, refresh, syncHistoryMeta, showToast]);
+  }, [db, userId, refresh, syncHistoryMeta, toast]);
 
   const stepPeriod = useCallback(
     (delta: -1 | 1) => {
@@ -350,6 +334,12 @@ export function HabitsWorkspace() {
       markDone,
     );
     await refresh();
+    toast.show({
+      title: markDone ? 'Все привычки отмечены' : 'Все отметки сняты',
+      description: formatDateKeyRu(dateKey),
+      tone: markDone ? 'success' : 'undo',
+      action: { label: 'Отменить', onPress: handleUndo },
+    });
   }
 
   async function handleMoveHabitOrder(habitId: string, delta: -1 | 1) {
@@ -400,12 +390,19 @@ export function HabitsWorkspace() {
   }
 
   async function handleDeleteHabit(habitId: string) {
+    const target = habits.find((h) => h.id === habitId);
     await pushSnapshot();
     await deleteHabit(db, habitId);
     if (selectedHabitId === habitId) {
       setSelectedHabitId('all');
     }
     await refresh();
+    toast.show({
+      title: 'Привычка удалена',
+      description: target?.title,
+      tone: 'danger',
+      action: { label: 'Отменить', onPress: handleUndo },
+    });
   }
 
   if (loading) {
@@ -1158,7 +1155,7 @@ export function HabitsWorkspace() {
         onDelete={handleDeleteHabit}
       />
 
-      <HistoryToast message={toast} colors={colors} />
+
     </View>
     </ContentFade>
   );
@@ -1181,8 +1178,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   toolbarDesktop: {
+    height: 56,
     paddingHorizontal: 28,
-    paddingVertical: 14,
   },
   toolbarMobile: {
     paddingHorizontal: 12,

@@ -796,7 +796,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   topBar: {
-    height: 48,
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -1014,7 +1014,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   footer: {
-    padding: 10,
+    height: 60,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   footerBtn: {

@@ -1,20 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 import {
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  type TextInputKeyPressEvent,
-  View,
-} from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+    Modal,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    type TextInputKeyPressEvent,
+    View,
+} from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
-import { type NotePageRecord, resolveNotePageIcon } from '@/features/notes/types';
+import type { NotePageRecord } from '@/features/notes/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
 type Props = {
@@ -41,7 +41,7 @@ function QuickFindModalContent({
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const pageById = useMemo(() => new Map(pages.map((p) => [p.id, p])), [pages]);
@@ -56,7 +56,8 @@ function QuickFindModalContent({
 
   const canCreateFromQuery = query.trim().length > 0;
   const totalOptions = filtered.length + (canCreateFromQuery ? 1 : 0);
-  const clampedIndex = totalOptions > 0 ? Math.min(selectedIndex, totalOptions - 1) : 0;
+  const clampedIndex =
+    totalOptions > 0 ? Math.min(selectedIndex, totalOptions - 1) : 0;
 
   function getBreadcrumbPath(page: NotePageRecord): string {
     const parts: string[] = [];
@@ -68,10 +69,10 @@ function QuickFindModalContent({
       if (!parent) {
         break;
       }
-      parts.unshift(parent.title.trim() || 'Без названия');
+      parts.unshift(parent.title.trim() || "Без названия");
       parentId = parent.parentId;
     }
-    return parts.join(' / ');
+    return parts.join(" / ");
   }
 
   function confirmSelection(indexToRun: number) {
@@ -86,22 +87,22 @@ function QuickFindModalContent({
 
   function handleKeyPress(event: TextInputKeyPressEvent) {
     const key = event.nativeEvent.key;
-    if (key === 'Escape') {
+    if (key === "Escape") {
       onClose();
       return;
     }
-    if (key === 'ArrowDown' && totalOptions > 0) {
-      if (Platform.OS === 'web') event.preventDefault();
+    if (key === "ArrowDown" && totalOptions > 0) {
+      if (Platform.OS === "web") event.preventDefault();
       setSelectedIndex((prev) => (prev + 1) % totalOptions);
       return;
     }
-    if (key === 'ArrowUp' && totalOptions > 0) {
-      if (Platform.OS === 'web') event.preventDefault();
+    if (key === "ArrowUp" && totalOptions > 0) {
+      if (Platform.OS === "web") event.preventDefault();
       setSelectedIndex((prev) => (prev - 1 + totalOptions) % totalOptions);
       return;
     }
-    if (key === 'Enter' && totalOptions > 0) {
-      if (Platform.OS === 'web') event.preventDefault();
+    if (key === "Enter" && totalOptions > 0) {
+      if (Platform.OS === "web") event.preventDefault();
       confirmSelection(clampedIndex);
     }
   }
@@ -122,7 +123,8 @@ function QuickFindModalContent({
             styles.dialog,
             !isDesktop ? styles.dialogMobile : null,
             { backgroundColor: colors.surface, borderColor: colors.line },
-          ]}>
+          ]}
+        >
           <View style={[styles.searchRow, { borderBottomColor: colors.line }]}>
             <AppIcon name="search" size="md" color={colors.muted} />
             <TextInput
@@ -168,7 +170,9 @@ function QuickFindModalContent({
 
           <ScrollView style={styles.results} keyboardShouldPersistTaps="always">
             {filtered.length === 0 && !canCreateFromQuery ? (
-              <Text style={[styles.empty, { color: colors.muted }]}>Нет страниц</Text>
+              <Text style={[styles.empty, { color: colors.muted }]}>
+                Нет страниц
+              </Text>
             ) : (
               <>
                 {filtered.map((page, idx) => {
@@ -181,31 +185,35 @@ function QuickFindModalContent({
                       onHoverIn={() => setSelectedIndex(idx)}
                       style={[
                         styles.resultRow,
-                        active ? { backgroundColor: colors.surfaceActive } : null,
-                      ]}>
-                      <View
-                        style={[
-                          styles.resultIconWrap,
-                          { backgroundColor: colors.surfaceSubtle },
-                        ]}>
-                        <AppIcon
-                          name={resolveNotePageIcon(page.icon)}
-                          size="sm"
-                          color={active ? colors.text : colors.muted}
-                        />
-                      </View>
+                        active
+                          ? { backgroundColor: colors.surfaceActive }
+                          : null,
+                      ]}
+                    >
+                      <Text style={styles.resultIcon}>{page.icon}</Text>
                       <View style={styles.resultMeta}>
-                        <Text style={[styles.resultTitle, { color: colors.text }]} numberOfLines={1}>
-                          {page.title.trim() || 'Без названия'}
+                        <Text
+                          style={[styles.resultTitle, { color: colors.text }]}
+                          numberOfLines={1}
+                        >
+                          {page.title.trim() || "Без названия"}
                         </Text>
                         {path ? (
-                          <Text style={[styles.resultPath, { color: colors.muted }]} numberOfLines={1}>
+                          <Text
+                            style={[styles.resultPath, { color: colors.muted }]}
+                            numberOfLines={1}
+                          >
                             {path}
                           </Text>
                         ) : null}
                       </View>
                       {page.isFavorite ? (
-                        <AppIcon name="star" size="xs" color={colors.warning} fill={colors.warning} />
+                        <AppIcon
+                          name="star"
+                          size="xs"
+                          color={colors.warning}
+                          fill={colors.warning}
+                        />
                       ) : null}
                     </Pressable>
                   );
@@ -222,9 +230,13 @@ function QuickFindModalContent({
                       clampedIndex === filtered.length
                         ? { backgroundColor: colors.surfaceActive }
                         : null,
-                    ]}>
+                    ]}
+                  >
                     <AppIcon name="plus" size="sm" color={colors.text} />
-                    <Text style={[styles.resultTitle, { color: colors.text }]} numberOfLines={1}>
+                    <Text
+                      style={[styles.resultTitle, { color: colors.text }]}
+                      numberOfLines={1}
+                    >
                       Создать страницу «{query.trim()}»
                     </Text>
                   </Pressable>
@@ -249,28 +261,28 @@ function QuickFindModalContent({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: "center",
     paddingTop: 72,
     paddingHorizontal: 16,
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(10, 12, 16, 0.5)',
+    backgroundColor: "rgba(10, 12, 16, 0.5)",
   },
   dialog: {
-    width: '100%',
+    width: "100%",
     maxWidth: 520,
-    maxHeight: '72%',
+    maxHeight: "72%",
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   dialogMobile: {
     maxHeight: '80%',
   },
   searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -281,7 +293,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     paddingVertical: 2,
     minWidth: 0,
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
   },
   clearPill: {
     width: 22,
@@ -305,7 +317,7 @@ const styles = StyleSheet.create({
   },
   kbdText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   results: {
     maxHeight: 340,
@@ -317,23 +329,22 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   resultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
     paddingHorizontal: 12,
     paddingVertical: 9,
     marginHorizontal: 6,
     borderRadius: 9,
-    ...(Platform.OS === 'web'
-      ? ({ cursor: 'pointer', transition: 'background-color 110ms ease' } as object)
+    ...(Platform.OS === "web"
+      ? ({
+          cursor: "pointer",
+          transition: "background-color 110ms ease",
+        } as object)
       : null),
   },
-  resultIconWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
+  resultIcon: {
+    fontSize: 16,
   },
   resultMeta: {
     flex: 1,
@@ -342,7 +353,7 @@ const styles = StyleSheet.create({
   },
   resultTitle: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   resultPath: {
     fontSize: 11,
@@ -357,9 +368,9 @@ const styles = StyleSheet.create({
   },
   createPlus: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     width: 18,
-    textAlign: 'center',
+    textAlign: "center",
   },
   footer: {
     paddingHorizontal: 14,

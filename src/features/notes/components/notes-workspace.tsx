@@ -27,7 +27,8 @@ import { FadeIn as ContentFade, ScreenLoader } from "@/components/screen-loader"
 import { DragTrashZone } from "@/components/drag-trash-zone";
 import { useKeyboardInset } from "@/components/keyboard-avoiding-modal-view";
 import { RipplePressable } from "@/components/ripple-pressable";
-import { HistoryToast, UndoRedoButtons } from "@/components/undo-redo-bar";
+import { useToast } from "@/components/toast-context";
+import { UndoRedoButtons } from "@/components/undo-redo-bar";
 import { WebDragBox } from "@/components/web-drag-box";
 import { createId, nowIso } from "@/db/client";
 import { useDatabase } from "@/db/provider";
@@ -190,7 +191,6 @@ export function NotesWorkspace() {
     canUndo: false,
     canRedo: false,
   });
-  const [historyToast, setHistoryToast] = useState<string | null>(null);
 
   const pageOptionsBtnRef = useRef<ComponentRef<typeof View>>(null);
   const iconBtnRef = useRef<ComponentRef<typeof View>>(null);
@@ -205,30 +205,22 @@ export function NotesWorkspace() {
     ts: number;
   } | null>(null);
   const blocksRef = useRef<NoteBlockRecord[]>([]);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     blocksRef.current = blocks;
   }, [blocks]);
 
-  const showHistoryToast = useCallback((message: string) => {
-    setHistoryToast(message);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => {
-      setHistoryToast(null);
-      toastTimerRef.current = null;
-    }, 1800);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
+  const globalToast = useToast();
+  const showHistoryToast = useCallback(
+    (message: string) => {
+      globalToast.show({
+        title: message,
+        tone: 'undo',
+        icon: message.startsWith('Возвращено') ? 'redo' : 'undo',
+      });
+    },
+    [globalToast],
+  );
 
   const syncHistoryMeta = useCallback((pageId: string | null) => {
     if (!pageId) {
@@ -2289,7 +2281,7 @@ export function NotesWorkspace() {
         }}
       />
 
-      <HistoryToast message={historyToast} colors={colors} />
+
     </View>
     </ContentFade>
   );
@@ -2326,7 +2318,7 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   topBar: {
-    height: 48,
+    height: 56,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

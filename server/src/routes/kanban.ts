@@ -13,6 +13,7 @@ import {
 } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
+import { apiError } from '../i18n/index.js';
 
 const kanbanRouter = new Hono<AppEnv>();
 kanbanRouter.use('*', requireAuth, requireFeature('kanban'));
@@ -152,7 +153,7 @@ kanbanRouter.patch(
       .where(and(eq(kanbanBoards.id, boardId), eq(kanbanBoards.userId, user.id)))
       .returning();
 
-    if (!updated) return c.json({ error: 'Доска не найдена' }, 404);
+    if (!updated) return apiError(c, 'Доска не найдена', 404);
     return c.json({ board: updated });
   },
 );
@@ -170,7 +171,7 @@ kanbanRouter.get('/boards/:boardId/data', async (c) => {
   const user = c.get('user');
   const boardId = c.req.param('boardId');
   const board = await assertBoardOwner(boardId, user.id);
-  if (!board) return c.json({ error: 'Доска не найдена' }, 404);
+  if (!board) return apiError(c, 'Доска не найдена', 404);
 
   const [columns, colors, cards] = await Promise.all([
     db
@@ -225,7 +226,7 @@ kanbanRouter.post(
   async (c) => {
     const user = c.get('user');
     const boardId = c.req.param('boardId');
-    if (!(await assertBoardOwner(boardId, user.id))) return c.json({ error: 'Нет доступа' }, 404);
+    if (!(await assertBoardOwner(boardId, user.id))) return apiError(c, 'Нет доступа', 404);
 
     const existing = await db
       .select()
@@ -268,7 +269,7 @@ kanbanRouter.patch(
       .where(eq(kanbanBoardColors.id, colorId))
       .limit(1);
     if (!existing || !(await assertBoardOwner(existing.boardId, user.id))) {
-      return c.json({ error: 'Цвет не найден' }, 404);
+      return apiError(c, 'Цвет не найден', 404);
     }
 
     const body = c.req.valid('json');
@@ -295,7 +296,7 @@ kanbanRouter.delete('/colors/:colorId', async (c) => {
     .where(eq(kanbanBoardColors.id, colorId))
     .limit(1);
   if (!existing || !(await assertBoardOwner(existing.boardId, user.id))) {
-    return c.json({ error: 'Цвет не найден' }, 404);
+    return apiError(c, 'Цвет не найден', 404);
   }
   await db.delete(kanbanBoardColors).where(eq(kanbanBoardColors.id, colorId));
   return c.json({ ok: true });
@@ -318,7 +319,7 @@ kanbanRouter.put(
   async (c) => {
     const user = c.get('user');
     const boardId = c.req.param('boardId');
-    if (!(await assertBoardOwner(boardId, user.id))) return c.json({ error: 'Нет доступа' }, 404);
+    if (!(await assertBoardOwner(boardId, user.id))) return apiError(c, 'Нет доступа', 404);
 
     const { drafts } = c.req.valid('json');
     const ts = nowIso();
@@ -391,7 +392,7 @@ kanbanRouter.post(
   async (c) => {
     const user = c.get('user');
     const boardId = c.req.param('boardId');
-    if (!(await assertBoardOwner(boardId, user.id))) return c.json({ error: 'Нет доступа' }, 404);
+    if (!(await assertBoardOwner(boardId, user.id))) return apiError(c, 'Нет доступа', 404);
 
     const existing = await db
       .select()
@@ -436,7 +437,7 @@ kanbanRouter.patch(
       .where(eq(kanbanColumns.id, columnId))
       .limit(1);
     if (!existing || !(await assertBoardOwner(existing.boardId, user.id))) {
-      return c.json({ error: 'Колонка не найдена' }, 404);
+      return apiError(c, 'Колонка не найдена', 404);
     }
 
     const body = c.req.valid('json');
@@ -464,7 +465,7 @@ kanbanRouter.delete('/columns/:columnId', async (c) => {
     .where(eq(kanbanColumns.id, columnId))
     .limit(1);
   if (!existing || !(await assertBoardOwner(existing.boardId, user.id))) {
-    return c.json({ error: 'Колонка не найдена' }, 404);
+    return apiError(c, 'Колонка не найдена', 404);
   }
   await db.delete(kanbanColumns).where(eq(kanbanColumns.id, columnId));
   return c.json({ ok: true });
@@ -476,7 +477,7 @@ kanbanRouter.put(
   async (c) => {
     const user = c.get('user');
     const boardId = c.req.param('boardId');
-    if (!(await assertBoardOwner(boardId, user.id))) return c.json({ error: 'Нет доступа' }, 404);
+    if (!(await assertBoardOwner(boardId, user.id))) return apiError(c, 'Нет доступа', 404);
     const { orderedIds } = c.req.valid('json');
     await db.transaction(async (tx) => {
       for (let i = 0; i < orderedIds.length; i += 1) {
@@ -507,7 +508,7 @@ kanbanRouter.post(
   async (c) => {
     const user = c.get('user');
     const boardId = c.req.param('boardId');
-    if (!(await assertBoardOwner(boardId, user.id))) return c.json({ error: 'Нет доступа' }, 404);
+    if (!(await assertBoardOwner(boardId, user.id))) return apiError(c, 'Нет доступа', 404);
 
     const body = c.req.valid('json');
     const [col] = await db
@@ -515,7 +516,7 @@ kanbanRouter.post(
       .from(kanbanColumns)
       .where(and(eq(kanbanColumns.id, body.columnId), eq(kanbanColumns.boardId, boardId)))
       .limit(1);
-    if (!col) return c.json({ error: 'Колонка не найдена' }, 404);
+    if (!col) return apiError(c, 'Колонка не найдена', 404);
 
     if (body.colorId) {
       const [clr] = await db
@@ -523,7 +524,7 @@ kanbanRouter.post(
         .from(kanbanBoardColors)
         .where(and(eq(kanbanBoardColors.id, body.colorId), eq(kanbanBoardColors.boardId, boardId)))
         .limit(1);
-      if (!clr) return c.json({ error: 'Цвет доски не найден' }, 404);
+      if (!clr) return apiError(c, 'Цвет доски не найден', 404);
     }
 
     const existing = await db
@@ -578,7 +579,7 @@ kanbanRouter.patch(
       .where(eq(kanbanCards.id, cardId))
       .limit(1);
     if (!existing || !(await assertBoardOwner(existing.boardId, user.id))) {
-      return c.json({ error: 'Карточка не найдена' }, 404);
+      return apiError(c, 'Карточка не найдена', 404);
     }
 
     const body = c.req.valid('json');
@@ -600,7 +601,7 @@ kanbanRouter.patch(
             ),
           )
           .limit(1);
-        if (!clr) return c.json({ error: 'Цвет доски не найден' }, 404);
+        if (!clr) return apiError(c, 'Цвет доски не найден', 404);
       }
       patch.colorId = body.colorId;
     }
@@ -617,7 +618,7 @@ kanbanRouter.patch(
           ),
         )
         .limit(1);
-      if (!targetCol) return c.json({ error: 'Целевая колонка не найдена' }, 404);
+      if (!targetCol) return apiError(c, 'Целевая колонка не найдена', 404);
       patch.columnId = body.columnId;
       patch.completedAt = targetCol.isDoneColumn ? existing.completedAt ?? ts : null;
     }
@@ -641,7 +642,7 @@ kanbanRouter.delete('/cards/:cardId', async (c) => {
     .where(eq(kanbanCards.id, cardId))
     .limit(1);
   if (!existing || !(await assertBoardOwner(existing.boardId, user.id))) {
-    return c.json({ error: 'Карточка не найдена' }, 404);
+    return apiError(c, 'Карточка не найдена', 404);
   }
   await db.delete(kanbanCards).where(eq(kanbanCards.id, cardId));
   return c.json({ ok: true });
@@ -659,7 +660,7 @@ kanbanRouter.put(
       .where(eq(kanbanColumns.id, columnId))
       .limit(1);
     if (!col || !(await assertBoardOwner(col.boardId, user.id))) {
-      return c.json({ error: 'Колонка не найдена' }, 404);
+      return apiError(c, 'Колонка не найдена', 404);
     }
 
     const { orderedIds } = c.req.valid('json');
@@ -710,7 +711,7 @@ kanbanRouter.post(
     const cardId = c.req.param('cardId');
     const [card] = await db.select().from(kanbanCards).where(eq(kanbanCards.id, cardId)).limit(1);
     if (!card || !(await assertBoardOwner(card.boardId, user.id))) {
-      return c.json({ error: 'Карточка не найдена' }, 404);
+      return apiError(c, 'Карточка не найдена', 404);
     }
 
     const { targetColumnId, targetIndex } = c.req.valid('json');
@@ -719,7 +720,7 @@ kanbanRouter.post(
       .from(kanbanColumns)
       .where(and(eq(kanbanColumns.id, targetColumnId), eq(kanbanColumns.boardId, card.boardId)))
       .limit(1);
-    if (!targetCol) return c.json({ error: 'Целевая колонка не найдена' }, 404);
+    if (!targetCol) return apiError(c, 'Целевая колонка не найдена', 404);
 
     const ts = nowIso();
     const sourceColumnId = card.columnId;
@@ -790,7 +791,7 @@ kanbanRouter.post(
     const cardId = c.req.param('cardId');
     const [card] = await db.select().from(kanbanCards).where(eq(kanbanCards.id, cardId)).limit(1);
     if (!card || !(await assertBoardOwner(card.boardId, user.id))) {
-      return c.json({ error: 'Карточка не найдена' }, 404);
+      return apiError(c, 'Карточка не найдена', 404);
     }
 
     const existing = await db
@@ -832,7 +833,7 @@ kanbanRouter.patch(
       .from(kanbanCardSubtasks)
       .where(eq(kanbanCardSubtasks.id, subtaskId))
       .limit(1);
-    if (!st) return c.json({ error: 'Подзадача не найдена' }, 404);
+    if (!st) return apiError(c, 'Подзадача не найдена', 404);
 
     const [card] = await db
       .select()
@@ -840,7 +841,7 @@ kanbanRouter.patch(
       .where(eq(kanbanCards.id, st.cardId))
       .limit(1);
     if (!card || !(await assertBoardOwner(card.boardId, user.id))) {
-      return c.json({ error: 'Нет доступа' }, 404);
+      return apiError(c, 'Нет доступа', 404);
     }
 
     const body = c.req.valid('json');
@@ -873,7 +874,7 @@ kanbanRouter.delete('/subtasks/:subtaskId', async (c) => {
     .where(eq(kanbanCards.id, st.cardId))
     .limit(1);
   if (!card || !(await assertBoardOwner(card.boardId, user.id))) {
-    return c.json({ error: 'Нет доступа' }, 404);
+    return apiError(c, 'Нет доступа', 404);
   }
   await db.delete(kanbanCardSubtasks).where(eq(kanbanCardSubtasks.id, subtaskId));
   return c.json({ ok: true });
@@ -887,7 +888,7 @@ kanbanRouter.put(
     const cardId = c.req.param('cardId');
     const [card] = await db.select().from(kanbanCards).where(eq(kanbanCards.id, cardId)).limit(1);
     if (!card || !(await assertBoardOwner(card.boardId, user.id))) {
-      return c.json({ error: 'Нет доступа' }, 404);
+      return apiError(c, 'Нет доступа', 404);
     }
     const { orderedIds } = c.req.valid('json');
     await db.transaction(async (tx) => {
@@ -958,7 +959,7 @@ kanbanRouter.post(
   async (c) => {
     const user = c.get('user');
     const boardId = c.req.param('boardId');
-    if (!(await assertBoardOwner(boardId, user.id))) return c.json({ error: 'Нет доступа' }, 404);
+    if (!(await assertBoardOwner(boardId, user.id))) return apiError(c, 'Нет доступа', 404);
     const snap = c.req.valid('json');
 
     await db.transaction(async (tx) => {

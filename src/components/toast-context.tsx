@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, type IconName } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { type ThemeColors, useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 export type ToastTone = 'success' | 'info' | 'warning' | 'danger' | 'undo';
 
@@ -48,7 +49,8 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 function resolveToneMeta(
   tone: ToastTone,
   colors: ThemeColors,
-): { icon: IconName; color: string; bg: string } {
+): {
+ icon: IconName; color: string; bg: string } {
   switch (tone) {
     case 'success':
       return { icon: 'checkCircle', color: colors.success, bg: colors.successBg };
@@ -65,6 +67,8 @@ function resolveToneMeta(
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -191,7 +195,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               ) : null}
 
               <RipplePressable
-                accessibilityLabel="Закрыть уведомление"
+                accessibilityLabel={t('Закрыть уведомление')}
                 hitSlop={6}
                 onPress={dismiss}
                 style={styles.closeBtn}>

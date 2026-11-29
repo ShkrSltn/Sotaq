@@ -6,6 +6,7 @@ import {
   toDateKey,
 } from '@/features/kanban/types';
 import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
+import { t, useLocale } from '@/i18n';
 
 export type CalendarViewMode = 'day' | 'five_days' | 'week' | 'month';
 export type CalendarSourceFilter = 'all' | 'todo' | 'kanban';
@@ -119,10 +120,10 @@ export function formatShortDateRu(dateKey: string | null): string {
   const todayKey = getTodayDateKey();
   const tomorrowKey = getTomorrowDateKey();
   if (dateKey === todayKey) {
-    return 'сегодня';
+    return t('сегодня');
   }
   if (dateKey === tomorrowKey) {
-    return 'завтра';
+    return t('завтра');
   }
   const parts = dateKey.split('-');
   if (parts.length !== 3) {
@@ -133,7 +134,7 @@ export function formatShortDateRu(dateKey: string | null): string {
   if (monthIdx < 0 || monthIdx > 11 || Number.isNaN(dayNum)) {
     return dateKey;
   }
-  return `${dayNum} ${MONTHS_SHORT[monthIdx]}`;
+  return `${dayNum} ${t(MONTHS_SHORT[monthIdx])}`;
 }
 
 export function getDayOffsetForDateKey(dateKey: string): number {
@@ -168,7 +169,7 @@ export function buildDayView(dayOffset: number): {
   const day: CalendarDayCell = {
     dateKey: targetKey,
     dayNum: target.getDate(),
-    weekdayShort: WEEKDAYS_SHORT[targetWeekdayIdx],
+    weekdayShort: t(WEEKDAYS_SHORT[targetWeekdayIdx]),
     isToday: targetKey === todayKey,
     isCurrentMonth: true,
     isWeekend: targetWeekdayIdx >= 5,
@@ -188,16 +189,16 @@ export function buildDayView(dayOffset: number): {
     weekStrip.push({
       dateKey: key,
       dayNum: d.getDate(),
-      weekdayShort: WEEKDAYS_SHORT[i],
+      weekdayShort: t(WEEKDAYS_SHORT[i]),
       isToday: key === todayKey,
       isCurrentMonth: d.getMonth() === target.getMonth(),
       isWeekend: i >= 5,
     });
   }
 
-  const title = `${target.getDate()} ${MONTHS_SHORT[target.getMonth()]} ${target.getFullYear()}`;
-  const fullHeading = `${target.getDate()} ${MONTHS_GENITIVE[target.getMonth()]}`;
-  const weekdayFull = WEEKDAYS_FULL[targetJsDay];
+  const title = `${target.getDate()} ${t(MONTHS_SHORT[target.getMonth()])} ${target.getFullYear()}`;
+  const fullHeading = `${target.getDate()} ${t(MONTHS_GENITIVE[target.getMonth()])}`;
+  const weekdayFull = t(WEEKDAYS_FULL[targetJsDay]);
 
   return { day, weekStrip, title, fullHeading, weekdayFull };
 }
@@ -223,7 +224,7 @@ export function buildFiveDaysGrid(windowOffset: number): {
     days.push({
       dateKey: key,
       dayNum: d.getDate(),
-      weekdayShort: WEEKDAYS_SHORT[weekdayIdx],
+      weekdayShort: t(WEEKDAYS_SHORT[weekdayIdx]),
       isToday: key === todayKey,
       isCurrentMonth: d.getMonth() === start.getMonth(),
       isWeekend: weekdayIdx >= 5,
@@ -233,8 +234,8 @@ export function buildFiveDaysGrid(windowOffset: number): {
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 4);
   const title =
     start.getMonth() === end.getMonth()
-      ? `${start.getDate()}–${end.getDate()} ${MONTHS_SHORT[end.getMonth()]} ${end.getFullYear()}`
-      : `${start.getDate()} ${MONTHS_SHORT[start.getMonth()]} – ${end.getDate()} ${MONTHS_SHORT[end.getMonth()]}`;
+      ? `${start.getDate()}–${end.getDate()} ${t(MONTHS_SHORT[end.getMonth()])} ${end.getFullYear()}`
+      : `${start.getDate()} ${t(MONTHS_SHORT[start.getMonth()])} – ${end.getDate()} ${t(MONTHS_SHORT[end.getMonth()])}`;
 
   return { days, title };
 }
@@ -260,7 +261,7 @@ export function buildWeekGrid(weekOffset: number): {
     days.push({
       dateKey: key,
       dayNum: d.getDate(),
-      weekdayShort: WEEKDAYS_SHORT[i],
+      weekdayShort: t(WEEKDAYS_SHORT[i]),
       isToday: key === todayKey,
       isCurrentMonth: d.getMonth() === monday.getMonth(),
       isWeekend: i >= 5,
@@ -270,8 +271,8 @@ export function buildWeekGrid(weekOffset: number): {
   const end = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
   const title =
     monday.getMonth() === end.getMonth()
-      ? `${monday.getDate()}–${end.getDate()} ${MONTHS_SHORT[end.getMonth()]} ${end.getFullYear()}`
-      : `${monday.getDate()} ${MONTHS_SHORT[monday.getMonth()]} – ${end.getDate()} ${MONTHS_SHORT[end.getMonth()]}`;
+      ? `${monday.getDate()}–${end.getDate()} ${t(MONTHS_SHORT[end.getMonth()])} ${end.getFullYear()}`
+      : `${monday.getDate()} ${t(MONTHS_SHORT[monday.getMonth()])} – ${end.getDate()} ${t(MONTHS_SHORT[end.getMonth()])}`;
 
   return { days, title };
 }
@@ -301,7 +302,7 @@ export function buildMonthGrid(monthOffset: number): {
     cells.push({
       dateKey: key,
       dayNum: d.getDate(),
-      weekdayShort: WEEKDAYS_SHORT[weekdayIdx],
+      weekdayShort: t(WEEKDAYS_SHORT[weekdayIdx]),
       isToday: key === todayKey,
       isCurrentMonth: d.getMonth() === month,
       isWeekend: weekdayIdx >= 5,
@@ -310,6 +311,6 @@ export function buildMonthGrid(monthOffset: number): {
 
   return {
     cells,
-    title: `${MONTHS_FULL[month]} ${year}`,
+    title: `${t(MONTHS_FULL[month])} ${year}`,
   };
 }

@@ -1,3 +1,4 @@
+import { t, useLocale } from '@/i18n';
 import type { IconName } from '@/components/app-icon';
 import type { DbHandle } from '@/db/client';
 import { computeHabitStreaks } from '@/features/habits/habits-repository';
@@ -104,7 +105,7 @@ function mapPlanItem(raw: RawHomePlanItem): HomePlanItem {
     priority: 'medium',
     isDone: raw.isDone,
     isOverdue: raw.isOverdue,
-    subtitle: raw.metaLabel ?? (raw.kind === 'kanban' ? 'Доска' : 'Задача'),
+    subtitle: raw.metaLabel ?? (raw.kind === 'kanban' ? t('Доска') : t('Задача')),
     projectColor: raw.accentColor,
     projectName: raw.kind === 'kanban' ? raw.metaLabel : null,
   };

@@ -5,6 +5,7 @@ import Animated, { FadeInUp, FadeOutDown } from 'react-native-reanimated';
 import { AppIcon } from '@/components/app-icon';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -13,7 +14,7 @@ type Props = {
   onDropDelete: (event: WebDomDragEvent) => void;
 };
 
-export function DragTrashZone({ visible, label = 'Удалить', colors, onDropDelete }: Props) {
+export function DragTrashZone({ visible, label = t('Удалить'), colors, onDropDelete }: Props) {
   if (Platform.OS !== 'web' || !visible) {
     return null;
   }
@@ -25,6 +26,8 @@ function DragTrashZoneInner({
   colors,
   onDropDelete,
 }: Omit<Props, 'visible'> & { label: string }) {
+  useLocale();
+
   const [isOver, setIsOver] = useState(false);
 
   return (

@@ -18,6 +18,7 @@ import {
 } from '@/features/notes/types';
 import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 export type PageDropMode = 'before' | 'inside' | 'after';
 
@@ -54,6 +55,8 @@ export function PageTree({
   onDeletePage,
   onMovePage,
 }: Props) {
+  useLocale();
+
   const scheme = useResolvedColorScheme();
   const iconHoverBg =
     scheme === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'rgba(22, 24, 29, 0.09)';
@@ -215,7 +218,7 @@ export function PageTree({
             ]}>
             {/* 1. Expand/Collapse Chevron (independent sibling, never nested) */}
             <Pressable
-              accessibilityLabel={isCollapsed ? 'Раскрыть' : 'Свернуть'}
+              accessibilityLabel={isCollapsed ? t('Раскрыть') : t('Свернуть')}
               disabled={!hasChildren}
               onPress={() => toggleCollapse(page.id)}
               style={({ hovered }: { hovered?: boolean }) => [
@@ -251,7 +254,7 @@ export function PageTree({
                   onSubmitEditing={() => commitRename(page.id)}
                   onBlur={() => commitRename(page.id)}
                   autoFocus
-                  placeholder="Без названия"
+                  placeholder={t('Без названия')}
                   placeholderTextColor={colors.muted}
                   style={[
                     styles.renameInput,
@@ -293,7 +296,7 @@ export function PageTree({
                       { color: isActive || isHovered ? colors.text : colors.muted },
                     ]}
                     numberOfLines={1}>
-                    {page.title.trim() || 'Без названия'}
+                    {page.title.trim() || t('Без названия')}
                   </Text>
                 </Pressable>
               </WebDragBox>
@@ -308,7 +311,7 @@ export function PageTree({
                   }}
                   collapsable={false}>
                   <Pressable
-                    accessibilityLabel="Меню страницы"
+                    accessibilityLabel={t('Меню страницы')}
                     hitSlop={4}
                     onPress={() => {
                       if (!isDesktop) {
@@ -338,7 +341,7 @@ export function PageTree({
                 </View>
 
                 <Pressable
-                  accessibilityLabel="Добавить вложенную страницу"
+                  accessibilityLabel={t('Добавить вложенную страницу')}
                   hitSlop={4}
                   onPress={() => {
                     setMenuPageId(null);
@@ -403,7 +406,7 @@ export function PageTree({
         </RipplePressable>
 
         <RipplePressable
-          accessibilityLabel="Новая страница"
+          accessibilityLabel={t('Новая страница')}
           onPress={() => onCreatePage(null)}
           style={StyleSheet.flatten([
             styles.newPageBtn,
@@ -420,7 +423,7 @@ export function PageTree({
             [
               { key: 'all', label: `Все (${pages.length})`, icon: null },
               { key: 'favorites', label: `${favorites.length}`, icon: 'star' },
-              { key: 'recent', label: 'Недавние', icon: null },
+              { key: 'recent', label: t('Недавние'), icon: null },
             ] as const
           ).map((item) => {
             const active = mobileFilter === item.key;
@@ -460,8 +463,8 @@ export function PageTree({
             {(mobileFilter === 'favorites' ? favorites : recentPages).length === 0 ? (
               <Text style={[styles.mobileEmptyText, { color: colors.muted }]}>
                 {mobileFilter === 'favorites'
-                  ? 'Пока нет избранных страниц — отметьте звёздочкой любую заметку.'
-                  : 'Пока нет недавних страниц'}
+                  ? t('Пока нет избранных страниц — отметьте звёздочкой любую заметку.')
+                  : t('Пока нет недавних страниц')}
               </Text>
             ) : (
               (mobileFilter === 'favorites' ? favorites : recentPages).map((page) => {
@@ -490,11 +493,11 @@ export function PageTree({
                           { color: colors.text },
                         ]}
                         numberOfLines={1}>
-                        {page.title.trim() || 'Без названия'}
+                        {page.title.trim() || t('Без названия')}
                       </Text>
                     </Pressable>
                     <Pressable
-                      accessibilityLabel="Меню страницы"
+                      accessibilityLabel={t('Меню страницы')}
                       onPress={() => setMobileSheetPageId(page.id)}
                       style={[styles.rowIconBtn, styles.rowIconBtnMobile]}>
                       <AppIcon name="more" size="sm" color={colors.muted} />
@@ -508,7 +511,7 @@ export function PageTree({
           <>
             {isDesktop && favorites.length > 0 ? (
               <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: colors.muted }]}>Избранное</Text>
+                <Text style={[styles.sectionTitle, { color: colors.muted }]}>{t('Избранное')}</Text>
                 {favorites.map((page) => {
                   const isActive = page.id === activePageId;
                   return (
@@ -530,7 +533,7 @@ export function PageTree({
                           { color: isActive ? colors.text : colors.muted },
                         ]}
                         numberOfLines={1}>
-                        {page.title.trim() || 'Без названия'}
+                        {page.title.trim() || t('Без названия')}
                       </Text>
                     </RipplePressable>
                   );
@@ -540,9 +543,9 @@ export function PageTree({
 
             <View style={styles.section}>
               <View style={styles.sectionHeaderRow}>
-                <Text style={[styles.sectionTitle, { color: colors.muted }]}>Личные страницы</Text>
+                <Text style={[styles.sectionTitle, { color: colors.muted }]}>{t('Личные страницы')}</Text>
                 <Pressable
-                  accessibilityLabel="Добавить корневую страницу"
+                  accessibilityLabel={t('Добавить корневую страницу')}
                   onPress={() => onCreatePage(null)}
                   style={({ hovered }: { hovered?: boolean }) => [
                     styles.sectionAddBtn,
@@ -632,7 +635,7 @@ export function PageTree({
                 hovered ? { backgroundColor: colors.surfaceSubtle } : null,
               ]}>
               <AppIcon name="edit" size="xs" color={colors.muted} />
-              <Text style={[styles.pageMenuText, { color: colors.text }]}>Переименовать</Text>
+              <Text style={[styles.pageMenuText, { color: colors.text }]}>{t('Переименовать')}</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -650,7 +653,7 @@ export function PageTree({
                 fill={activeMenuPage.isFavorite ? colors.warning : 'none'}
               />
               <Text style={[styles.pageMenuText, { color: colors.text }]}>
-                {activeMenuPage.isFavorite ? 'Убрать из избранного' : 'В избранное'}
+                {activeMenuPage.isFavorite ? t('Убрать из избранного') : t('В избранное')}
               </Text>
             </Pressable>
             <Pressable
@@ -663,7 +666,7 @@ export function PageTree({
                 hovered ? { backgroundColor: colors.surfaceSubtle } : null,
               ]}>
               <AppIcon name="copy" size="xs" color={colors.muted} />
-              <Text style={[styles.pageMenuText, { color: colors.text }]}>Дублировать</Text>
+              <Text style={[styles.pageMenuText, { color: colors.text }]}>{t('Дублировать')}</Text>
             </Pressable>
             {activeMenuPage.parentId !== null ? (
               <Pressable
@@ -691,7 +694,7 @@ export function PageTree({
                 hovered ? { backgroundColor: colors.dangerBg } : null,
               ]}>
               <AppIcon name="trash" size="xs" color={colors.danger} />
-              <Text style={[styles.pageMenuText, { color: colors.danger }]}>Удалить</Text>
+              <Text style={[styles.pageMenuText, { color: colors.danger }]}>{t('Удалить')}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -699,7 +702,7 @@ export function PageTree({
 
       <DragTrashZone
         visible={draggingPageId !== null}
-        label="Удалить страницу"
+        label={t('Удалить страницу')}
         colors={colors}
         onDropDelete={(event) => {
           const pageId =

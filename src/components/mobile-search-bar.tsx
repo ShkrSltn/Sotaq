@@ -13,6 +13,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type MobileSearchBarProps = {
   value: string;
@@ -26,7 +27,7 @@ type MobileSearchBarProps = {
 /**
  * Native-style inline mobile search bar that morphs into the top toolbar
  * without pushing page content down. Includes autoFocus, clear (×) button,
- * optional match count badge, Escape handling on Web, and an explicit "Отмена" button.
+ * optional match count badge, Escape handling on Web, and an explicit t('Отмена') button.
  */
 export function MobileSearchBar({
   value,
@@ -36,6 +37,8 @@ export function MobileSearchBar({
   colors,
   matchCount,
 }: MobileSearchBarProps) {
+  useLocale();
+
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const hasQuery = value.trim().length > 0;
 
@@ -74,7 +77,7 @@ export function MobileSearchBar({
         ) : null}
         {value.length > 0 ? (
           <RipplePressable
-            accessibilityLabel="Очистить поиск"
+            accessibilityLabel={t('Очистить поиск')}
             hitSlop={6}
             onPress={() => {
               onChangeText('');
@@ -90,14 +93,14 @@ export function MobileSearchBar({
       </View>
 
       <Pressable
-        accessibilityLabel="Закрыть поиск"
+        accessibilityLabel={t('Закрыть поиск')}
         hitSlop={6}
         onPress={() => {
           onChangeText('');
           onCancel();
         }}
         style={({ pressed }) => [styles.cancelBtn, pressed ? styles.cancelPressed : null]}>
-        <Text style={[styles.cancelText, { color: colors.text }]}>Отмена</Text>
+        <Text style={[styles.cancelText, { color: colors.text }]}>{t('Отмена')}</Text>
       </Pressable>
     </Animated.View>
   );

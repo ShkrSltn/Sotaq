@@ -4,6 +4,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type ButtonsProps = {
   canUndo: boolean;
@@ -22,10 +23,12 @@ export function UndoRedoButtons({
   onUndo,
   onRedo,
 }: ButtonsProps) {
+  useLocale();
+
   return (
     <View style={styles.group}>
       <RipplePressable
-        accessibilityLabel="Отменить (Ctrl+Z)"
+        accessibilityLabel={t('Отменить (Ctrl+Z)')}
         disabled={!canUndo}
         onPress={onUndo}
         style={StyleSheet.flatten([
@@ -37,7 +40,7 @@ export function UndoRedoButtons({
       </RipplePressable>
 
       <RipplePressable
-        accessibilityLabel="Повторить (Ctrl+Y)"
+        accessibilityLabel={t('Повторить (Ctrl+Y)')}
         disabled={!canRedo}
         onPress={onRedo}
         style={StyleSheet.flatten([

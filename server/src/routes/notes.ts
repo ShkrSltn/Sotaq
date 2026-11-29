@@ -7,6 +7,7 @@ import { db } from '../db/index.js';
 import { noteBlocks, notePages } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
+import { apiError } from '../i18n/index.js';
 
 const notesRouter = new Hono<AppEnv>();
 notesRouter.use('*', requireAuth, requireFeature('notes'));
@@ -119,7 +120,7 @@ notesRouter.post(
     const user = c.get('user');
     const body = c.req.valid('json');
     if (body.parentId && !(await assertPageOwner(body.parentId, user.id))) {
-      return c.json({ error: 'Родительская страница не найдена' }, 404);
+      return apiError(c, 'Родительская страница не найдена', 404);
     }
     const existing = await db.select().from(notePages).where(eq(notePages.userId, user.id));
     const maxPos = existing.reduce((acc, p) => Math.max(acc, p.position), -1);
@@ -190,7 +191,7 @@ notesRouter.patch(
     if (body.parentId !== undefined) {
       if (body.parentId !== null) {
         if (body.parentId === id || !(await assertPageOwner(body.parentId, user.id))) {
-          return c.json({ error: 'Родительская страница не найдена' }, 400);
+          return apiError(c, 'Родительская страница не найдена', 400);
         }
       }
       patch.parentId = body.parentId;
@@ -203,7 +204,7 @@ notesRouter.patch(
       .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
       .returning();
 
-    if (!updated) return c.json({ error: 'Страница не найдена' }, 404);
+    if (!updated) return apiError(c, 'Страница не найдена', 404);
     return c.json({ page: updated });
   },
 );
@@ -216,7 +217,7 @@ notesRouter.post('/pages/:id/duplicate', async (c) => {
     .from(notePages)
     .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
     .limit(1);
-  if (!src) return c.json({ error: 'Страница не найдена' }, 404);
+  if (!src) return apiError(c, 'Страница не найдена', 404);
 
   const srcBlocks = await db
     .select()
@@ -281,7 +282,7 @@ notesRouter.put(
 
     if (targetParentId !== null) {
       if (targetParentId === id || !(await assertPageOwner(targetParentId, user.id))) {
-        return c.json({ error: 'Целевая страница не найдена' }, 400);
+        return apiError(c, 'Целевая страница не найдена', 400);
       }
     }
 
@@ -329,7 +330,7 @@ notesRouter.get('/pages/:id/blocks', async (c) => {
     .from(notePages)
     .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
     .limit(1);
-  if (!page) return c.json({ error: 'Страница не найдена' }, 404);
+  if (!page) return apiError(c, 'Страница не найдена', 404);
 
   const blocks = await db
     .select()
@@ -369,7 +370,7 @@ notesRouter.put(
       .from(notePages)
       .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
       .limit(1);
-    if (!page) return c.json({ error: 'Страница не найдена' }, 404);
+    if (!page) return apiError(c, 'Страница не найдена', 404);
 
     const { blocks } = c.req.valid('json');
     const linkedIds = Array.from(
@@ -377,7 +378,7 @@ notesRouter.put(
     );
     for (const lid of linkedIds) {
       if (!(await assertPageOwner(lid, user.id))) {
-        return c.json({ error: 'Связанная страница не найдена' }, 400);
+        return apiError(c, 'Связанная страница не найдена', 400);
       }
     }
     const ts = nowIso();

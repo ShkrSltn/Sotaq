@@ -22,6 +22,7 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     passwordSalt: text('password_salt').notNull(),
     role: text('role').notNull().default('user'), // 'admin' | 'user'
+    locale: text('locale').notNull().default('ru'),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),

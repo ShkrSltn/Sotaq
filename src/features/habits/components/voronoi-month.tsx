@@ -1,3 +1,4 @@
+import { t, useLocale } from '@/i18n';
 import { memo, useMemo, useState } from 'react';
 import {
   type GestureResponderEvent,
@@ -44,6 +45,7 @@ function pad2(n: number): string {
 }
 
 export const VoronoiMonth = memo(function VoronoiMonth(props: Props) {
+
   if (props.visualStyle === 'grid') {
     return (
       <HabitGridMonth
@@ -85,6 +87,8 @@ const VoronoiSvgMonth = memo(function VoronoiSvgMonth({
   onOpenZoom,
   onHoverDayChange,
 }: Props) {
+  useLocale();
+
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
   const dayCount = daysInMonth(year, monthIndex);
@@ -266,7 +270,7 @@ const VoronoiSvgMonth = memo(function VoronoiSvgMonth({
                   { color: isCurrentMonth ? colors.text : colors.muted },
                 ]}
                 numberOfLines={1}>
-                {MONTH_NAMES_RU[monthIndex]}
+                {t(MONTH_NAMES_RU[monthIndex])}
               </Text>
             </View>
 

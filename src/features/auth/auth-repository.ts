@@ -11,25 +11,57 @@ import {
   type UserRecord,
   type UserRole,
 } from '@/features/auth/types';
+import type { AppLocale } from '@/i18n/locale';
 import { apiClient } from '@/services/api-client';
 import { tokenStorage } from '@/services/token-storage';
+import { t, useLocale } from '@/i18n';
 
 export function validateUsername(raw: string): string | null {
   const trimmed = raw.trim();
   if (trimmed.length < 3 || trimmed.length > 32) {
-    return 'Логин должен быть от 3 до 32 символов.';
+    return t('Логин должен быть от 3 до 32 символов.');
   }
   if (!/^[a-zA-Z0-9_.-]+$/.test(trimmed)) {
-    return 'Логин может содержать только латиницу, цифры и символы _ . -';
+    return t('Логин может содержать только латиницу, цифры и символы _ . -');
   }
   return null;
 }
 
 export function validatePassword(password: string): string | null {
   if (password.length < 8) {
-    return 'Пароль должен быть не короче 8 символов.';
+    return t('Пароль должен быть не короче 8 символов.');
   }
   return null;
+}
+
+export type RegistrationMode = 'open' | 'invite' | 'closed';
+
+export async function getAuthConfig(): Promise<{ registrationMode: RegistrationMode }> {
+  try {
+    return await apiClient.get<{ registrationMode: RegistrationMode }>('/auth/config', {
+      skipAuth: true,
+    });
+  } catch {
+    return { registrationMode: 'closed' };
+  }
+}
+
+export async function registerUser(
+  _db: DbHandle,
+  input: {
+    username: string;
+    displayName: string;
+    password: string;
+    inviteCode?: string;
+  },
+): Promise<UserRecord> {
+  const res = await apiClient.post<{
+    user: UserRecord;
+    accessToken: string;
+    refreshToken: string;
+  }>('/auth/register', input, { skipAuth: true });
+  await tokenStorage.setTokens(res.accessToken, res.refreshToken);
+  return res.user;
 }
 
 export async function authenticateUser(
@@ -43,6 +75,11 @@ export async function authenticateUser(
     refreshToken: string;
   }>('/auth/login', { username, password }, { skipAuth: true });
   await tokenStorage.setTokens(res.accessToken, res.refreshToken);
+  return res.user;
+}
+
+export async function updateMyLocale(locale: AppLocale): Promise<UserRecord> {
+  const res = await apiClient.patch<{ user: UserRecord }>('/auth/locale', { locale });
   return res.user;
 }
 

@@ -1,4 +1,5 @@
 import type { IconName } from '@/components/app-icon';
+import { t, useLocale } from '@/i18n';
 
 export type HabitRecord = {
   id: string;

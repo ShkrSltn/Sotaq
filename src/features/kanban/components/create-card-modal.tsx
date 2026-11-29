@@ -22,6 +22,7 @@ import {
   type KanbanColumnRecord,
 } from '@/features/kanban/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -40,6 +41,7 @@ type Props = {
 };
 
 export function CreateCardModal(props: Props) {
+
   if (!props.visible || props.columns.length === 0) {
     return null;
   }
@@ -61,6 +63,8 @@ function CreateCardModalContent({
   onClose,
   onCreate,
 }: Props & { resolvedColumnId: string }) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -129,9 +133,9 @@ function CreateCardModalContent({
           ) : null}
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>Новая карточка</Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>{'Новая карточка'}</Text>
             <RipplePressable
-              accessibilityLabel="Закрыть"
+              accessibilityLabel={'Закрыть'}
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.iconCloseBtn,
@@ -150,7 +154,7 @@ function CreateCardModalContent({
               onChangeText={setTitle}
               onSubmitEditing={handleSubmit}
               autoFocus
-              placeholder="Название задачи…"
+              placeholder={'Название задачи…'}
               placeholderTextColor={colors.muted}
               returnKeyType="done"
               style={[styles.titleInput, { color: colors.text }]}
@@ -159,7 +163,7 @@ function CreateCardModalContent({
             <TextInput
               value={description}
               onChangeText={setDescription}
-              placeholder="Описание, детали или ссылки (необязательно)…"
+              placeholder={'Описание, детали или ссылки (необязательно)…'}
               placeholderTextColor={colors.muted}
               multiline
               textAlignVertical="top"
@@ -175,7 +179,7 @@ function CreateCardModalContent({
 
             {/* Column Picker */}
             <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>Колонка</Text>
+              <Text style={[styles.fieldLabel, { color: colors.muted }]}>{'Колонка'}</Text>
               <View style={styles.pillRow}>
                 {columns.map((col) => {
                   const selected = col.id === columnId;
@@ -207,7 +211,7 @@ function CreateCardModalContent({
             {/* Board Color / Project Picker */}
             {boardColors.length > 0 ? (
               <View style={styles.fieldGroup}>
-                <Text style={[styles.fieldLabel, { color: colors.muted }]}>Цвет / Проект</Text>
+                <Text style={[styles.fieldLabel, { color: colors.muted }]}>{'Цвет / Проект'}</Text>
                 <View style={styles.pillRow}>
                   <RipplePressable
                     onPress={() => setColorId(null)}
@@ -268,7 +272,7 @@ function CreateCardModalContent({
                       <AppIcon name="circle" size="xs" color={colors.muted} />
                       <Text style={[styles.subtaskText, { color: colors.text }]}>{item}</Text>
                       <RipplePressable
-                        accessibilityLabel="Убрать подзадачу"
+                        accessibilityLabel={'Убрать подзадачу'}
                         onPress={() =>
                           setSubtasks((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
                         }
@@ -289,13 +293,13 @@ function CreateCardModalContent({
                   value={subtaskDraft}
                   onChangeText={setSubtaskDraft}
                   onSubmitEditing={handleAddDraftSubtask}
-                  placeholder="Добавить шаг…"
+                  placeholder={'Добавить шаг…'}
                   placeholderTextColor={colors.muted}
                   returnKeyType="done"
                   style={[styles.subtaskInput, { color: colors.text }]}
                 />
                 <RipplePressable
-                  accessibilityLabel="Добавить шаг"
+                  accessibilityLabel={'Добавить шаг'}
                   disabled={subtaskDraft.trim().length === 0}
                   onPress={handleAddDraftSubtask}
                   style={StyleSheet.flatten([
@@ -316,7 +320,7 @@ function CreateCardModalContent({
                 styles.footerBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.footerBtnText, { color: colors.text }]}>Отмена</Text>
+              <Text style={[styles.footerBtnText, { color: colors.text }]}>{'Отмена'}</Text>
             </RipplePressable>
 
             <RipplePressable

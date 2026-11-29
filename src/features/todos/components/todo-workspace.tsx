@@ -53,8 +53,10 @@ import type {
 } from '@/features/todos/types';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const STATUS_FILTERS: readonly {
+
   key: TodoSmartFilter;
   label: string;
   subtitle: string;
@@ -99,6 +101,8 @@ type TodoHistoryEntry = {
 const DROP_BLUE = '#3B82F6';
 
 export function TodoWorkspace() {
+  useLocale();
+
   const db = useDatabase();
   const { user } = useAuth();
   const userId = user?.id ?? '';
@@ -336,7 +340,7 @@ export function TodoWorkspace() {
   const showQuickAdd = statusFilter !== 'done';
   const showListBadges = selectedListId === 'all';
 
-  const headerTitle = activeList ? activeList.title : 'Все списки';
+  const headerTitle = activeList ? activeList.title : t('Все списки');
   const headerSubtitle =
     statusFilter === 'done'
       ? `${activeFilterMeta.subtitle} · ${completedTodos.length}`
@@ -363,7 +367,7 @@ export function TodoWorkspace() {
         canUndo: historyRef.current.past.length > 0,
         canRedo: historyRef.current.future.length > 0,
       });
-      toast.show({ title: 'Отменено', description: previous.label, tone: 'undo' });
+      toast.show({ title: t('Отменено'), description: previous.label, tone: 'undo' });
     } finally {
       restoringRef.current = false;
     }
@@ -388,7 +392,7 @@ export function TodoWorkspace() {
         canUndo: historyRef.current.past.length > 0,
         canRedo: historyRef.current.future.length > 0,
       });
-      toast.show({ title: 'Возвращено', description: next.label, tone: 'undo', icon: 'redo' });
+      toast.show({ title: t('Возвращено'), description: next.label, tone: 'undo', icon: 'redo' });
     } finally {
       restoringRef.current = false;
     }
@@ -420,7 +424,7 @@ export function TodoWorkspace() {
           : null;
 
     setQuickDraft('');
-    pushTodoHistory('Добавление задачи');
+    pushTodoHistory(t('Добавление задачи'));
     await createTodo(db, userId, {
       title,
       listId: resolvedListId,
@@ -435,21 +439,21 @@ export function TodoWorkspace() {
     listId: string | null;
     dueDate: string | null;
   }) {
-    pushTodoHistory('Создание задачи');
+    pushTodoHistory(t('Создание задачи'));
     await createTodo(db, userId, input);
     await refreshAll();
   }
 
   async function handleToggleDone(todoId: string, isDone: boolean) {
     const target = todos.find((item) => item.id === todoId);
-    pushTodoHistory(isDone ? 'Выполнение задачи' : 'Возврат задачи');
+    pushTodoHistory(isDone ? t('Выполнение задачи') : t('Возврат задачи'));
     await toggleTodoDone(db, todoId, isDone);
     await refreshAll();
     toast.show({
-      title: isDone ? 'Задача выполнена' : 'Задача возвращена',
+      title: isDone ? t('Задача выполнена') : t('Задача возвращена'),
       description: target?.title,
       tone: isDone ? 'success' : 'undo',
-      action: { label: 'Отменить', onPress: handleUndoTodo },
+      action: { label: t('Отменить'), onPress: handleUndoTodo },
     });
   }
 
@@ -457,7 +461,7 @@ export function TodoWorkspace() {
     todoId: string,
     patch: { listId?: string | null; dueDate?: string | null },
   ) {
-    pushTodoHistory(patch.listId !== undefined ? 'Перенос в список' : 'Изменение даты');
+    pushTodoHistory(patch.listId !== undefined ? t('Перенос в список') : t('Изменение даты'));
     await updateTodo(db, todoId, patch);
     await refreshAll();
   }
@@ -471,21 +475,21 @@ export function TodoWorkspace() {
       dueDate: string | null;
     },
   ) {
-    pushTodoHistory('Редактирование задачи');
+    pushTodoHistory(t('Редактирование задачи'));
     await updateTodo(db, todoId, patch);
     await refreshAll();
   }
 
   async function handleDeleteTodo(todoId: string) {
     const target = todos.find((item) => item.id === todoId);
-    pushTodoHistory('Удаление задачи');
+    pushTodoHistory(t('Удаление задачи'));
     await deleteTodo(db, todoId);
     await refreshAll();
     toast.show({
-      title: 'Задача удалена',
+      title: t('Задача удалена'),
       description: target?.title,
       tone: 'danger',
-      action: { label: 'Отменить', onPress: handleUndoTodo },
+      action: { label: t('Отменить'), onPress: handleUndoTodo },
     });
   }
 
@@ -515,7 +519,7 @@ export function TodoWorkspace() {
     const orderedIds = remaining.map((item) => item.id);
     orderedIds.splice(insertAt, 0, draggedId);
 
-    pushTodoHistory('Порядок задач');
+    pushTodoHistory(t('Порядок задач'));
     if (dragged.isDone !== target.isDone) {
       await toggleTodoDone(db, draggedId, target.isDone);
     }
@@ -531,7 +535,7 @@ export function TodoWorkspace() {
       return;
     }
 
-    pushTodoHistory('Перенос задачи');
+    pushTodoHistory(t('Перенос задачи'));
     if (filter === 'today') {
       if (todo.isDone) {
         await toggleTodoDone(db, todoId, false);
@@ -561,7 +565,7 @@ export function TodoWorkspace() {
   async function handleDropTodoOnList(todoId: string, targetListId: string) {
     setDraggingTodoId(null);
     setDropListId(null);
-    pushTodoHistory('Перенос в список');
+    pushTodoHistory(t('Перенос в список'));
     await updateTodo(db, todoId, { listId: targetListId });
     await refreshAll();
   }
@@ -584,7 +588,7 @@ export function TodoWorkspace() {
     const insertAt = position === 'before' ? targetIdx : targetIdx + 1;
     const orderedIds = remaining.map((item) => item.id);
     orderedIds.splice(insertAt, 0, draggedId);
-    pushTodoHistory('Порядок списков');
+    pushTodoHistory(t('Порядок списков'));
     await reorderTodoLists(db, userId, orderedIds);
     await refreshAll();
   }
@@ -595,13 +599,13 @@ export function TodoWorkspace() {
       return;
     }
     setConfirmClearDone(false);
-    pushTodoHistory('Очистка выполненных');
+    pushTodoHistory(t('Очистка выполненных'));
     await clearCompletedTodos(db, userId, activeList ? activeList.id : null);
     await refreshAll();
   }
 
   async function handleListSubmit(title: string, icon: IconName) {
-    pushTodoHistory(listDialog.mode === 'create' ? 'Создание списка' : 'Изменение списка');
+    pushTodoHistory(listDialog.mode === 'create' ? t('Создание списка') : t('Изменение списка'));
     if (listDialog.mode === 'create') {
       const created = await createTodoList(db, userId, title, icon);
       await refreshAll();
@@ -617,7 +621,7 @@ export function TodoWorkspace() {
       return;
     }
     const deletedId = listDialog.list.id;
-    pushTodoHistory('Удаление списка');
+    pushTodoHistory(t('Удаление списка'));
     await deleteTodoList(db, deletedId);
     if (selectedListId === deletedId) {
       setSelectedListId('all');
@@ -627,7 +631,7 @@ export function TodoWorkspace() {
 
   function getEmptyMessage(): string {
     if (normalizedSearch.length > 0) {
-      return 'По запросу задач не найдено';
+      return t('По запросу задач не найдено');
     }
     const scopeSuffix = activeList ? ` в списке «${activeList.title}»` : '';
     switch (statusFilter) {
@@ -640,7 +644,7 @@ export function TodoWorkspace() {
       default:
         return activeList
           ? `В списке «${activeList.title}» пока нет активных задач`
-          : 'Нет активных задач — добавьте первую ниже';
+          : t('Нет активных задач — добавьте первую ниже');
     }
   }
 
@@ -750,9 +754,9 @@ export function TodoWorkspace() {
             {/* Level 1: User Custom Lists */}
             <View style={[styles.railSection, styles.railListsFlex]}>
               <View style={styles.railHeaderRow}>
-                <Text style={[styles.railCaption, { color: colors.muted }]}>Списки</Text>
+                <Text style={[styles.railCaption, { color: colors.muted }]}>{t('Списки')}</Text>
                 <RipplePressable
-                  accessibilityLabel="Новый список"
+                  accessibilityLabel={t('Новый список')}
                   onPress={() => setListDialog({ open: true, mode: 'create', list: null })}
                   style={styles.railAddBtn}>
                   <AppIcon name="plus" size="sm" color={colors.muted} />
@@ -943,7 +947,7 @@ export function TodoWorkspace() {
                   setSearch('');
                   setMobileSearchOpen(false);
                 }}
-                placeholder="Поиск задач…"
+                placeholder={t('Поиск задач…')}
                 colors={colors}
                 matchCount={
                   isDoneOnlyView
@@ -954,7 +958,7 @@ export function TodoWorkspace() {
             ) : (
               <View style={styles.mobileCleanBar}>
                 <RipplePressable
-                  accessibilityLabel="Выбрать список"
+                  accessibilityLabel={t('Выбрать список')}
                   onPress={() => setMobileNavOpen(true)}
                   style={StyleSheet.flatten([
                     styles.mobileViewTrigger,
@@ -993,7 +997,7 @@ export function TodoWorkspace() {
                   ) : null}
 
                   <RipplePressable
-                    accessibilityLabel="Поиск задач"
+                    accessibilityLabel={t('Поиск задач')}
                     onPress={() => setMobileSearchOpen(true)}
                     style={StyleSheet.flatten([
                       styles.mobileIconBtn,
@@ -1006,7 +1010,7 @@ export function TodoWorkspace() {
                   </RipplePressable>
 
                   <RipplePressable
-                    accessibilityLabel="Создать задачу с деталями"
+                    accessibilityLabel={t('Создать задачу с деталями')}
                     onPress={() => setCreateModal({ open: true, listId: null })}
                     style={StyleSheet.flatten([
                       styles.mobileIconBtn,
@@ -1086,7 +1090,7 @@ export function TodoWorkspace() {
                       styles.clearDoneLabel,
                       { color: confirmClearDone ? '#FFFFFF' : colors.danger },
                     ]}>
-                    {confirmClearDone ? 'Точно очистить?' : 'Очистить выполненные'}
+                    {confirmClearDone ? t('Точно очистить?') : t('Очистить выполненные')}
                   </Text>
                 </RipplePressable>
               </View>
@@ -1118,7 +1122,7 @@ export function TodoWorkspace() {
                     </Text>
                     {activeList ? (
                       <RipplePressable
-                        accessibilityLabel="Настройки списка"
+                        accessibilityLabel={t('Настройки списка')}
                         onPress={() =>
                           setListDialog({ open: true, mode: 'edit', list: activeList })
                         }
@@ -1157,7 +1161,7 @@ export function TodoWorkspace() {
                     <TextInput
                       value={search}
                       onChangeText={setSearch}
-                      placeholder="Поиск…"
+                      placeholder={t('Поиск…')}
                       placeholderTextColor={colors.muted}
                       style={[styles.searchInput, { color: colors.text }]}
                     />
@@ -1169,7 +1173,7 @@ export function TodoWorkspace() {
                   </View>
 
                   <RipplePressable
-                    accessibilityLabel="Создать задачу с деталями"
+                    accessibilityLabel={t('Создать задачу с деталями')}
                     onPress={() => setCreateModal({ open: true, listId: null })}
                     style={StyleSheet.flatten([
                       styles.headerAddBtn,
@@ -1296,7 +1300,7 @@ export function TodoWorkspace() {
                         styles.clearDoneLabel,
                         { color: confirmClearDone ? '#FFFFFF' : colors.danger },
                       ]}>
-                      {confirmClearDone ? 'Точно очистить?' : 'Очистить'}
+                      {confirmClearDone ? t('Точно очистить?') : t('Очистить')}
                     </Text>
                   </RipplePressable>
                 ) : null}
@@ -1359,7 +1363,7 @@ export function TodoWorkspace() {
                         placeholder={
                           activeList
                             ? `Новая задача в «${activeList.title}»…`
-                            : 'Новая задача…'
+                            : t('Новая задача…')
                         }
                         placeholderTextColor={colors.muted}
                         returnKeyType="done"
@@ -1367,7 +1371,7 @@ export function TodoWorkspace() {
                       />
                       {quickDraft.trim().length > 0 ? (
                         <RipplePressable
-                          accessibilityLabel="Добавить задачу"
+                          accessibilityLabel={t('Добавить задачу')}
                           onPress={handleQuickAddTodo}
                           style={StyleSheet.flatten([
                             styles.inlineAddConfirmBtn,
@@ -1379,7 +1383,7 @@ export function TodoWorkspace() {
                         </RipplePressable>
                       ) : null}
                       <RipplePressable
-                        accessibilityLabel="Отмена"
+                        accessibilityLabel={t('Отмена')}
                         onPress={() => {
                           setQuickDraft('');
                           setInlineAddOpen(false);
@@ -1391,7 +1395,7 @@ export function TodoWorkspace() {
                   ) : (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Добавить задачу"
+                      accessibilityLabel={t('Добавить задачу')}
                       onPress={() => setInlineAddOpen(true)}
                       style={({ hovered }: { hovered?: boolean }) => [
                         styles.inlineAddTrigger,
@@ -1404,7 +1408,7 @@ export function TodoWorkspace() {
                       <Text style={[styles.inlineAddTriggerText, { color: colors.muted }]}>
                         {activeList
                           ? `Добавить задачу в «${activeList.title}»`
-                          : 'Добавить задачу'}
+                          : t('Добавить задачу')}
                       </Text>
                     </Pressable>
                   )
@@ -1444,7 +1448,7 @@ export function TodoWorkspace() {
                               styles.clearDoneLabel,
                               { color: confirmClearDone ? '#FFFFFF' : colors.danger },
                             ]}>
-                            {confirmClearDone ? 'Точно очистить?' : 'Очистить'}
+                            {confirmClearDone ? t('Точно очистить?') : t('Очистить')}
                           </Text>
                         </RipplePressable>
                       ) : null}
@@ -1470,14 +1474,14 @@ export function TodoWorkspace() {
                   onChangeText={setQuickDraft}
                   onSubmitEditing={handleQuickAddTodo}
                   placeholder={
-                    activeList ? `Новая задача в «${activeList.title}»…` : 'Новая задача…'
+                    activeList ? `Новая задача в «${activeList.title}»…` : t('Новая задача…')
                   }
                   placeholderTextColor={colors.muted}
                   returnKeyType="done"
                   style={[styles.quickAddInput, { color: colors.text }]}
                 />
                 <RipplePressable
-                  accessibilityLabel="Быстро добавить задачу"
+                  accessibilityLabel={t('Быстро добавить задачу')}
                   disabled={quickDraft.trim().length === 0}
                   onPress={handleQuickAddTodo}
                   style={StyleSheet.flatten([
@@ -1524,7 +1528,7 @@ export function TodoWorkspace() {
 
             <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent}>
               <View style={styles.sheetSectionHeader}>
-                <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Списки</Text>
+                <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>{t('Списки')}</Text>
                 <RipplePressable
                   onPress={() => {
                     setMobileNavOpen(false);
@@ -1535,7 +1539,7 @@ export function TodoWorkspace() {
                     { backgroundColor: colors.surfaceSubtle },
                   ])}>
                   <AppIcon name="plus" size="xs" color={colors.text} />
-                  <Text style={[styles.sheetAddListText, { color: colors.text }]}>Новый</Text>
+                  <Text style={[styles.sheetAddListText, { color: colors.text }]}>{t('Новый')}</Text>
                 </RipplePressable>
               </View>
 
@@ -1554,7 +1558,7 @@ export function TodoWorkspace() {
                   size="sm"
                   color={selectedListId === 'all' ? colors.text : colors.muted}
                 />
-                <Text style={[styles.sheetRowTitle, { color: colors.text }]}>Все списки</Text>
+                <Text style={[styles.sheetRowTitle, { color: colors.text }]}>{t('Все списки')}</Text>
                 {listCounts.all > 0 ? (
                   <Text style={[styles.sheetRowCount, { color: colors.muted }]}>
                     {listCounts.all}
@@ -1653,7 +1657,7 @@ export function TodoWorkspace() {
 
       <DragTrashZone
         visible={draggingTodoId !== null || (draggingListId !== null && lists.length > 1)}
-        label={draggingListId ? 'Удалить список' : 'Удалить задачу'}
+        label={draggingListId ? t('Удалить список') : t('Удалить задачу')}
         colors={colors}
         onDropDelete={async (event) => {
           if (draggingListId && lists.length > 1) {
@@ -1661,7 +1665,7 @@ export function TodoWorkspace() {
               event.dataTransfer?.getData('text/sotaq-todo-list') || draggingListId;
             setDraggingListId(null);
             setListDropTarget(null);
-            pushTodoHistory('Удаление списка');
+            pushTodoHistory(t('Удаление списка'));
             await deleteTodoList(db, targetListId);
             if (selectedListId === targetListId) {
               setSelectedListId('all');

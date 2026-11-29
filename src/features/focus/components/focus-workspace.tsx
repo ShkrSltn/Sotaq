@@ -27,6 +27,7 @@ import {
   formatDurationCompact,
 } from '@/features/focus/types';
 import { type ThemeColors, useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const MODES: readonly FocusMode[] = ['focus', 'short_break', 'long_break'];
 const SHORT_BREAK_PRESETS = [3, 5, 10] as const;
@@ -39,6 +40,7 @@ function resolveStateColor(
   tone: 'success' | 'accent' | 'neutral' | 'warning' | 'danger',
   colors: ThemeColors,
 ): string {
+
   if (tone === 'success') return colors.success;
   if (tone === 'warning') return colors.warning;
   if (tone === 'danger') return colors.danger;
@@ -69,6 +71,8 @@ function formatSessionTime(iso: string): string {
 }
 
 export function FocusWorkspace() {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const focus = useFocus();
@@ -154,7 +158,7 @@ export function FocusWorkspace() {
 
         <View ref={settingsBtnRef} collapsable={false}>
           <RipplePressable
-            accessibilityLabel="Настройки таймера"
+            accessibilityLabel={t('Настройки таймера')}
             onPress={() => {
               if (settingsOpen) {
                 setSettingsOpen(false);
@@ -252,7 +256,7 @@ export function FocusWorkspace() {
               </Text>
             </RipplePressable>
             <RipplePressable
-              accessibilityLabel="Отвязать задачу"
+              accessibilityLabel={t('Отвязать задачу')}
               onPress={() => focus.linkTarget(null)}
               style={styles.unlinkBtn}>
               <AppIcon name="close" size="xs" color={colors.muted} />
@@ -276,7 +280,7 @@ export function FocusWorkspace() {
       {/* Primary Controls */}
       <View style={styles.controlsRow}>
         <RipplePressable
-          accessibilityLabel="Сбросить таймер"
+          accessibilityLabel={t('Сбросить таймер')}
           onPress={focus.reset}
           style={StyleSheet.flatten([
             styles.ctrlCircleBtn,
@@ -286,7 +290,7 @@ export function FocusWorkspace() {
         </RipplePressable>
 
         <RipplePressable
-          accessibilityLabel={focus.isRunning ? 'Пауза' : 'Начать фокус'}
+          accessibilityLabel={focus.isRunning ? t('Пауза') : t('Начать фокус')}
           onPress={focus.toggle}
           style={StyleSheet.flatten([
             styles.ctrlPlayBtn,
@@ -298,12 +302,12 @@ export function FocusWorkspace() {
             color={colors.accentText}
           />
           <Text style={[styles.ctrlPlayText, { color: colors.accentText }]}>
-            {focus.isRunning ? 'Пауза' : focus.sessionStarted ? 'Продолжить' : 'Старт'}
+            {focus.isRunning ? t('Пауза') : focus.sessionStarted ? t('Продолжить') : t('Старт')}
           </Text>
         </RipplePressable>
 
         <RipplePressable
-          accessibilityLabel="Пропустить интервал"
+          accessibilityLabel={t('Пропустить интервал')}
           onPress={focus.skip}
           style={StyleSheet.flatten([
             styles.ctrlCircleBtn,
@@ -413,7 +417,7 @@ export function FocusWorkspace() {
             <Text style={[styles.gaugeValue, { color: colors.text }]}>
               {analytics.disciplineScore}
             </Text>
-            <Text style={[styles.gaugeCaption, { color: colors.muted }]}>индекс</Text>
+            <Text style={[styles.gaugeCaption, { color: colors.muted }]}>{t('индекс')}</Text>
           </View>
         </View>
 
@@ -480,15 +484,15 @@ export function FocusWorkspace() {
               },
             ]}>
             {analytics.state === 'broken'
-              ? 'Сбой ритма из-за частых срывов'
+              ? t('Сбой ритма из-за частых срывов')
               : analytics.idleDecayDays > 0
-                ? 'Давно не было полных сессий'
-                : 'Дисциплина просела'}
+                ? t('Давно не было полных сессий')
+                : t('Дисциплина просела')}
           </Text>
           <Text style={[styles.calloutText, { color: colors.text }]}>
             {analytics.recoverySessionsNeeded > 0
-              ? `Доведи до конца ${analytics.recoverySessionsNeeded} ${analytics.recoverySessionsNeeded === 1 ? 'сессию' : analytics.recoverySessionsNeeded <= 4 ? 'сессии' : 'сессий'} подряд, чтобы вернуть нормальный ритм.`
-              : 'Закрой сегодня хотя бы одну полную сессию, чтобы вернуть темп.'}
+              ? `Доведи до конца ${analytics.recoverySessionsNeeded} ${analytics.recoverySessionsNeeded === 1 ? t('сессию') : analytics.recoverySessionsNeeded <= 4 ? t('сессии') : t('сессий')} подряд, чтобы вернуть нормальный ритм.`
+              : t('Закрой сегодня хотя бы одну полную сессию, чтобы вернуть темп.')}
           </Text>
         </View>
       ) : null}
@@ -499,7 +503,7 @@ export function FocusWorkspace() {
           <Text style={[styles.kpiVal, { color: colors.text }]}>
             {analytics.todayCompletedMinutes}/{analytics.dailyGoalMinutes}м
           </Text>
-          <Text style={[styles.kpiLbl, { color: colors.muted }]}>Цель дня</Text>
+          <Text style={[styles.kpiLbl, { color: colors.muted }]}>{t('Цель дня')}</Text>
           <View style={[styles.kpiBarTrack, { backgroundColor: colors.line }]}>
             <View
               style={[
@@ -616,7 +620,7 @@ export function FocusWorkspace() {
           isDesktop ? styles.statsSummaryTileDesktop : styles.statsSummaryTileMobile,
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
-        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>Сегодня</Text>
+        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Сегодня')}</Text>
         <Text style={[styles.statsSummaryVal, { color: colors.text }]}>
           {analytics.todayCompletedMinutes}/{analytics.dailyGoalMinutes}м
         </Text>
@@ -631,7 +635,7 @@ export function FocusWorkspace() {
           isDesktop ? styles.statsSummaryTileDesktop : styles.statsSummaryTileMobile,
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
-        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>Дисциплина</Text>
+        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Дисциплина')}</Text>
         <View style={styles.inlineIconVal}>
           <AppIcon name={analytics.stateMeta.icon} size={15} color={stateColor} />
           <Text style={[styles.statsSummaryVal, { color: stateColor }]}>
@@ -649,7 +653,7 @@ export function FocusWorkspace() {
           isDesktop ? styles.statsSummaryTileDesktop : styles.statsSummaryTileMobile,
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
-        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>Комбо</Text>
+        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Комбо')}</Text>
         <View style={styles.inlineIconVal}>
           {analytics.currentCombo > 0 ? (
             <AppIcon
@@ -684,7 +688,7 @@ export function FocusWorkspace() {
           isDesktop ? styles.statsSummaryTileDesktop : styles.statsSummaryTileMobile,
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
-        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>Серия дней</Text>
+        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Серия дней')}</Text>
         <Text style={[styles.statsSummaryVal, { color: colors.text }]}>
           {analytics.currentDayStreak} дн.
         </Text>
@@ -723,7 +727,7 @@ export function FocusWorkspace() {
     <View style={[styles.historyCard, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       <View style={styles.historyHeader}>
         <View>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>История сессий</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('История сессий')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
             Всего: {formatDurationCompact(analytics.totalCompletedMinutes)} ·{' '}
             {analytics.totalCompletedSessions} зав. / {analytics.totalAbandonedSessions} срыв.
@@ -733,9 +737,9 @@ export function FocusWorkspace() {
         <View style={[styles.historyFilters, { backgroundColor: colors.surfaceSubtle }]}>
           {(
             [
-              { key: 'all', label: 'Все' },
-              { key: 'completed', label: 'Заверш.' },
-              { key: 'abandoned', label: 'Срывы' },
+              { key: 'all', label: t('Все') },
+              { key: 'completed', label: t('Заверш.') },
+              { key: 'abandoned', label: t('Срывы') },
             ] as const
           ).map((f) => {
             const active = historyFilter === f.key;
@@ -763,8 +767,8 @@ export function FocusWorkspace() {
       {filteredHistory.length === 0 ? (
         <Text style={[styles.emptyHistory, { color: colors.muted }]}>
           {historyFilter === 'abandoned'
-            ? 'Срывов нет — так держать!'
-            : 'Записей пока нет. Запусти первую фокус-сессию.'}
+            ? t('Срывов нет — так держать!')
+            : t('Записей пока нет. Запусти первую фокус-сессию.')}
         </Text>
       ) : (
         <View style={styles.historyList}>
@@ -791,7 +795,7 @@ export function FocusWorkspace() {
 
                 <View style={styles.historyBody}>
                   <Text style={[styles.historyTitle, { color: colors.text }]} numberOfLines={1}>
-                    {session.linkedTitle.trim() || 'Свободный фокус'}
+                    {session.linkedTitle.trim() || t('Свободный фокус')}
                   </Text>
                   <Text style={[styles.historyMeta, { color: colors.muted }]}>
                     {formatSessionTime(session.endedAt)} ·{' '}
@@ -813,12 +817,12 @@ export function FocusWorkspace() {
                       styles.historyBadgeText,
                       { color: session.completed ? colors.success : colors.danger },
                     ]}>
-                    {session.completed ? 'Завершено' : 'Срыв'}
+                    {session.completed ? t('Завершено') : t('Срыв')}
                   </Text>
                 </View>
 
                 <RipplePressable
-                  accessibilityLabel="Удалить запись"
+                  accessibilityLabel={t('Удалить запись')}
                   onPress={() => focus.removeSession(session.id)}
                   style={styles.deleteSessionBtn}>
                   <AppIcon name="trash" size={13} color={colors.muted} />
@@ -832,11 +836,11 @@ export function FocusWorkspace() {
   );
 
   const sectionTabs: readonly { key: FocusSectionTab; label: string; badge?: number }[] = [
-    { key: 'timer', label: 'Таймер' },
-    { key: 'stats', label: 'Статистика' },
+    { key: 'timer', label: t('Таймер') },
+    { key: 'stats', label: t('Статистика') },
     {
       key: 'history',
-      label: 'История',
+      label: t('История'),
       badge: analytics.recentSessions.length > 0 ? analytics.recentSessions.length : undefined,
     },
   ];
@@ -882,7 +886,7 @@ export function FocusWorkspace() {
           {isDesktop ? (
             <View style={styles.desktopHeader}>
               <View>
-                <Text style={[styles.pageTitle, { color: colors.text }]}>Фокус и Дисциплина</Text>
+                <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Фокус и Дисциплина')}</Text>
                 <Text style={[styles.pageSubtitle, { color: colors.muted }]}>
                   Помодоро-таймер, аналитика концентрации и прогресс без срывов
                 </Text>
@@ -983,7 +987,7 @@ export function FocusWorkspace() {
           </View>
 
           <View style={styles.settingBlock}>
-            <Text style={[styles.settingLabel, { color: colors.muted }]}>Короткий перерыв</Text>
+            <Text style={[styles.settingLabel, { color: colors.muted }]}>{t('Короткий перерыв')}</Text>
             <View style={styles.chipRow}>
               {SHORT_BREAK_PRESETS.map((mins) => {
                 const active = focus.settings.shortBreakMinutes === mins;
@@ -1012,7 +1016,7 @@ export function FocusWorkspace() {
           </View>
 
           <View style={styles.settingBlock}>
-            <Text style={[styles.settingLabel, { color: colors.muted }]}>Длинный отдых</Text>
+            <Text style={[styles.settingLabel, { color: colors.muted }]}>{t('Длинный отдых')}</Text>
             <View style={styles.chipRow}>
               {LONG_BREAK_PRESETS.map((mins) => {
                 const active = focus.settings.longBreakMinutes === mins;
@@ -1060,7 +1064,7 @@ export function FocusWorkspace() {
                 color={colors.text}
               />
               <Text style={[styles.togglePillText, { color: colors.text }]}>
-                Звук {focus.settings.soundEnabled ? 'вкл' : 'выкл'}
+                Звук {focus.settings.soundEnabled ? t('вкл') : t('выкл')}
               </Text>
             </RipplePressable>
 
@@ -1079,7 +1083,7 @@ export function FocusWorkspace() {
               ])}>
               <AppIcon name="play" size="xs" color={colors.text} />
               <Text style={[styles.togglePillText, { color: colors.text }]}>
-                Авто-перерыв: {focus.settings.autoStartBreaks ? 'да' : 'нет'}
+                Авто-перерыв: {focus.settings.autoStartBreaks ? t('да') : t('нет')}
               </Text>
             </RipplePressable>
           </View>

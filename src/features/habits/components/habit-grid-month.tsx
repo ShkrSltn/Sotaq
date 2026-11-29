@@ -1,3 +1,4 @@
+import { t, useLocale } from '@/i18n';
 import { memo, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -123,6 +124,8 @@ export const HabitGridMonth = memo(function HabitGridMonth({
   onOpenZoom,
   onHoverDayChange,
 }: Props) {
+  useLocale();
+
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   const isDark = colors.isDark;
@@ -281,7 +284,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                   { color: isCurrentMonth ? colors.text : colors.muted },
                 ]}
                 numberOfLines={1}>
-                {MONTH_NAMES_RU[monthIndex]}
+                {t(MONTH_NAMES_RU[monthIndex])}
               </Text>
             </View>
 
@@ -503,7 +506,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
             </Text>
 
             <View style={styles.legendScale}>
-              <Text style={[styles.legendLabel, { color: colors.muted }]}>Меньше</Text>
+              <Text style={[styles.legendLabel, { color: colors.muted }]}>{'Меньше'}</Text>
               <View style={styles.legendSwatches}>
                 {legendLevels.map((lvl) => {
                   const p = getGitHubTilePalette(lvl, accentBaseColor, isDark, false);
@@ -521,7 +524,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                   );
                 })}
               </View>
-              <Text style={[styles.legendLabel, { color: colors.muted }]}>Больше</Text>
+              <Text style={[styles.legendLabel, { color: colors.muted }]}>{'Больше'}</Text>
             </View>
           </View>
         ) : null}

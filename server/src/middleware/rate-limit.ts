@@ -1,5 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono';
 
+import { apiError } from '../i18n/index.js';
+
 type RateLimitOptions = {
   windowMs: number;
   max: number;
@@ -49,14 +51,12 @@ export function createRateLimiter(options: RateLimitOptions): MiddlewareHandler 
       const retryAfterSec = Math.max(1, Math.ceil((oldest + options.windowMs - now) / 1000));
       const retryMin = Math.max(1, Math.ceil(retryAfterSec / 60));
       c.header('Retry-After', String(retryAfterSec));
-      return c.json(
-        {
-          error:
-            options.message ??
-            `Слишком много попыток. Попробуйте снова через ${retryMin} мин.`,
-        },
-        429,
-      );
+      if (options.message) {
+        return c.json({ error: options.message }, 429);
+      }
+      return apiError(c, 'Слишком много попыток. Попробуйте снова через {minutes} мин.', 429, {
+        minutes: retryMin,
+      });
     }
 
     bucket.timestamps.push(now);

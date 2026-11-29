@@ -17,10 +17,12 @@ import {
 } from '@/features/calendar/types';
 import { hexWithAlpha } from '@/features/kanban/types';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 export const CALENDAR_DRAG_MIME = 'application/x-sotaq-calendar-item';
 
 type Props = {
+
   item: CalendarItem;
   colors: ThemeColors;
   compact?: boolean;
@@ -49,6 +51,8 @@ export function CalendarItemChip({
   onDragStart,
   onDragEnd,
 }: Props) {
+  useLocale();
+
   const [hovered, setHovered] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null);
@@ -107,7 +111,7 @@ export function CalendarItemChip({
         <View style={styles.topRow}>
           {item.kind === 'todo' ? (
             <Pressable
-              accessibilityLabel={item.isDone ? 'Снять отметку' : 'Отметить выполненной'}
+              accessibilityLabel={item.isDone ? t('Снять отметку') : t('Отметить выполненной')}
               hitSlop={5}
               onPress={() => onToggleDone(item)}
               style={[
@@ -151,7 +155,7 @@ export function CalendarItemChip({
               collapsable={false}
               style={[styles.menuBtnWrap, { opacity: showMenuBtn ? 1 : 0 }]}>
               <RipplePressable
-                accessibilityLabel="Действия"
+                accessibilityLabel={t('Действия')}
                 onPress={() => {
                   measureAnchor(menuBtnRef.current, (rect) => {
                     setMenuAnchor(rect);
@@ -223,7 +227,7 @@ export function CalendarItemChip({
             }}
             style={styles.menuRow}>
             <AppIcon name="edit" size="xs" color={colors.muted} />
-            <Text style={[styles.menuRowText, { color: colors.text }]}>Открыть</Text>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Открыть')}</Text>
           </RipplePressable>
 
           {item.dueDate !== todayKey ? (
@@ -234,7 +238,7 @@ export function CalendarItemChip({
               }}
               style={styles.menuRow}>
               <AppIcon name="sun" size="xs" color={colors.muted} />
-              <Text style={[styles.menuRowText, { color: colors.text }]}>На сегодня</Text>
+              <Text style={[styles.menuRowText, { color: colors.text }]}>{t('На сегодня')}</Text>
             </RipplePressable>
           ) : null}
 
@@ -246,7 +250,7 @@ export function CalendarItemChip({
               }}
               style={styles.menuRow}>
               <AppIcon name="calendar" size="xs" color={colors.muted} />
-              <Text style={[styles.menuRowText, { color: colors.text }]}>На завтра</Text>
+              <Text style={[styles.menuRowText, { color: colors.text }]}>{t('На завтра')}</Text>
             </RipplePressable>
           ) : null}
 
@@ -258,7 +262,7 @@ export function CalendarItemChip({
               }}
               style={styles.menuRow}>
               <AppIcon name="close" size="xs" color={colors.muted} />
-              <Text style={[styles.menuRowText, { color: colors.text }]}>Убрать дату</Text>
+              <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Убрать дату')}</Text>
             </RipplePressable>
           ) : null}
 
@@ -272,7 +276,7 @@ export function CalendarItemChip({
                 }}
                 style={styles.menuRow}>
                 <AppIcon name="timer" size="xs" color={colors.muted} />
-                <Text style={[styles.menuRowText, { color: colors.text }]}>В фокус-таймер</Text>
+                <Text style={[styles.menuRowText, { color: colors.text }]}>{t('В фокус-таймер')}</Text>
               </RipplePressable>
             </>
           ) : null}
@@ -286,7 +290,7 @@ export function CalendarItemChip({
             }}
             style={styles.menuRow}>
             <AppIcon name="trash" size="xs" color={colors.danger} />
-            <Text style={[styles.menuRowText, { color: colors.danger }]}>Удалить</Text>
+            <Text style={[styles.menuRowText, { color: colors.danger }]}>{t('Удалить')}</Text>
           </RipplePressable>
         </View>
       </AnchoredPopover>

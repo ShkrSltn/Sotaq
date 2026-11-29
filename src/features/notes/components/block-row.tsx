@@ -29,6 +29,7 @@ import {
 } from '@/features/notes/types';
 import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 export type BlockDropPosition = 'before' | 'after' | 'nest';
 
@@ -183,6 +184,8 @@ export function BlockRow({
   onDragLeaveBlock,
   onDropOnBlock,
 }: Props) {
+  useLocale();
+
   const scheme = useResolvedColorScheme();
   const [hovered, setHovered] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
@@ -397,28 +400,28 @@ export function BlockRow({
   function getPlaceholder(): string {
     switch (block.type) {
       case 'h1':
-        return 'Заголовок 1';
+        return t('Заголовок 1');
       case 'h2':
-        return 'Заголовок 2';
+        return t('Заголовок 2');
       case 'h3':
-        return 'Заголовок 3';
+        return t('Заголовок 3');
       case 'h4':
-        return 'Заголовок 4';
+        return t('Заголовок 4');
       case 'bullet':
       case 'numbered':
-        return 'Элемент списка';
+        return t('Элемент списка');
       case 'todo':
-        return 'Задача…';
+        return t('Задача…');
       case 'quote':
-        return 'Цитата…';
+        return t('Цитата…');
       case 'callout':
-        return 'Важная мысль…';
+        return t('Важная мысль…');
       case 'code':
-        return 'Напишите код…';
+        return t('Напишите код…');
       case 'toggle':
-        return 'Заголовок раскрывающегося блока…';
+        return t('Заголовок раскрывающегося блока…');
       default:
-        return isFocused ? 'Введите / для команд или начните писать…' : '';
+        return isFocused ? t('Введите / для команд или начните писать…') : '';
     }
   }
 
@@ -521,7 +524,7 @@ export function BlockRow({
           color={colors.muted}
         />
         <Text style={[styles.pageLinkTitle, { color: colors.text }]} numberOfLines={1}>
-          {linkedPage?.title.trim() || 'Без названия'}
+          {linkedPage?.title.trim() || t('Без названия')}
         </Text>
         <AppIcon name="arrowRight" size="xs" color={colors.muted} />
       </Pressable>
@@ -556,10 +559,10 @@ export function BlockRow({
   if (!isDesktop && reorderMode) {
     const previewText =
       block.type === 'divider'
-        ? 'Разделитель'
+        ? t('Разделитель')
         : block.type === 'page'
-          ? linkedPage?.title.trim() || 'Подстраница'
-          : block.content.trim() || 'Пустой блок';
+          ? linkedPage?.title.trim() || t('Подстраница')
+          : block.content.trim() || t('Пустой блок');
 
     return (
       <View
@@ -582,7 +585,7 @@ export function BlockRow({
 
         <View style={styles.mobileReorderActions}>
           <Pressable
-            accessibilityLabel="Уменьшить отступ"
+            accessibilityLabel={t('Уменьшить отступ')}
             disabled={block.indentLevel <= 0}
             onPress={() => onIndent(-1)}
             style={[
@@ -593,7 +596,7 @@ export function BlockRow({
             <AppIcon name="outdent" size="sm" color={colors.text} />
           </Pressable>
           <Pressable
-            accessibilityLabel="Вложить"
+            accessibilityLabel={t('Вложить')}
             disabled={!canIndent}
             onPress={() => onIndent(1)}
             style={[
@@ -604,7 +607,7 @@ export function BlockRow({
             <AppIcon name="indent" size="sm" color={colors.text} />
           </Pressable>
           <Pressable
-            accessibilityLabel="Поднять выше"
+            accessibilityLabel={t('Поднять выше')}
             disabled={index <= 0}
             onPress={() => onMoveBlock(-1)}
             style={[
@@ -615,7 +618,7 @@ export function BlockRow({
             <AppIcon name="arrowUp" size="sm" color={colors.text} />
           </Pressable>
           <Pressable
-            accessibilityLabel="Опустить ниже"
+            accessibilityLabel={t('Опустить ниже')}
             disabled={index >= totalBlocks - 1}
             onPress={() => onMoveBlock(1)}
             style={[
@@ -626,7 +629,7 @@ export function BlockRow({
             <AppIcon name="arrowDown" size="sm" color={colors.text} />
           </Pressable>
           <Pressable
-            accessibilityLabel="Действия с блоком"
+            accessibilityLabel={t('Действия с блоком')}
             onPress={onToggleContextMenu}
             style={[styles.reorderMiniBtn, { backgroundColor: colors.surfaceSubtle }]}>
             <AppIcon name="more" size="sm" color={colors.muted} />
@@ -691,7 +694,7 @@ export function BlockRow({
             ]}>
             <View ref={plusBtnRef} collapsable={false}>
               <Pressable
-                accessibilityLabel="Добавить блок ниже"
+                accessibilityLabel={t('Добавить блок ниже')}
                 onPress={(event) => {
                   event.stopPropagation?.();
                   measureAndRun(plusBtnRef, onToggleInsertMenu);
@@ -732,7 +735,7 @@ export function BlockRow({
               }}
               onDragEnd={() => onDragEndBlock()}>
               <Pressable
-                accessibilityLabel="Перетащить или открыть меню блока"
+                accessibilityLabel={t('Перетащить или открыть меню блока')}
                 hitSlop={4}
                 onPress={(event) => {
                   event.stopPropagation?.();
@@ -851,7 +854,7 @@ export function BlockRow({
             <View style={styles.toggleShell}>
               <View style={styles.prefixRow}>
                 <Pressable
-                  accessibilityLabel={block.collapsed ? 'Раскрыть блок' : 'Свернуть блок'}
+                  accessibilityLabel={block.collapsed ? t('Раскрыть блок') : t('Свернуть блок')}
                   hitSlop={6}
                   onPress={onToggleCollapsed}
                   style={({ hovered }: { hovered?: boolean }) => [
@@ -876,7 +879,7 @@ export function BlockRow({
                     multiline
                     numberOfLines={Platform.OS === 'web' ? 1 : undefined}
                     scrollEnabled={false}
-                    placeholder="Содержимое внутри блока…"
+                    placeholder={t('Содержимое внутри блока…')}
                     placeholderTextColor={colors.muted}
                     textAlignVertical="top"
                     style={[styles.baseInput, styles.toggleBodyInput, { color: colors.text }]}

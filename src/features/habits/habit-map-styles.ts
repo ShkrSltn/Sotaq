@@ -1,4 +1,5 @@
 import type { HabitMapStyle } from '@/features/habits/types';
+import { t, useLocale } from '@/i18n';
 import {
   findDayCellAtPoint,
   getMonthVoronoi,

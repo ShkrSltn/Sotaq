@@ -6,10 +6,12 @@ import { VoronoiMonth } from '@/features/habits/components/voronoi-month';
 import type { HabitMapStyle, HabitWithStats } from '@/features/habits/types';
 import type { ThemeColors } from '@/theme/colors';
 import { formatDateKeyRu } from '@/utils/date-key';
+import { t, useLocale } from '@/i18n';
 
 const MONTHS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const;
 
 type HoverInfo = {
+
   dateKey: string;
   doneCount: number;
   totalCount: number;
@@ -38,6 +40,8 @@ export function VoronoiYearMap({
   onPressDay,
   onOpenMonthZoom,
 }: Props) {
+  useLocale();
+
   const [containerWidth, setContainerWidth] = useState(isDesktop ? 860 : 340);
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
 
@@ -68,10 +72,10 @@ export function VoronoiYearMap({
       <View style={styles.captionRow}>
         <Text style={[styles.captionLabel, { color: colors.muted }]}>
           {visualStyle === 'grid'
-            ? 'По месяцам'
+            ? t('По месяцам')
             : selectedHabit
               ? `Карта привычки «${selectedHabit.title}»`
-              : 'Годовая карта всех привычек'}
+              : t('Годовая карта всех привычек')}
         </Text>
 
         {isDesktop ? (
@@ -80,11 +84,11 @@ export function VoronoiYearMap({
               ? `${formatDateKeyRu(hoverInfo.dateKey)} · ${
                   selectedHabit
                     ? hoverInfo.doneCount > 0
-                      ? 'Выполнено ✓'
-                      : 'Не отмечено'
+                      ? t('Выполнено ✓')
+                      : t('Не отмечено')
                     : `Выполнено ${hoverInfo.doneCount} из ${hoverInfo.totalCount}`
                 }`
-              : 'Нажми на заголовок месяца, чтобы открыть его крупно'}
+              : t('Нажми на заголовок месяца, чтобы открыть его крупно')}
           </Text>
         ) : (
           <Text style={[styles.hoverHint, { color: colors.muted }]}>

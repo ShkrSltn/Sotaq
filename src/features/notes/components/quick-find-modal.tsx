@@ -17,6 +17,7 @@ import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import type { NotePageRecord } from '@/features/notes/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export function QuickFindModal(props: Props) {
+
   if (!props.visible) {
     return null;
   }
@@ -39,6 +41,8 @@ function QuickFindModalContent({
   onSelectPage,
   onCreatePageWithTitle,
 }: Props) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -70,7 +74,7 @@ function QuickFindModalContent({
       if (!parent) {
         break;
       }
-      parts.unshift(parent.title.trim() || "Без названия");
+      parts.unshift(parent.title.trim() || t('Без названия'));
       parentId = parent.parentId;
     }
     return parts.join(" / ");
@@ -138,13 +142,13 @@ function QuickFindModalContent({
               onSubmitEditing={() => confirmSelection(clampedIndex)}
               autoFocus
               returnKeyType="search"
-              placeholder="Найти или создать страницу…"
+              placeholder={t('Найти или создать страницу…')}
               placeholderTextColor={colors.muted}
               style={[styles.searchInput, { color: colors.text }]}
             />
             {query.length > 0 ? (
               <Pressable
-                accessibilityLabel="Очистить поиск"
+                accessibilityLabel={t('Очистить поиск')}
                 hitSlop={6}
                 onPress={() => {
                   setQuery('');
@@ -160,11 +164,11 @@ function QuickFindModalContent({
               </View>
             ) : (
               <Pressable
-                accessibilityLabel="Закрыть поиск"
+                accessibilityLabel={t('Закрыть поиск')}
                 hitSlop={6}
                 onPress={onClose}
                 style={styles.cancelBtn}>
-                <Text style={[styles.cancelText, { color: colors.text }]}>Отмена</Text>
+                <Text style={[styles.cancelText, { color: colors.text }]}>{t('Отмена')}</Text>
               </Pressable>
             )}
           </View>
@@ -197,7 +201,7 @@ function QuickFindModalContent({
                           style={[styles.resultTitle, { color: colors.text }]}
                           numberOfLines={1}
                         >
-                          {page.title.trim() || "Без названия"}
+                          {page.title.trim() || t('Без названия')}
                         </Text>
                         {path ? (
                           <Text

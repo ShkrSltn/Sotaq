@@ -18,11 +18,13 @@ import {
 } from '@/features/language/types';
 import type { SentenceToken } from '@/services/ai/language-ai';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const DROP_BLUE = '#3B82F6';
 export const SENTENCE_DRAG_MIME = 'application/x-sotaq-sentence';
 
 type Props = {
+
   sentence: AnalyzedSentenceRecord;
   languageCode: string;
   speakingId: string | null;
@@ -73,6 +75,8 @@ export function SentenceCardItem({
   onDragLeave,
   onDropSentence,
 }: Props) {
+  useLocale();
+
   const [hovered, setHovered] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -200,7 +204,7 @@ export function SentenceCardItem({
 
           <View style={styles.headerActions}>
             <RipplePressable
-              accessibilityLabel="Озвучить предложение"
+              accessibilityLabel={t('Озвучить предложение')}
               onPress={() => onSpeak(`sent-${sentence.id}`, sentence.originalText, languageCode, 0.95)}
               style={StyleSheet.flatten([
                 styles.iconBtn,
@@ -218,7 +222,7 @@ export function SentenceCardItem({
             </RipplePressable>
 
             <RipplePressable
-              accessibilityLabel={collapsed ? 'Развернуть разбор' : 'Свернуть разбор'}
+              accessibilityLabel={collapsed ? t('Развернуть разбор') : t('Свернуть разбор')}
               onPress={() => setCollapsed((v) => !v)}
               style={styles.iconBtn}>
               <AppIcon
@@ -230,7 +234,7 @@ export function SentenceCardItem({
 
             <View ref={menuBtnRef} collapsable={false}>
               <RipplePressable
-                accessibilityLabel="Действия с предложением"
+                accessibilityLabel={t('Действия с предложением')}
                 onPress={() => {
                   measureAnchor(menuBtnRef.current, (rect) => {
                     setMenuAnchor(rect);
@@ -383,7 +387,7 @@ export function SentenceCardItem({
             }}
             style={styles.menuRow}>
             <AppIcon name="copy" size="xs" color={colors.muted} />
-            <Text style={[styles.menuRowText, { color: colors.text }]}>Скопировать текст</Text>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Скопировать текст')}</Text>
           </RipplePressable>
 
           {unsavedTokens.length > 0 ? (
@@ -411,7 +415,7 @@ export function SentenceCardItem({
                   }}
                   style={styles.menuRow}>
                   <AppIcon name="arrowUp" size="xs" color={colors.muted} />
-                  <Text style={[styles.menuRowText, { color: colors.text }]}>Поднять выше</Text>
+                  <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Поднять выше')}</Text>
                 </RipplePressable>
               ) : null}
               {canMoveDown ? (
@@ -422,7 +426,7 @@ export function SentenceCardItem({
                   }}
                   style={styles.menuRow}>
                   <AppIcon name="arrowDown" size="xs" color={colors.muted} />
-                  <Text style={[styles.menuRowText, { color: colors.text }]}>Опустить ниже</Text>
+                  <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Опустить ниже')}</Text>
                 </RipplePressable>
               ) : null}
             </>
@@ -437,7 +441,7 @@ export function SentenceCardItem({
             }}
             style={styles.menuRow}>
             <AppIcon name="trash" size="xs" color={colors.danger} />
-            <Text style={[styles.menuRowText, { color: colors.danger }]}>Удалить</Text>
+            <Text style={[styles.menuRowText, { color: colors.danger }]}>{t('Удалить')}</Text>
           </RipplePressable>
         </View>
       </AnchoredPopover>

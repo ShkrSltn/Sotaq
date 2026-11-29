@@ -21,6 +21,7 @@ import {
   type HabitWithStats,
 } from '@/features/habits/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -42,6 +43,7 @@ type Props = {
 };
 
 export function HabitDialog(props: Props) {
+
   if (!props.visible) {
     return null;
   }
@@ -59,6 +61,8 @@ function HabitDialogContent({
   onSave,
   onDelete,
 }: Props) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -119,7 +123,7 @@ function HabitDialogContent({
           ]}>
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
             <Text style={[styles.headerTitle, { color: colors.text }]}>
-              {mode === 'create' ? 'Новая привычка' : 'Настроить привычку'}
+              {mode === 'create' ? t('Новая привычка') : t('Настроить привычку')}
             </Text>
             <RipplePressable
               onPress={onClose}
@@ -139,30 +143,30 @@ function HabitDialogContent({
                   <Text style={[styles.statVal, { color: colors.text }]}>
                     {habit.currentStreak} дн.
                   </Text>
-                  <Text style={[styles.statLbl, { color: colors.muted }]}>Текущая серия</Text>
+                  <Text style={[styles.statLbl, { color: colors.muted }]}>{t('Текущая серия')}</Text>
                 </View>
                 <View style={[styles.statTile, { backgroundColor: colors.surfaceSubtle }]}>
                   <Text style={[styles.statVal, { color: colors.text }]}>
                     {habit.bestStreak} дн.
                   </Text>
-                  <Text style={[styles.statLbl, { color: colors.muted }]}>Лучшая серия</Text>
+                  <Text style={[styles.statLbl, { color: colors.muted }]}>{t('Лучшая серия')}</Text>
                 </View>
                 <View style={[styles.statTile, { backgroundColor: colors.surfaceSubtle }]}>
                   <Text style={[styles.statVal, { color: colors.text }]}>
                     {habit.completedDates.size}
                   </Text>
-                  <Text style={[styles.statLbl, { color: colors.muted }]}>Всего отметок</Text>
+                  <Text style={[styles.statLbl, { color: colors.muted }]}>{t('Всего отметок')}</Text>
                 </View>
               </View>
             ) : null}
 
-            <Text style={[styles.label, { color: colors.muted }]}>Название</Text>
+            <Text style={[styles.label, { color: colors.muted }]}>{t('Название')}</Text>
             <TextInput
               autoFocus
               value={title}
               onChangeText={setTitle}
               onSubmitEditing={handleSubmit}
-              placeholder="Например: Читать 20 минут"
+              placeholder={t('Например: Читать 20 минут')}
               placeholderTextColor={colors.muted}
               style={[
                 styles.input,
@@ -174,13 +178,13 @@ function HabitDialogContent({
               ]}
             />
 
-            <Text style={[styles.label, { color: colors.muted }]}>Описание</Text>
+            <Text style={[styles.label, { color: colors.muted }]}>{t('Описание')}</Text>
             <TextInput
               value={description}
               onChangeText={setDescription}
               multiline
               textAlignVertical="top"
-              placeholder="Что и как делать, критерий выполнения (необязательно)…"
+              placeholder={t('Что и как делать, критерий выполнения (необязательно)…')}
               placeholderTextColor={colors.muted}
               style={[
                 styles.input,
@@ -193,7 +197,7 @@ function HabitDialogContent({
               ]}
             />
 
-            <Text style={[styles.label, { color: colors.muted }]}>Цвет ячеек</Text>
+            <Text style={[styles.label, { color: colors.muted }]}>{t('Цвет ячеек')}</Text>
             <View style={styles.paletteRow}>
               {HABIT_COLORS.map((c) => {
                 const active = color === c;
@@ -214,7 +218,7 @@ function HabitDialogContent({
               })}
             </View>
 
-            <Text style={[styles.label, { color: colors.muted }]}>Иконка</Text>
+            <Text style={[styles.label, { color: colors.muted }]}>{t('Иконка')}</Text>
             <View style={styles.paletteRow}>
               {HABIT_ICONS.map((ic) => {
                 const active = icon === ic;
@@ -237,7 +241,7 @@ function HabitDialogContent({
 
             {mode === 'edit' && onMoveOrder && (canMovePrev || canMoveNext) ? (
               <>
-                <Text style={[styles.label, { color: colors.muted }]}>Порядок в списке</Text>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Порядок в списке')}</Text>
                 <View style={styles.orderRow}>
                   <RipplePressable
                     disabled={!canMovePrev}
@@ -248,7 +252,7 @@ function HabitDialogContent({
                       !canMovePrev ? styles.disabled : null,
                     ])}>
                     <AppIcon name="arrowLeft" size="xs" color={colors.text} />
-                    <Text style={[styles.orderBtnText, { color: colors.text }]}>Раньше</Text>
+                    <Text style={[styles.orderBtnText, { color: colors.text }]}>{t('Раньше')}</Text>
                   </RipplePressable>
 
                   <RipplePressable
@@ -259,7 +263,7 @@ function HabitDialogContent({
                       { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                       !canMoveNext ? styles.disabled : null,
                     ])}>
-                    <Text style={[styles.orderBtnText, { color: colors.text }]}>Дальше</Text>
+                    <Text style={[styles.orderBtnText, { color: colors.text }]}>{t('Дальше')}</Text>
                     <AppIcon name="arrowRight" size="xs" color={colors.text} />
                   </RipplePressable>
                 </View>
@@ -291,7 +295,7 @@ function HabitDialogContent({
                       styles.deleteBtnText,
                       { color: confirmDelete ? '#FFFFFF' : colors.danger },
                     ]}>
-                    {confirmDelete ? 'Точно удалить?' : 'Удалить'}
+                    {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                   </Text>
                 </RipplePressable>
               ) : (
@@ -307,7 +311,7 @@ function HabitDialogContent({
                   title.trim().length === 0 ? styles.disabled : null,
                 ])}>
                 <Text style={[styles.saveBtnText, { color: colors.accentText }]}>
-                  {mode === 'create' ? 'Создать' : 'Сохранить'}
+                  {mode === 'create' ? t('Создать') : t('Сохранить')}
                 </Text>
               </RipplePressable>
             </View>

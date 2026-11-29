@@ -4,6 +4,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
+import { LanguagePicker } from '@/components/language-picker';
 import { KeyboardAvoidingScreen, useKeyboardState } from '@/components/keyboard-context';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WorkspacePagesModal } from '@/components/workspace-pages-modal';
@@ -20,11 +21,13 @@ import {
   getPlannedFeatures,
 } from '@/features/registry';
 import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const MAX_MOBILE_BAR_ITEMS = 5;
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sotaq_sidebar_collapsed';
 
 function readInitialSidebarCollapsed(): boolean {
+
   if (Platform.OS !== 'web' || typeof window === 'undefined') {
     return false;
   }
@@ -36,6 +39,8 @@ function readInitialSidebarCollapsed(): boolean {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -134,7 +139,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : null}
 
             <RipplePressable
-              accessibilityLabel={sidebarCollapsed ? 'Развернуть меню' : 'Свернуть меню'}
+              accessibilityLabel={sidebarCollapsed ? t('Развернуть меню') : t('Свернуть меню')}
               onPress={toggleSidebarCollapsed}
               style={StyleSheet.flatten([
                 styles.collapseBtn,
@@ -156,9 +161,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             ]}>
             {!sidebarCollapsed ? (
               <View style={styles.sectionHeaderRow}>
-                <Text style={[styles.sectionCaption, { color: colors.muted }]}>Разделы</Text>
+                <Text style={[styles.sectionCaption, { color: colors.muted }]}>{t('Разделы')}</Text>
                 <RipplePressable
-                  accessibilityLabel="Настроить страницы"
+                  accessibilityLabel={t('Настроить страницы')}
                   onPress={() => setPagesModalOpen(true)}
                   style={styles.customizePagesBtn}>
                   <AppIcon name="filter" size={12} color={colors.muted} />
@@ -172,7 +177,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               return (
                 <RipplePressable
                   key={feature.key}
-                  accessibilityLabel={feature.title}
+                  accessibilityLabel={t(feature.title)}
                   onPress={() => navigateTo(feature)}
                   style={StyleSheet.flatten([
                     sidebarCollapsed ? styles.navItemCollapsed : styles.navItem,
@@ -193,7 +198,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         styles.navLabel,
                         { color: active ? colors.text : colors.muted },
                       ]}>
-                      {feature.title}
+                      {t(feature.title)}
                     </Text>
                   ) : null}
                 </RipplePressable>
@@ -202,7 +207,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {sidebarCollapsed ? (
               <RipplePressable
-                accessibilityLabel="Настроить страницы"
+                accessibilityLabel={t('Настроить страницы')}
                 onPress={() => setPagesModalOpen(true)}
                 style={StyleSheet.flatten([
                   styles.navItemCollapsed,
@@ -222,11 +227,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <View key={feature.key} style={[styles.navItem, styles.navItemDisabled]}>
                     <AppIcon name={feature.icon} size="md" color={colors.muted} />
                     <Text style={[styles.navLabel, { color: colors.muted }]} numberOfLines={1}>
-                      {feature.title}
+                      {t(feature.title)}
                     </Text>
                     {feature.stageLabel ? (
                       <Text style={[styles.stagePill, { color: colors.muted }]}>
-                        {feature.stageLabel}
+                        {t(feature.stageLabel)}
                       </Text>
                     ) : null}
                   </View>
@@ -239,7 +244,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             sidebarCollapsed ? (
               <View style={[styles.collapsedFocusWrap, { borderTopColor: colors.line }]}>
                 <RipplePressable
-                  accessibilityLabel="Открыть Фокус"
+                  accessibilityLabel={t('Открыть Фокус')}
                   onPress={() => router.navigate('/focus' as never)}
                   style={StyleSheet.flatten([
                     styles.navItemCollapsed,
@@ -272,9 +277,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               sidebarCollapsed ? styles.sidebarFooterCollapsed : null,
               { borderTopColor: colors.line },
             ]}>
+            {sidebarCollapsed ? null : (
+              <View style={styles.languageRow}>
+                <LanguagePicker />
+              </View>
+            )}
             {sidebarCollapsed ? (
               <RipplePressable
-                accessibilityLabel="Выйти из аккаунта"
+                accessibilityLabel={t('Выйти из аккаунта')}
                 onPress={logout}
                 style={StyleSheet.flatten([
                   styles.logoutBtn,
@@ -301,7 +311,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </View>
 
                 <RipplePressable
-                  accessibilityLabel="Выйти из аккаунта"
+                  accessibilityLabel={t('Выйти из аккаунта')}
                   onPress={logout}
                   style={StyleSheet.flatten([
                     styles.logoutBtn,
@@ -375,7 +385,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <RipplePressable
               key={feature.key}
               disableHover
-              accessibilityLabel={feature.title}
+              accessibilityLabel={t(feature.title)}
               onPress={() => navigateTo(feature)}
               style={StyleSheet.flatten([
                 styles.mobileTab,
@@ -393,7 +403,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Text
                 style={[styles.mobileTabLabel, { color: active ? colors.text : colors.muted }]}
                 numberOfLines={1}>
-                {feature.shortTitle}
+                {t(feature.shortTitle)}
               </Text>
             </RipplePressable>
           );
@@ -401,7 +411,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <RipplePressable
           disableHover
-          accessibilityLabel="Ещё разделы"
+          accessibilityLabel={'Ещё разделы'}
           onPress={() => setMoreOpen(true)}
           style={StyleSheet.flatten([
             styles.mobileTab,
@@ -430,7 +440,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 paddingBottom: Math.max(insets.bottom, 16),
               },
             ]}>
-            <Text style={[styles.moreTitle, { color: colors.text }]}>Ещё разделы</Text>
+            <Text style={[styles.moreTitle, { color: colors.text }]}>{'Ещё разделы'}</Text>
             {overflowTabs.map((feature) => {
               const active = isActiveRoute(feature);
               const modColor = colors.modules[feature.key];
@@ -456,7 +466,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       styles.navLabel,
                       { color: active ? colors.text : colors.muted },
                     ]}>
-                    {feature.title}
+                    {t(feature.title)}
                   </Text>
                   {active ? <AppIcon name="check" size="xs" color={modColor} /> : null}
                 </RipplePressable>
@@ -474,8 +484,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
               <AppIcon name="filter" size="sm" color={colors.text} />
-              <Text style={[styles.navLabel, { color: colors.text }]}>Настроить страницы</Text>
+              <Text style={[styles.navLabel, { color: colors.text }]}>{'Настроить страницы'}</Text>
             </RipplePressable>
+
+            <View style={styles.languageRow}>
+              <LanguagePicker />
+            </View>
 
             <View style={[styles.moreProfileBlock, { borderTopColor: colors.line }]}>
               <View style={styles.profileRow}>
@@ -496,7 +510,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </View>
 
                 <RipplePressable
-                  accessibilityLabel="Выйти из аккаунта"
+                  accessibilityLabel={'Выйти из аккаунта'}
                   onPress={() => {
                     setMoreOpen(false);
                     logout();
@@ -506,7 +520,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     { backgroundColor: colors.surfaceSubtle },
                   ])}>
                   <AppIcon name="logout" size="xs" color={colors.muted} />
-                  <Text style={[styles.moreLogoutText, { color: colors.text }]}>Выйти</Text>
+                  <Text style={[styles.moreLogoutText, { color: colors.text }]}>{'Выйти'}</Text>
                 </RipplePressable>
               </View>
             </View>
@@ -662,6 +676,9 @@ const styles = StyleSheet.create({
   sidebarFooterCollapsed: {
     paddingHorizontal: 0,
     alignItems: 'center',
+  },
+  languageRow: {
+    marginBottom: 10,
   },
   profileRow: {
     flexDirection: 'row',

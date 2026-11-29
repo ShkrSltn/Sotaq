@@ -80,6 +80,7 @@ import type { GeneratedExample, SentenceToken, WordAnalysisResult } from '@/serv
 import { getLanguageAIProvider } from '@/services/ai/mock-language-ai';
 import { useSpeech } from '@/services/speech';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type LabTab = 'vocab' | 'sentences';
 type StatusFilter = 'all' | VocabStatus;
@@ -88,6 +89,9 @@ const SORT_MODES: readonly VocabSortMode[] = ['manual', 'recent', 'alpha'];
 const MAX_HISTORY = 50;
 
 export function LanguageWorkspace() {
+  useLocale();
+
+
   const db = useDatabase();
   const { user } = useAuth();
   const userId = user?.id ?? '';
@@ -160,11 +164,11 @@ export function LanguageWorkspace() {
   const showToast = useCallback(
     (message: string) => {
       const lower = message.toLowerCase();
-      const tone = lower.includes('удален')
+      const tone = lower.includes(t('удален'))
         ? 'danger'
-        : lower.startsWith('отменено') || lower.startsWith('возвращено')
+        : lower.startsWith(t('отменено')) || lower.startsWith(t('возвращено'))
           ? 'undo'
-          : lower.startsWith('добавлено') || lower.startsWith('примеры')
+          : lower.startsWith(t('добавлено')) || lower.startsWith(t('примеры'))
             ? 'success'
             : 'info';
       globalToast.show({ title: message, tone });
@@ -942,7 +946,7 @@ export function LanguageWorkspace() {
   }
 
   const isDraggingAnything = draggingWordId !== null || draggingSentenceId !== null;
-  const trashLabel = draggingSentenceId ? 'Удалить предложение' : 'Удалить слово';
+  const trashLabel = draggingSentenceId ? t('Удалить предложение') : t('Удалить слово');
 
   return (
     <ContentFade>
@@ -957,7 +961,7 @@ export function LanguageWorkspace() {
               setSearch('');
               setMobileSearchOpen(false);
             }}
-            placeholder={tab === 'vocab' ? 'Поиск в словаре…' : 'Поиск предложений…'}
+            placeholder={tab === 'vocab' ? t('Поиск в словаре…') : t('Поиск предложений…')}
             colors={colors}
             matchCount={tab === 'vocab' ? filteredWords.length : filteredSentences.length}
           />
@@ -967,7 +971,7 @@ export function LanguageWorkspace() {
               {/* Language Switcher Pill */}
               <View ref={langMenuBtnRef} collapsable={false}>
                 <RipplePressable
-                  accessibilityLabel="Выбрать или настроить язык"
+                  accessibilityLabel={t('Выбрать или настроить язык')}
                   onPress={() => {
                     if (langMenuOpen) {
                       setLangMenuOpen(false);
@@ -1005,8 +1009,8 @@ export function LanguageWorkspace() {
                   ]}>
                   {(
                     [
-                      { key: 'vocab', label: 'Словарь', count: words.length },
-                      { key: 'sentences', label: 'Предложения', count: sentences.length },
+                      { key: 'vocab', label: t('Словарь'), count: words.length },
+                      { key: 'sentences', label: t('Предложения'), count: sentences.length },
                     ] as const
                   ).map((item) => {
                     const active = tab === item.key;
@@ -1053,7 +1057,7 @@ export function LanguageWorkspace() {
                       <TextInput
                         value={search}
                         onChangeText={setSearch}
-                        placeholder={tab === 'vocab' ? 'Поиск слов…' : 'Поиск предложений…'}
+                        placeholder={tab === 'vocab' ? t('Поиск слов…') : t('Поиск предложений…')}
                         placeholderTextColor={colors.muted}
                         style={[styles.searchInput, { color: colors.text }]}
                       />
@@ -1067,7 +1071,7 @@ export function LanguageWorkspace() {
                     {tab === 'vocab' ? (
                       <View ref={sortMenuBtnRef} collapsable={false}>
                         <RipplePressable
-                          accessibilityLabel="Сортировка словаря"
+                          accessibilityLabel={t('Сортировка словаря')}
                           onPress={() => {
                             if (sortMenuOpen) {
                               setSortMenuOpen(false);
@@ -1129,7 +1133,7 @@ export function LanguageWorkspace() {
                     ])}>
                     <AppIcon name="plus" size="xs" color={colors.accentText} />
                     <Text style={[styles.primaryCtaText, { color: colors.accentText }]}>
-                      {tab === 'vocab' ? 'Слово' : 'Предложение'}
+                      {tab === 'vocab' ? t('Слово') : t('Предложение')}
                     </Text>
                   </RipplePressable>
                 </>
@@ -1152,7 +1156,7 @@ export function LanguageWorkspace() {
 
                   {tab === 'vocab' && words.length > 0 ? (
                     <RipplePressable
-                      accessibilityLabel="Тренировка флеш-карточек"
+                      accessibilityLabel={t('Тренировка флеш-карточек')}
                       onPress={() => setStudyOpen(true)}
                       style={StyleSheet.flatten([
                         styles.iconPill,
@@ -1166,7 +1170,7 @@ export function LanguageWorkspace() {
                   ) : null}
 
                   <RipplePressable
-                    accessibilityLabel="Поиск"
+                    accessibilityLabel={t('Поиск')}
                     onPress={() => setMobileSearchOpen(true)}
                     style={StyleSheet.flatten([
                       styles.iconPill,
@@ -1179,7 +1183,7 @@ export function LanguageWorkspace() {
                   </RipplePressable>
 
                   <RipplePressable
-                    accessibilityLabel={tab === 'vocab' ? 'Новое слово' : 'Новое предложение'}
+                    accessibilityLabel={tab === 'vocab' ? t('Новое слово') : t('Новое предложение')}
                     onPress={handlePrimaryCTA}
                     style={StyleSheet.flatten([
                       styles.iconPill,
@@ -1205,8 +1209,8 @@ export function LanguageWorkspace() {
             ]}>
             {(
               [
-                { key: 'vocab', label: 'Словарь', count: words.length },
-                { key: 'sentences', label: 'Предложения', count: sentences.length },
+                { key: 'vocab', label: t('Словарь'), count: words.length },
+                { key: 'sentences', label: t('Предложения'), count: sentences.length },
               ] as const
             ).map((item) => {
               const active = tab === item.key;
@@ -1397,10 +1401,10 @@ export function LanguageWorkspace() {
                   ]}>
                   <Text style={[styles.emptyText, { color: colors.muted }]}>
                     {search.trim().length > 0
-                      ? 'В словаре нет совпадений'
+                      ? t('В словаре нет совпадений')
                       : shouldSplitKnown && knownWords.length > 0
-                        ? 'Все слова изучены — добавьте новое ниже'
-                        : 'Словарь пока пуст — добавьте слово ниже или через «+ Слово»'}
+                        ? t('Все слова изучены — добавьте новое ниже')
+                        : t('Словарь пока пуст — добавьте слово ниже или через «+ Слово»')}
                   </Text>
                 </View>
               ) : (
@@ -1462,12 +1466,12 @@ export function LanguageWorkspace() {
                     value={quickWordDraft}
                     onChangeText={setQuickWordDraft}
                     onSubmitEditing={() => handleQuickAddWord(false)}
-                    placeholder="Новое слово…"
+                    placeholder={t('Новое слово…')}
                     placeholderTextColor={colors.muted}
                     style={[styles.quickAddInput, { color: colors.text }]}
                   />
                   <RipplePressable
-                    accessibilityLabel="Добавить и разобрать с ИИ"
+                    accessibilityLabel={t('Добавить и разобрать с ИИ')}
                     disabled={quickWordDraft.trim().length === 0 || aiBusy !== null}
                     onPress={() => handleQuickAddWord(true)}
                     style={StyleSheet.flatten([
@@ -1485,7 +1489,7 @@ export function LanguageWorkspace() {
                   </RipplePressable>
 
                   <RipplePressable
-                    accessibilityLabel="Быстро добавить слово"
+                    accessibilityLabel={t('Быстро добавить слово')}
                     disabled={quickWordDraft.trim().length === 0 || aiBusy !== null}
                     onPress={() => handleQuickAddWord(false)}
                     style={StyleSheet.flatten([
@@ -1548,7 +1552,7 @@ export function LanguageWorkspace() {
                             { color: knownSectionHover ? colors.success : colors.muted },
                           ]}>
                           {knownSectionHover
-                            ? 'Отпустите, чтобы отметить как выученное'
+                            ? t('Отпустите, чтобы отметить как выученное')
                             : `Выучено (${knownWords.length})`}
                         </Text>
                       </View>
@@ -1689,8 +1693,8 @@ export function LanguageWorkspace() {
                   ]}>
                   <Text style={[styles.emptyText, { color: colors.muted }]}>
                     {search.trim().length > 0
-                      ? 'Подходящих предложений не найдено'
-                      : 'Разобранных предложений пока нет — вставьте первое выше'}
+                      ? t('Подходящих предложений не найдено')
+                      : t('Разобранных предложений пока нет — вставьте первое выше')}
                   </Text>
                 </View>
               ) : (
@@ -1807,7 +1811,7 @@ export function LanguageWorkspace() {
             }}
             style={styles.popoverActionRow}>
             <AppIcon name="plus" size="xs" color={colors.text} />
-            <Text style={[styles.popoverActionText, { color: colors.text }]}>Добавить язык</Text>
+            <Text style={[styles.popoverActionText, { color: colors.text }]}>{t('Добавить язык')}</Text>
           </RipplePressable>
 
           <View style={[styles.popoverDivider, { backgroundColor: colors.line }]} />

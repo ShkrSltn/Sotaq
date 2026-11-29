@@ -51,12 +51,14 @@ import {
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { daysInMonth, formatDateKeyRu, todayKey } from '@/utils/date-key';
+import { t, useLocale } from '@/i18n';
 
 const MAX_HISTORY = 40;
 const HABIT_STYLE_STORAGE_KEY = 'sotaq_habits_visual_style';
 const VALID_STYLE_KEYS = new Set<string>(HABIT_MAP_STYLES.map((s) => s.key));
 
 function readInitialVisualStyle(): HabitMapStyle {
+
   if (Platform.OS !== 'web' || typeof window === 'undefined') {
     return 'voronoi';
   }
@@ -78,6 +80,8 @@ function pad2(n: number): string {
 }
 
 export function HabitsWorkspace() {
+  useLocale();
+
   const db = useDatabase();
   const { user } = useAuth();
   const userId = user?.id ?? '';
@@ -192,7 +196,7 @@ export function HabitsWorkspace() {
       await restoreHabitsSnapshot(db, userId, prev);
       await refresh();
       syncHistoryMeta();
-      toast.show({ title: 'Отменено', tone: 'undo' });
+      toast.show({ title: t('Отменено'), tone: 'undo' });
     } finally {
       historyBusyRef.current = false;
     }
@@ -213,7 +217,7 @@ export function HabitsWorkspace() {
       await restoreHabitsSnapshot(db, userId, next);
       await refresh();
       syncHistoryMeta();
-      toast.show({ title: 'Возвращено', tone: 'undo', icon: 'redo' });
+      toast.show({ title: t('Возвращено'), tone: 'undo', icon: 'redo' });
     } finally {
       historyBusyRef.current = false;
     }
@@ -379,10 +383,10 @@ export function HabitsWorkspace() {
     );
     await refresh();
     toast.show({
-      title: markDone ? 'Все привычки отмечены' : 'Все отметки сняты',
+      title: markDone ? t('Все привычки отмечены') : t('Все отметки сняты'),
       description: formatDateKeyRu(dateKey),
       tone: markDone ? 'success' : 'undo',
-      action: { label: 'Отменить', onPress: handleUndo },
+      action: { label: t('Отменить'), onPress: handleUndo },
     });
   }
 
@@ -443,10 +447,10 @@ export function HabitsWorkspace() {
     }
     await refresh();
     toast.show({
-      title: 'Привычка удалена',
+      title: t('Привычка удалена'),
       description: target?.title,
       tone: 'danger',
-      action: { label: 'Отменить', onPress: handleUndo },
+      action: { label: t('Отменить'), onPress: handleUndo },
     });
   }
 
@@ -470,7 +474,7 @@ export function HabitsWorkspace() {
         <View style={styles.toolbarLeft}>
           {isDesktop ? (
             <View style={styles.titleBlock}>
-              <Text style={[styles.title, { color: colors.text }]}>Привычки</Text>
+              <Text style={[styles.title, { color: colors.text }]}>{t('Привычки')}</Text>
               <Text style={[styles.subtitle, { color: colors.muted }]}>
                 Карта ритма по дням
               </Text>
@@ -484,23 +488,23 @@ export function HabitsWorkspace() {
               { backgroundColor: colors.surface, borderColor: colors.line },
             ]}>
             <RipplePressable
-              accessibilityLabel={viewMode === 'month' ? 'Предыдущий месяц' : 'Предыдущий год'}
+              accessibilityLabel={viewMode === 'month' ? t('Предыдущий месяц') : t('Предыдущий год')}
               onPress={() => stepPeriod(-1)}
               style={styles.periodArrowBtn}>
               <AppIcon name="chevronLeft" size="xs" color={colors.muted} />
             </RipplePressable>
 
             <RipplePressable
-              accessibilityLabel="Вернуться к текущему периоду"
+              accessibilityLabel={t('Вернуться к текущему периоду')}
               onPress={jumpToCurrentPeriod}
               style={styles.periodLabelBtn}>
               <Text style={[styles.periodLabelText, { color: colors.text }]} numberOfLines={1}>
-                {viewMode === 'month' ? `${MONTH_NAMES_RU[monthIndex]} ${year}` : `${year}`}
+                {viewMode === 'month' ? `${t(MONTH_NAMES_RU[monthIndex])} ${year}` : `${year}`}
               </Text>
             </RipplePressable>
 
             <RipplePressable
-              accessibilityLabel={viewMode === 'month' ? 'Следующий месяц' : 'Следующий год'}
+              accessibilityLabel={viewMode === 'month' ? t('Следующий месяц') : t('Следующий год')}
               onPress={() => stepPeriod(1)}
               style={styles.periodArrowBtn}>
               <AppIcon name="chevronRight" size="xs" color={colors.muted} />
@@ -515,8 +519,8 @@ export function HabitsWorkspace() {
             ]}>
             {(
               [
-                { key: 'month', label: 'Месяц' },
-                { key: 'year', label: 'Год' },
+                { key: 'month', label: t('Месяц') },
+                { key: 'year', label: t('Год') },
               ] as const
             ).map((item) => {
               const active = viewMode === item.key;
@@ -559,7 +563,7 @@ export function HabitsWorkspace() {
 
           <View ref={styleBtnRef} collapsable={false}>
             <RipplePressable
-              accessibilityLabel="Выбрать стиль карты привычек"
+              accessibilityLabel={t('Выбрать стиль карты привычек')}
               onPress={() => {
                 if (styleMenuOpen) {
                   setStyleMenuOpen(false);
@@ -588,7 +592,7 @@ export function HabitsWorkspace() {
           </View>
 
           <RipplePressable
-            accessibilityLabel="Новая привычка"
+            accessibilityLabel={t('Новая привычка')}
             onPress={() => setDialog({ open: true, mode: 'create', habit: null })}
             style={StyleSheet.flatten([
               isDesktop ? styles.addBtnDesktop : styles.addBtnMobile,
@@ -596,7 +600,7 @@ export function HabitsWorkspace() {
             ])}>
             <AppIcon name="plus" size="xs" color={colors.accentText} />
             {isDesktop ? (
-              <Text style={[styles.addBtnText, { color: colors.accentText }]}>Привычка</Text>
+              <Text style={[styles.addBtnText, { color: colors.accentText }]}>{t('Привычка')}</Text>
             ) : null}
           </RipplePressable>
         </View>
@@ -747,20 +751,20 @@ export function HabitsWorkspace() {
                         <View style={styles.monthSideHeader}>
                           <View>
                             <Text style={[styles.monthSideTitle, { color: colors.text }]}>
-                              {MONTH_NAMES_RU[monthIndex]} {year}
+                              {t(MONTH_NAMES_RU[monthIndex])} {year}
                             </Text>
                             <Text style={[styles.monthSideSub, { color: colors.muted }]}>
                               {monthHoverInfo
                                 ? `${formatDateKeyRu(monthHoverInfo.dateKey)} · ${
                                     selectedHabit
                                       ? monthHoverInfo.doneCount > 0
-                                        ? 'Выполнено ✓'
-                                        : 'Не отмечено'
+                                        ? t('Выполнено ✓')
+                                        : t('Не отмечено')
                                       : `Выполнено ${monthHoverInfo.doneCount} из ${monthHoverInfo.totalCount}`
                                   }`
                                 : selectedHabit
                                   ? `Клик по ячейке отмечает «${selectedHabit.title}»`
-                                  : 'Наведи или нажми на любую ячейку дня'}
+                                  : t('Наведи или нажми на любую ячейку дня')}
                             </Text>
                           </View>
 
@@ -999,7 +1003,7 @@ export function HabitsWorkspace() {
                       <Text style={[styles.footerMottoSub, { color: colors.muted }]}>
                         {selectedHabit
                           ? `Привычка «${selectedHabit.title}» — тап по любой ячейке отмечает день`
-                          : 'Общая карта года — нажми на заголовок любого месяца, чтобы открыть его крупно'}
+                          : t('Общая карта года — нажми на заголовок любого месяца, чтобы открыть его крупно')}
                       </Text>
                     </View>
 
@@ -1055,7 +1059,7 @@ export function HabitsWorkspace() {
         colors={colors}
         onClose={() => setStyleMenuOpen(false)}>
         <View style={styles.stylePopoverBody}>
-          <Text style={[styles.stylePopoverCaption, { color: colors.muted }]}>Стиль карты</Text>
+          <Text style={[styles.stylePopoverCaption, { color: colors.muted }]}>{t('Стиль карты')}</Text>
           {HABIT_MAP_STYLES.map((item) => {
             const active = visualStyle === item.key;
             return (
@@ -1143,7 +1147,7 @@ export function HabitsWorkspace() {
                     </View>
 
                     <RipplePressable
-                      accessibilityLabel="Закрыть"
+                      accessibilityLabel={t('Закрыть')}
                       onPress={() => setDayModalDateKey(null)}
                       style={StyleSheet.flatten([
                         styles.dayModalClose,
@@ -1216,7 +1220,7 @@ export function HabitsWorkspace() {
                                     styles.dayModalStatusText,
                                     { color: done ? habit.color : colors.muted },
                                   ]}>
-                                  {done ? 'Готово' : '+ Добавить'}
+                                  {done ? t('Готово') : t('+ Добавить')}
                                 </Text>
                               </View>
                             </RipplePressable>

@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
+import { t, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
 
 type BootPhase = 'database' | 'session';
 
 export function BootScreen({ phase }: { phase: BootPhase }) {
+  useLocale();
   const colors = useThemeColors();
   const pulse = useRef(new Animated.Value(0.45)).current;
   const enter = useRef(new Animated.Value(0)).current;
@@ -66,7 +68,7 @@ export function BootScreen({ phase }: { phase: BootPhase }) {
         Sotaq
       </Animated.Text>
       <Text style={[styles.status, { color: colors.muted }]}>
-        {phase === 'database' ? 'Открываем базу' : 'Входим'}
+        {phase === 'database' ? t('Открываем базу') : t('Входим')}
       </Text>
     </Animated.View>
   );

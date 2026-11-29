@@ -34,10 +34,12 @@ import {
   formatDurationCompact,
 } from '@/features/focus/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const MODES: readonly FocusMode[] = ['focus', 'short_break', 'long_break'];
 
 function formatSessionsLabel(count: number): string {
+
   const mod10 = count % 10;
   const mod100 = count % 100;
   if (mod10 === 1 && mod100 !== 11) {
@@ -60,6 +62,8 @@ export function TaskPickerModal({
   onSelect: (target: FocusLinkTarget | null) => void;
   onClose: () => void;
 }) {
+  useLocale();
+
   const db = useDatabase();
   const { user } = useAuth();
   const colors = useThemeColors();
@@ -116,7 +120,7 @@ export function TaskPickerModal({
             },
           ]}>
           <View style={[styles.pickerHeader, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.pickerTitle, { color: colors.text }]}>Привязать к фокусу</Text>
+            <Text style={[styles.pickerTitle, { color: colors.text }]}>{t('Привязать к фокусу')}</Text>
             <RipplePressable
               onPress={onClose}
               style={StyleSheet.flatten([
@@ -138,7 +142,7 @@ export function TaskPickerModal({
                 autoFocus={Platform.OS === 'web'}
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Найти задачу или карточку…"
+                placeholder={t('Найти задачу или карточку…')}
                 placeholderTextColor={colors.muted}
                 style={[styles.pickerSearchInput, { color: colors.text }]}
               />
@@ -211,6 +215,8 @@ export function TaskPickerModal({
 }
 
 export function FocusSidebarWidget() {
+  useLocale();
+
   const colors = useThemeColors();
   const focus = useFocus();
   const [expanded, setExpanded] = useState(false);
@@ -306,16 +312,16 @@ export function FocusSidebarWidget() {
 
           <View style={styles.cardHeaderRight}>
             <Text style={[styles.todayMeta, { color: colors.muted }]}>
-              {focus.stats.todayMinutes > 0 ? `${focus.stats.todayMinutes}м` : '0м'}
+              {focus.stats.todayMinutes > 0 ? `${focus.stats.todayMinutes}м` : t('0м')}
             </Text>
             <RipplePressable
-              accessibilityLabel="Открыть страницу фокуса"
+              accessibilityLabel={t('Открыть страницу фокуса')}
               onPress={() => router.navigate('/focus' as never)}
               style={styles.headerMiniIconBtn}>
               <AppIcon name="maximize" size={12} color={colors.muted} />
             </RipplePressable>
             <RipplePressable
-              accessibilityLabel="Настройки таймера"
+              accessibilityLabel={t('Настройки таймера')}
               onPress={toggleSettingsPopover}
               style={styles.headerMiniIconBtn}>
               <AppIcon
@@ -335,7 +341,7 @@ export function FocusSidebarWidget() {
 
           <View style={styles.controlsRow}>
             <RipplePressable
-              accessibilityLabel={focus.isRunning ? 'Пауза' : 'Старт'}
+              accessibilityLabel={focus.isRunning ? t('Пауза') : t('Старт')}
               onPress={focus.toggle}
               style={StyleSheet.flatten([
                 styles.playBtn,
@@ -349,7 +355,7 @@ export function FocusSidebarWidget() {
             </RipplePressable>
 
             <RipplePressable
-              accessibilityLabel="Сбросить таймер"
+              accessibilityLabel={t('Сбросить таймер')}
               onPress={focus.reset}
               style={StyleSheet.flatten([
                 styles.smallCtrlBtn,
@@ -359,7 +365,7 @@ export function FocusSidebarWidget() {
             </RipplePressable>
 
             <RipplePressable
-              accessibilityLabel="Переключить режим"
+              accessibilityLabel={t('Переключить режим')}
               onPress={focus.skip}
               style={StyleSheet.flatten([
                 styles.smallCtrlBtn,
@@ -396,7 +402,7 @@ export function FocusSidebarWidget() {
               </Text>
             </RipplePressable>
             <RipplePressable
-              accessibilityLabel="Отвязать задачу"
+              accessibilityLabel={t('Отвязать задачу')}
               onPress={() => focus.linkTarget(null)}
               style={styles.unlinkBtn}>
               <AppIcon name="close" size={11} color={colors.muted} />
@@ -495,14 +501,14 @@ export function FocusSidebarWidget() {
 
           <View style={[styles.popoverStatsRow, { borderTopColor: colors.line }]}>
             <View style={styles.popoverStatCol}>
-              <Text style={[styles.popoverStatLabel, { color: colors.muted }]}>Сегодня</Text>
+              <Text style={[styles.popoverStatLabel, { color: colors.muted }]}>{t('Сегодня')}</Text>
               <Text style={[styles.popoverStatVal, { color: colors.text }]}>
                 {formatDurationCompact(focus.stats.todayMinutes)} ·{' '}
                 {formatSessionsLabel(focus.stats.todaySessions)}
               </Text>
             </View>
             <View style={styles.popoverStatColRight}>
-              <Text style={[styles.popoverStatLabel, { color: colors.muted }]}>За неделю</Text>
+              <Text style={[styles.popoverStatLabel, { color: colors.muted }]}>{t('За неделю')}</Text>
               <Text style={[styles.popoverStatVal, { color: colors.text }]}>
                 {formatDurationCompact(focus.stats.weekMinutes)}
               </Text>
@@ -522,6 +528,8 @@ export function FocusSidebarWidget() {
 }
 
 export function FocusMobileTrigger() {
+  useLocale();
+
   const colors = useThemeColors();
   const focus = useFocus();
   const insets = useSafeAreaInsets();
@@ -531,7 +539,7 @@ export function FocusMobileTrigger() {
   return (
     <>
       <RipplePressable
-        accessibilityLabel="Фокус-таймер"
+        accessibilityLabel={t('Фокус-таймер')}
         onPress={() => setSheetOpen(true)}
         style={StyleSheet.flatten([
           styles.mobilePill,
@@ -573,7 +581,7 @@ export function FocusMobileTrigger() {
               },
             ]}>
             <View style={[styles.pickerHeader, { borderBottomColor: colors.line }]}>
-              <Text style={[styles.pickerTitle, { color: colors.text }]}>Фокус-таймер</Text>
+              <Text style={[styles.pickerTitle, { color: colors.text }]}>{t('Фокус-таймер')}</Text>
               <RipplePressable
                 onPress={() => setSheetOpen(false)}
                 style={StyleSheet.flatten([
@@ -634,7 +642,7 @@ export function FocusMobileTrigger() {
                     color={colors.accentText}
                   />
                   <Text style={[styles.mobilePlayText, { color: colors.accentText }]}>
-                    {focus.isRunning ? 'Пауза' : 'Старт'}
+                    {focus.isRunning ? t('Пауза') : t('Старт')}
                   </Text>
                 </RipplePressable>
 
@@ -684,7 +692,7 @@ export function FocusMobileTrigger() {
                 ])}>
                 <AppIcon name="link" size="xs" color={colors.muted} />
                 <Text style={[styles.mobileLinkText, { color: colors.text }]} numberOfLines={1}>
-                  {focus.linkedTarget ? focus.linkedTarget.title : 'Привязать задачу или карточку'}
+                  {focus.linkedTarget ? focus.linkedTarget.title : t('Привязать задачу или карточку')}
                 </Text>
               </RipplePressable>
 
@@ -751,7 +759,7 @@ export function FocusAbandonGuardModal() {
           <View style={[styles.guardIconWrap, { backgroundColor: colors.dangerBg }]}>
             <AppIcon name="timer" size="md" color={colors.danger} />
           </View>
-          <Text style={[styles.guardTitle, { color: colors.text }]}>Бросить текущую сессию?</Text>
+          <Text style={[styles.guardTitle, { color: colors.text }]}>{t('Бросить текущую сессию?')}</Text>
           <Text style={[styles.guardBody, { color: colors.muted }]}>
             Прошло {elapsedMin} мин. Если выйти сейчас, сессия запишется как срыв
             {focus.analytics.currentCombo > 0

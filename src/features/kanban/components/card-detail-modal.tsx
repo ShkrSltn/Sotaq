@@ -25,6 +25,7 @@ import {
   type KanbanColumnRecord,
 } from '@/features/kanban/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   card: KanbanCardRecord | null;
@@ -51,6 +52,7 @@ type Props = {
 };
 
 export function CardDetailModal(props: Props) {
+
   if (!props.card) {
     return null;
   }
@@ -73,6 +75,8 @@ function CardDetailModalContent({
   onDeleteSubtask,
   onReorderSubtasks,
 }: Omit<Props, 'card'> & { card: KanbanCardRecord }) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -167,7 +171,7 @@ function CardDetailModalContent({
           ) : null}
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.muted }]}>Карточка</Text>
+            <Text style={[styles.headerTitle, { color: colors.muted }]}>{t('Карточка')}</Text>
             <View style={styles.headerActions}>
               {columns.length > 1 ? (
                 <View style={styles.reorderGroup}>
@@ -179,7 +183,7 @@ function CardDetailModalContent({
                     return (
                       <>
                         <RipplePressable
-                          accessibilityLabel="В левую колонку"
+                          accessibilityLabel={t('В левую колонку')}
                           disabled={!prevCol}
                           onPress={() => {
                             if (prevCol) onMoveColumn(activeCard.id, prevCol.id);
@@ -192,7 +196,7 @@ function CardDetailModalContent({
                           <AppIcon name="chevronLeft" size="sm" color={colors.text} />
                         </RipplePressable>
                         <RipplePressable
-                          accessibilityLabel="В правую колонку"
+                          accessibilityLabel={t('В правую колонку')}
                           disabled={!nextCol}
                           onPress={() => {
                             if (nextCol) onMoveColumn(activeCard.id, nextCol.id);
@@ -212,7 +216,7 @@ function CardDetailModalContent({
               {columnCardCount > 1 ? (
                 <View style={styles.reorderGroup}>
                   <RipplePressable
-                    accessibilityLabel="Поднять выше"
+                    accessibilityLabel={t('Поднять выше')}
                     disabled={cardIndex <= 0}
                     onPress={() => onReorder(activeCard.id, -1)}
                     style={StyleSheet.flatten([
@@ -223,7 +227,7 @@ function CardDetailModalContent({
                     <AppIcon name="arrowUp" size="sm" color={colors.text} />
                   </RipplePressable>
                   <RipplePressable
-                    accessibilityLabel="Опустить ниже"
+                    accessibilityLabel={t('Опустить ниже')}
                     disabled={cardIndex >= columnCardCount - 1}
                     onPress={() => onReorder(activeCard.id, 1)}
                     style={StyleSheet.flatten([
@@ -236,13 +240,13 @@ function CardDetailModalContent({
                 </View>
               ) : null}
               <RipplePressable
-                accessibilityLabel="Закрыть"
+                accessibilityLabel={t('Закрыть')}
                 onPress={persistAndClose}
                 style={StyleSheet.flatten([
                   styles.closeBtn,
                   { backgroundColor: colors.surfaceSubtle },
                 ])}>
-                <Text style={[styles.closeLabel, { color: colors.text }]}>Готово</Text>
+                <Text style={[styles.closeLabel, { color: colors.text }]}>{t('Готово')}</Text>
               </RipplePressable>
             </View>
           </View>
@@ -255,7 +259,7 @@ function CardDetailModalContent({
               value={title}
               onChangeText={setTitle}
               onBlur={() => savePatch({ title })}
-              placeholder="Название карточки"
+              placeholder={t('Название карточки')}
               placeholderTextColor={colors.muted}
               style={[styles.titleInput, { color: colors.text }]}
             />
@@ -264,7 +268,7 @@ function CardDetailModalContent({
               value={description}
               onChangeText={setDescription}
               onBlur={() => savePatch({ description })}
-              placeholder="Добавить описание или детали…"
+              placeholder={t('Добавить описание или детали…')}
               placeholderTextColor={colors.muted}
               multiline
               textAlignVertical="top"
@@ -279,7 +283,7 @@ function CardDetailModalContent({
             />
 
             <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>Колонка</Text>
+              <Text style={[styles.fieldLabel, { color: colors.muted }]}>{t('Колонка')}</Text>
               <View style={styles.pillRow}>
                 {columns.map((col) => {
                   const selected = col.id === activeCard.columnId;
@@ -314,7 +318,7 @@ function CardDetailModalContent({
 
             {boardColors.length > 0 ? (
               <View style={styles.fieldGroup}>
-                <Text style={[styles.fieldLabel, { color: colors.muted }]}>Цвет / Проект</Text>
+                <Text style={[styles.fieldLabel, { color: colors.muted }]}>{t('Цвет / Проект')}</Text>
                 <View style={styles.pillRow}>
                   <RipplePressable
                     onPress={() => {
@@ -368,7 +372,7 @@ function CardDetailModalContent({
 
             <View style={styles.fieldGroup}>
               <View style={styles.fieldHeaderRow}>
-                <Text style={[styles.fieldLabel, { color: colors.muted }]}>Подзадачи</Text>
+                <Text style={[styles.fieldLabel, { color: colors.muted }]}>{t('Подзадачи')}</Text>
                 {totalSubtasks > 0 ? (
                   <Text style={[styles.subtaskCount, { color: colors.muted }]}>
                     {doneSubtasks}/{totalSubtasks}
@@ -491,7 +495,7 @@ function CardDetailModalContent({
                           </Text>
                         </RipplePressable>
                         <RipplePressable
-                          accessibilityLabel="Удалить подзадачу"
+                          accessibilityLabel={t('Удалить подзадачу')}
                           onPress={() => onDeleteSubtask(activeCard.id, item.id)}
                           style={styles.subtaskDelete}>
                           <AppIcon name="close" size="xs" color={colors.muted} />
@@ -514,7 +518,7 @@ function CardDetailModalContent({
                   value={subtaskDraft}
                   onChangeText={setSubtaskDraft}
                   onSubmitEditing={handleAddSubtask}
-                  placeholder="Добавить шаг…"
+                  placeholder={t('Добавить шаг…')}
                   placeholderTextColor={colors.muted}
                   returnKeyType="done"
                   style={[styles.subtaskInput, { color: colors.text }]}
@@ -545,7 +549,7 @@ function CardDetailModalContent({
                   styles.deleteLabel,
                   { color: confirmDelete ? '#FFFFFF' : colors.danger },
                 ]}>
-                {confirmDelete ? 'Точно удалить?' : 'Удалить карточку'}
+                {confirmDelete ? t('Точно удалить?') : t('Удалить карточку')}
               </Text>
             </RipplePressable>
           </View>
@@ -553,7 +557,7 @@ function CardDetailModalContent({
 
         <DragTrashZone
           visible={draggingSubtaskId !== null}
-          label="Удалить подзадачу"
+          label={t('Удалить подзадачу')}
           colors={colors}
           onDropDelete={(event) => {
             const subId =

@@ -7,6 +7,7 @@ import { db } from '../db/index.js';
 import { habitLogs, habits } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
+import { apiError } from '../i18n/index.js';
 
 const habitsRouter = new Hono<AppEnv>();
 habitsRouter.use('*', requireAuth, requireFeature('habits'));
@@ -109,7 +110,7 @@ habitsRouter.patch(
       .where(and(eq(habits.id, id), eq(habits.userId, user.id)))
       .returning();
 
-    if (!updated) return c.json({ error: 'Привычка не найдена' }, 404);
+    if (!updated) return apiError(c, 'Привычка не найдена', 404);
     return c.json({ habit: updated });
   },
 );
@@ -152,7 +153,7 @@ habitsRouter.post(
       .from(habits)
       .where(and(eq(habits.id, habitId), eq(habits.userId, user.id)))
       .limit(1);
-    if (!habit) return c.json({ error: 'Привычка не найдена' }, 404);
+    if (!habit) return apiError(c, 'Привычка не найдена', 404);
 
     const existing = await db
       .select()

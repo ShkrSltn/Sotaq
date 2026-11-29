@@ -14,12 +14,16 @@ import {
   buildDefaultUserPagePrefs,
   changeMyPassword,
   computeEffectiveFeatures,
+  getAuthConfig,
   getCurrentSessionUser,
   getUserPagePrefs,
   logoutAllSessions,
   logoutCurrentSession,
+  registerUser,
+  type RegistrationMode,
   resetUserPagePrefs,
   saveUserPagePrefs,
+  updateMyLocale,
 } from '@/features/auth/auth-repository';
 import {
   CONTROLLABLE_FEATURE_KEYS,
@@ -29,6 +33,7 @@ import {
   type UserRecord,
 } from '@/features/auth/types';
 import type { FeatureKey } from '@/features/registry';
+import { getLocale, reconcileAccountLocale, shouldPushLocaleToAccount, useLocale } from '@/i18n';
 import { setApiUnauthorizedListener } from '@/services/api-client';
 
 export type AuthStatus = 'loading' | 'unauthenticated' | 'authenticated';
@@ -59,6 +64,7 @@ function mergeEffectiveWithPrefs(
 type AuthContextValue = {
   status: AuthStatus;
   user: UserRecord | null;
+  registrationMode: RegistrationMode;
   allowedFeatures: FeatureAccessMap;
   pagePrefs: UserPagePrefsMap;
   features: FeatureAccessMap;
@@ -69,6 +75,12 @@ type AuthContextValue = {
   applyMyPagePreset: (enabledKeys: readonly ControllableFeatureKey[]) => Promise<void>;
   resetMyPagePrefs: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
+  register: (input: {
+    username: string;
+    displayName: string;
+    password: string;
+    inviteCode?: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -77,11 +89,25 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function syncLocaleFromAccount(accountLocale: string | null | undefined) {
+  if (shouldPushLocaleToAccount()) {
+    const chosen = getLocale();
+    if (chosen !== accountLocale) {
+      void updateMyLocale(chosen).catch(() => {});
+    }
+    return;
+  }
+  reconcileAccountLocale(accountLocale);
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  useLocale();
+
   const { db, status: dbStatus } = useDatabaseState();
 
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<UserRecord | null>(null);
+  const [registrationMode, setRegistrationMode] = useState<RegistrationMode>('closed');
   const [allowedFeatures, setAllowedFeatures] = useState<FeatureAccessMap>(EMPTY_FEATURES);
   const [pagePrefs, setPagePrefs] = useState<UserPagePrefsMap>(() => buildDefaultUserPagePrefs());
 
@@ -104,6 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         getUserPagePrefs(db, sessionUser.id),
       ]);
       setUser(sessionUser);
+      syncLocaleFromAccount(sessionUser.locale);
       setAllowedFeatures(allowed);
       setPagePrefs(prefs);
       setStatus('authenticated');
@@ -134,10 +161,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function boot() {
       try {
-        const sessionUser = await getCurrentSessionUser(database);
+        const [config, sessionUser] = await Promise.all([
+          getAuthConfig(),
+          getCurrentSessionUser(database),
+        ]);
         if (cancelled) {
           return;
         }
+        setRegistrationMode(config.registrationMode);
         if (!sessionUser) {
           setUser(null);
           setAllowedFeatures(EMPTY_FEATURES);
@@ -154,6 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         setUser(sessionUser);
+        syncLocaleFromAccount(sessionUser.locale);
         setAllowedFeatures(allowed);
         setPagePrefs(prefs);
         setStatus('authenticated');
@@ -185,6 +217,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         getUserPagePrefs(db, authed.id),
       ]);
       setUser(authed);
+      syncLocaleFromAccount(authed.locale);
+      setAllowedFeatures(allowed);
+      setPagePrefs(prefs);
+      setStatus('authenticated');
+    },
+    [db],
+  );
+
+  const register = useCallback(
+    async (input: {
+      username: string;
+      displayName: string;
+      password: string;
+      inviteCode?: string;
+    }) => {
+      if (!db) {
+        return;
+      }
+      const authed = await registerUser(db, input);
+      const [allowed, prefs] = await Promise.all([
+        computeEffectiveFeatures(db, authed),
+        getUserPagePrefs(db, authed.id),
+      ]);
+      setUser(authed);
+      syncLocaleFromAccount(authed.locale);
       setAllowedFeatures(allowed);
       setPagePrefs(prefs);
       setStatus('authenticated');
@@ -294,6 +351,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
+      registrationMode,
       allowedFeatures,
       pagePrefs,
       features,
@@ -304,6 +362,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       applyMyPagePreset,
       resetMyPagePrefs,
       login,
+      register,
       logout,
       logoutAll,
       changePassword,
@@ -312,6 +371,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       status,
       user,
+      registrationMode,
       allowedFeatures,
       pagePrefs,
       features,
@@ -322,6 +382,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       applyMyPagePreset,
       resetMyPagePrefs,
       login,
+      register,
       logout,
       logoutAll,
       changePassword,

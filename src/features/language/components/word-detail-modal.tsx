@@ -24,11 +24,13 @@ import {
   type VocabWordRecord,
 } from '@/features/language/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const EXAMPLE_DRAG_MIME = 'application/x-sotaq-vocab-example';
 const DROP_BLUE = '#3B82F6';
 
 type Props = {
+
   word: VocabWordRecord | null;
   languageCode: string;
   speakingId: string | null;
@@ -74,6 +76,8 @@ function WordDetailModalContent({
   onReorderExamples,
   onDeleteExample,
 }: Omit<Props, 'word'> & { word: VocabWordRecord }) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -247,14 +251,14 @@ function WordDetailModalContent({
           ) : null}
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.muted }]}>Карточка слова</Text>
+            <Text style={[styles.headerTitle, { color: colors.muted }]}>{t('Карточка слова')}</Text>
             <RipplePressable
               onPress={persistAndClose}
               style={StyleSheet.flatten([
                 styles.closeBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.closeLabel, { color: colors.text }]}>Готово</Text>
+              <Text style={[styles.closeLabel, { color: colors.text }]}>{t('Готово')}</Text>
             </RipplePressable>
           </View>
 
@@ -297,12 +301,12 @@ function WordDetailModalContent({
                 value={term}
                 onChangeText={setTerm}
                 onBlur={() => savePatchIfDirty()}
-                placeholder="Слово или фраза"
+                placeholder={t('Слово или фраза')}
                 placeholderTextColor={colors.muted}
                 style={[styles.termInput, styles.flexOne, { color: colors.text }]}
               />
               <RipplePressable
-                accessibilityLabel="Озвучить слово"
+                accessibilityLabel={t('Озвучить слово')}
                 onPress={() => onSpeak(`modal-word-${word.id}`, term || word.term, languageCode)}
                 style={StyleSheet.flatten([
                   styles.modalSpeakBtn,
@@ -329,7 +333,7 @@ function WordDetailModalContent({
                 value={reading}
                 onChangeText={setReading}
                 onBlur={() => savePatchIfDirty()}
-                placeholder="Транскрипция / чтение"
+                placeholder={t('Транскрипция / чтение')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.smallInput,
@@ -345,7 +349,7 @@ function WordDetailModalContent({
                 value={partOfSpeech}
                 onChangeText={setPartOfSpeech}
                 onBlur={() => savePatchIfDirty()}
-                placeholder="Часть речи"
+                placeholder={t('Часть речи')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.smallInput,
@@ -360,12 +364,12 @@ function WordDetailModalContent({
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Перевод</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Перевод')}</Text>
               <TextInput
                 value={translation}
                 onChangeText={setTranslation}
                 onBlur={() => savePatchIfDirty()}
-                placeholder="Значение на родном языке…"
+                placeholder={t('Значение на родном языке…')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.smallInput,
@@ -379,14 +383,14 @@ function WordDetailModalContent({
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Нюансы и описание</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Нюансы и описание')}</Text>
               <TextInput
                 value={explanation}
                 onChangeText={setExplanation}
                 onBlur={() => savePatchIfDirty()}
                 multiline
                 textAlignVertical="top"
-                placeholder="Контекст, оттенки смысла, сочетания…"
+                placeholder={t('Контекст, оттенки смысла, сочетания…')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.notesInput,
@@ -501,7 +505,7 @@ function WordDetailModalContent({
                             </Text>
                             <View style={styles.exampleBtns}>
                               <RipplePressable
-                                accessibilityLabel="Озвучить пример"
+                                accessibilityLabel={t('Озвучить пример')}
                                 onPress={() => onSpeak(`ex-${ex.id}`, ex.sentence, languageCode, 0.95)}
                                 style={StyleSheet.flatten([
                                   styles.exampleIconBtn,
@@ -520,7 +524,7 @@ function WordDetailModalContent({
                               {word.examples.length > 1 ? (
                                 <>
                                   <RipplePressable
-                                    accessibilityLabel="Выше"
+                                    accessibilityLabel={t('Выше')}
                                     disabled={idx === 0}
                                     onPress={() => handleMoveExample(ex.id, -1)}
                                     style={StyleSheet.flatten([
@@ -530,7 +534,7 @@ function WordDetailModalContent({
                                     <AppIcon name="arrowUp" size={12} color={colors.muted} />
                                   </RipplePressable>
                                   <RipplePressable
-                                    accessibilityLabel="Ниже"
+                                    accessibilityLabel={t('Ниже')}
                                     disabled={idx === word.examples.length - 1}
                                     onPress={() => handleMoveExample(ex.id, 1)}
                                     style={StyleSheet.flatten([
@@ -542,7 +546,7 @@ function WordDetailModalContent({
                                 </>
                               ) : null}
                               <RipplePressable
-                                accessibilityLabel="Удалить пример"
+                                accessibilityLabel={t('Удалить пример')}
                                 onPress={() => onDeleteExample(ex.id)}
                                 style={styles.exampleIconBtn}>
                                 <AppIcon name="close" size="xs" color={colors.muted} />
@@ -578,7 +582,7 @@ function WordDetailModalContent({
                 <TextInput
                   value={exampleSentence}
                   onChangeText={setExampleSentence}
-                  placeholder="Добавить свой пример предложения…"
+                  placeholder={t('Добавить свой пример предложения…')}
                   placeholderTextColor={colors.muted}
                   style={[styles.manualInput, { color: colors.text }]}
                 />
@@ -587,7 +591,7 @@ function WordDetailModalContent({
                     value={exampleTranslation}
                     onChangeText={setExampleTranslation}
                     onSubmitEditing={handleAddExample}
-                    placeholder="Перевод (необязательно)"
+                    placeholder={t('Перевод (необязательно)')}
                     placeholderTextColor={colors.muted}
                     style={[styles.manualInput, styles.flexOne, { color: colors.text }]}
                   />
@@ -600,7 +604,7 @@ function WordDetailModalContent({
                       exampleSentence.trim().length === 0 ? styles.disabled : null,
                     ])}>
                     <AppIcon name="plus" size="xs" color={colors.text} />
-                    <Text style={[styles.addExLabel, { color: colors.text }]}>Добавить</Text>
+                    <Text style={[styles.addExLabel, { color: colors.text }]}>{t('Добавить')}</Text>
                   </RipplePressable>
                 </View>
               </View>
@@ -624,7 +628,7 @@ function WordDetailModalContent({
                   styles.deleteLabel,
                   { color: confirmDelete ? '#FFFFFF' : colors.danger },
                 ]}>
-                {confirmDelete ? 'Точно удалить?' : 'Удалить слово'}
+                {confirmDelete ? t('Точно удалить?') : t('Удалить слово')}
               </Text>
             </RipplePressable>
           </View>

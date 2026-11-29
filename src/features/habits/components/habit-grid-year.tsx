@@ -8,6 +8,7 @@ import {
 import type { HabitWithStats } from '@/features/habits/types';
 import type { ThemeColors } from '@/theme/colors';
 import { formatDateKeyRu } from '@/utils/date-key';
+import { t, useLocale } from '@/i18n';
 
 const SHORT_MONTHS_RU = [
   'Янв',
@@ -28,6 +29,7 @@ const AXIS_WEEKDAYS = ['Пн', '', 'Ср', '', 'Пт', '', ''] as const;
 const LEGEND_LEVELS: (0 | 1 | 2 | 3 | 4)[] = [0, 1, 2, 3, 4];
 
 type YearDayCell = {
+
   key: string;
   inYear: boolean;
   isToday: boolean;
@@ -68,6 +70,8 @@ export const HabitGridYear = memo(function HabitGridYear({
   colors,
   onPressDay,
 }: Props) {
+  useLocale();
+
   const [innerWidth, setInnerWidth] = useState(isDesktop ? 820 : 320);
   const [hovered, setHovered] = useState<HoverInfo | null>(null);
 
@@ -358,11 +362,11 @@ export const HabitGridYear = memo(function HabitGridYear({
                 ? `${formatDateKeyRu(hovered.dateKey)} · ${
                     selectedHabit
                       ? hovered.doneCount > 0
-                        ? 'Выполнено ✓'
-                        : 'Не отмечено'
+                        ? t('Выполнено ✓')
+                        : t('Не отмечено')
                       : `${hovered.doneCount} из ${hovered.totalCount}`
                   }`
-                : 'Наведи или нажми на день'}
+                : t('Наведи или нажми на день')}
             </Text>
           </View>
         ) : null}
@@ -398,11 +402,11 @@ export const HabitGridYear = memo(function HabitGridYear({
       {/* Footer Legend */}
       <View style={styles.footer}>
         <Text style={[styles.footerHint, { color: colors.muted }]}>
-          {isDesktop ? 'Клик по ячейке открывает или отмечает день' : 'Свайпай вправо для всего года'}
+          {isDesktop ? t('Клик по ячейке открывает или отмечает день') : t('Свайпай вправо для всего года')}
         </Text>
 
         <View style={styles.legendScale}>
-          <Text style={[styles.legendLabel, { color: colors.muted }]}>Меньше</Text>
+          <Text style={[styles.legendLabel, { color: colors.muted }]}>{t('Меньше')}</Text>
           <View style={styles.legendSwatches}>
             {LEGEND_LEVELS.map((lvl) => {
               const p = getGitHubTilePalette(lvl, accentBaseColor, isDark, false);
@@ -420,7 +424,7 @@ export const HabitGridYear = memo(function HabitGridYear({
               );
             })}
           </View>
-          <Text style={[styles.legendLabel, { color: colors.muted }]}>Больше</Text>
+          <Text style={[styles.legendLabel, { color: colors.muted }]}>{t('Больше')}</Text>
         </View>
       </View>
     </View>

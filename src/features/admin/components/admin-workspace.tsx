@@ -40,6 +40,7 @@ import {
 } from '@/features/auth/types';
 import { FEATURES } from '@/features/registry';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type AdminTab = 'pages' | 'roles' | 'users';
 
@@ -52,6 +53,9 @@ function getInitials(name: string): string {
 }
 
 export function AdminWorkspace() {
+  useLocale();
+
+
   const db = useDatabase();
   const {
     user: currentUser,
@@ -219,7 +223,7 @@ export function AdminWorkspace() {
         <View style={styles.header}>
           {isDesktop ? (
             <View style={styles.headerText}>
-              <Text style={[styles.title, { color: colors.text }]}>Управление пространством</Text>
+              <Text style={[styles.title, { color: colors.text }]}>{t('Управление пространством')}</Text>
               <Text style={[styles.subtitle, { color: colors.muted }]}>
                 Страницы, порядок разделов, доступ по ролям и пользователи
               </Text>
@@ -235,7 +239,7 @@ export function AdminWorkspace() {
             {(
               [
                 { key: 'pages', label: `Страницы (${enabledMyPagesCount})` },
-                { key: 'roles', label: 'Роли' },
+                { key: 'roles', label: t('Роли') },
                 { key: 'users', label: `Люди (${stats.total})` },
               ] as const
             ).map((item) => {
@@ -348,7 +352,7 @@ export function AdminWorkspace() {
                             styles.pageTitle,
                             { color: colors.text, opacity: enabled ? 1 : 0.5 },
                           ]}>
-                          {feature.title}
+                          {t(feature.title)}
                         </Text>
 
                         {modCount ? (
@@ -372,14 +376,14 @@ export function AdminWorkspace() {
                       <Text
                         style={[styles.pageDesc, { color: colors.muted }]}
                         numberOfLines={1}>
-                        {feature.description}
+                        {t(feature.description)}
                       </Text>
                     </View>
 
                     <View style={styles.pageControls}>
                       {isDesktop && enabled && feature.route ? (
                         <RipplePressable
-                          accessibilityLabel={`Открыть ${feature.title}`}
+                          accessibilityLabel={`Открыть ${t(feature.title)}`}
                           onPress={() => {
                             if (feature.route) router.navigate(feature.route);
                           }}
@@ -394,7 +398,7 @@ export function AdminWorkspace() {
                       <View style={styles.orderPair}>
                         <RipplePressable
                           disabled={idx === 0}
-                          accessibilityLabel="Переместить выше"
+                          accessibilityLabel={t('Переместить выше')}
                           onPress={() => moveMyPage(key, -1)}
                           style={StyleSheet.flatten([
                             styles.orderBtn,
@@ -406,7 +410,7 @@ export function AdminWorkspace() {
 
                         <RipplePressable
                           disabled={idx === orderedControllableKeys.length - 1}
-                          accessibilityLabel="Переместить ниже"
+                          accessibilityLabel={t('Переместить ниже')}
                           onPress={() => moveMyPage(key, 1)}
                           style={StyleSheet.flatten([
                             styles.orderBtn,
@@ -481,7 +485,7 @@ export function AdminWorkspace() {
               </View>
 
               <View style={[styles.matrixColumnsBar, { borderBottomColor: colors.line }]}>
-                <Text style={[styles.colHeaderFeature, { color: colors.muted }]}>Страница</Text>
+                <Text style={[styles.colHeaderFeature, { color: colors.muted }]}>{t('Страница')}</Text>
                 <Text style={[styles.colHeaderRole, { color: colors.muted }]}>User</Text>
                 <Text style={[styles.colHeaderRole, { color: colors.muted }]}>Admin</Text>
               </View>
@@ -513,7 +517,7 @@ export function AdminWorkspace() {
                         <Text
                           style={[styles.matrixFeatureDesc, { color: colors.muted }]}
                           numberOfLines={1}>
-                          {feature.description}
+                          {t(feature.description)}
                         </Text>
                       ) : null}
                     </View>
@@ -593,7 +597,7 @@ export function AdminWorkspace() {
                 <TextInput
                   value={userSearch}
                   onChangeText={setUserSearch}
-                  placeholder="Поиск по имени или логину…"
+                  placeholder={t('Поиск по имени или логину…')}
                   placeholderTextColor={colors.muted}
                   style={[styles.userSearchInput, { color: colors.text }]}
                 />
@@ -653,7 +657,7 @@ export function AdminWorkspace() {
                         {isSelf ? (
                           <View
                             style={[styles.miniPill, { backgroundColor: colors.surfaceSubtle }]}>
-                            <Text style={[styles.miniPillText, { color: colors.muted }]}>Вы</Text>
+                            <Text style={[styles.miniPillText, { color: colors.muted }]}>{t('Вы')}</Text>
                           </View>
                         ) : null}
                       </View>
@@ -690,7 +694,7 @@ export function AdminWorkspace() {
                           styles.editBtn,
                           { backgroundColor: colors.surfaceSubtle },
                         ])}>
-                        <Text style={[styles.editBtnText, { color: colors.text }]}>Права</Text>
+                        <Text style={[styles.editBtnText, { color: colors.text }]}>{t('Права')}</Text>
                       </RipplePressable>
                     </View>
                   </Animated.View>

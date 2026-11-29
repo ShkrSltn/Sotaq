@@ -17,11 +17,13 @@ import {
   type VocabWordRecord,
 } from '@/features/language/types';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const DROP_BLUE = '#3B82F6';
 export const WORD_DRAG_MIME = 'application/x-sotaq-vocab-word';
 
 type Props = {
+
   word: VocabWordRecord;
   languageCode: string;
   speakingId: string | null;
@@ -68,6 +70,8 @@ export function WordCardItem({
   onDragLeave,
   onDropWord,
 }: Props) {
+  useLocale();
+
   const [hovered, setHovered] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [statusMenuAnchor, setStatusMenuAnchor] = useState<AnchorRect | null>(null);
@@ -191,7 +195,7 @@ export function WordCardItem({
 
           <View style={styles.topActions}>
             <RipplePressable
-              accessibilityLabel="Озвучить слово"
+              accessibilityLabel={t('Озвучить слово')}
               onPress={() => onSpeak(`word-${word.id}`, word.term, languageCode)}
               style={StyleSheet.flatten([
                 styles.speakBtn,
@@ -209,7 +213,7 @@ export function WordCardItem({
 
             <View ref={statusBtnRef} collapsable={false}>
               <RipplePressable
-                accessibilityLabel="Сменить статус слова"
+                accessibilityLabel={t('Сменить статус слова')}
                 onPress={() => {
                   measureAnchor(statusBtnRef.current, (rect) => {
                     setStatusMenuAnchor(rect);
@@ -237,7 +241,7 @@ export function WordCardItem({
               collapsable={false}
               style={{ opacity: showControls ? 1 : 0 }}>
               <RipplePressable
-                accessibilityLabel="Действия со словом"
+                accessibilityLabel={t('Действия со словом')}
                 onPress={() => {
                   measureAnchor(actionsBtnRef.current, (rect) => {
                     setActionsMenuAnchor(rect);
@@ -264,17 +268,17 @@ export function WordCardItem({
               { color: word.translation ? colors.text : colors.muted },
             ]}
             numberOfLines={2}>
-            {word.translation || 'Без перевода — нажмите, чтобы заполнить'}
+            {word.translation || t('Без перевода — нажмите, чтобы заполнить')}
           </Text>
 
           <View style={styles.footer}>
             <Text style={[styles.meta, { color: colors.muted }]}>
               {word.examples.length > 0
                 ? `Примеров: ${word.examples.length}`
-                : 'Без примеров'}
+                : t('Без примеров')}
             </Text>
             <View style={[styles.openHint, { opacity: hovered ? 1 : 0.65 }]}>
-              <Text style={[styles.meta, { color: colors.muted }]}>Открыть</Text>
+              <Text style={[styles.meta, { color: colors.muted }]}>{t('Открыть')}</Text>
               <AppIcon name="arrowRight" size="xs" color={colors.muted} />
             </View>
           </View>
@@ -340,7 +344,7 @@ export function WordCardItem({
             }}
             style={styles.menuRow}>
             <AppIcon name="edit" size="xs" color={colors.muted} />
-            <Text style={[styles.menuRowText, { color: colors.text }]}>Открыть карточку</Text>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Открыть карточку')}</Text>
           </RipplePressable>
 
           <RipplePressable
@@ -350,7 +354,7 @@ export function WordCardItem({
             }}
             style={styles.menuRow}>
             <AppIcon name="sparkles" size="xs" color={colors.muted} />
-            <Text style={[styles.menuRowText, { color: colors.text }]}>Примеры от ИИ</Text>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Примеры от ИИ')}</Text>
           </RipplePressable>
 
           {canMoveUp || canMoveDown ? (
@@ -364,7 +368,7 @@ export function WordCardItem({
                   }}
                   style={styles.menuRow}>
                   <AppIcon name="arrowUp" size="xs" color={colors.muted} />
-                  <Text style={[styles.menuRowText, { color: colors.text }]}>Поднять выше</Text>
+                  <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Поднять выше')}</Text>
                 </RipplePressable>
               ) : null}
               {canMoveDown ? (
@@ -375,7 +379,7 @@ export function WordCardItem({
                   }}
                   style={styles.menuRow}>
                   <AppIcon name="arrowDown" size="xs" color={colors.muted} />
-                  <Text style={[styles.menuRowText, { color: colors.text }]}>Опустить ниже</Text>
+                  <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Опустить ниже')}</Text>
                 </RipplePressable>
               ) : null}
             </>
@@ -390,7 +394,7 @@ export function WordCardItem({
             }}
             style={styles.menuRow}>
             <AppIcon name="trash" size="xs" color={colors.danger} />
-            <Text style={[styles.menuRowText, { color: colors.danger }]}>Удалить слово</Text>
+            <Text style={[styles.menuRowText, { color: colors.danger }]}>{t('Удалить слово')}</Text>
           </RipplePressable>
         </View>
       </AnchoredPopover>

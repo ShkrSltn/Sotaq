@@ -19,6 +19,7 @@ import {
   type NoteBlockType,
 } from '@/features/notes/types';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   query: string;
@@ -35,6 +36,7 @@ const MENU_WIDTH = 310;
 const ESTIMATED_HEIGHT = 320;
 
 export function filterBlockCatalog(query: string): BlockTypeMeta[] {
+
   const clean = query.trim().toLowerCase();
   if (!clean) {
     return [...BLOCK_TYPE_CATALOG];
@@ -60,6 +62,8 @@ export function SlashMenu({
   onHoverIndex,
   onClose,
 }: Props) {
+  useLocale();
+
   const { width: winW, height: winH } = useWindowDimensions();
   const items = filterBlockCatalog(query);
   const showGroups = query.trim().length === 0;
@@ -87,9 +91,9 @@ export function SlashMenu({
               <AppIcon name={item.icon} size="sm" color={colors.text} />
             </View>
             <View style={styles.rowMeta}>
-              <Text style={[styles.rowLabel, { color: colors.text }]}>{item.label}</Text>
+              <Text style={[styles.rowLabel, { color: colors.text }]}>{t(item.label)}</Text>
               <Text style={[styles.rowDesc, { color: colors.muted }]} numberOfLines={1}>
-                {item.description}
+                {t(item.description)}
               </Text>
             </View>
             {item.shortcut ? (
@@ -114,10 +118,10 @@ export function SlashMenu({
       <View style={[styles.header, { borderBottomColor: colors.line }]}>
         <Text style={[styles.headerLabel, { color: colors.muted }]}>
           {mode === 'insert'
-            ? 'Добавить блок ниже'
+            ? t('Добавить блок ниже')
             : query.trim().length > 0
               ? `Команда: /${query}`
-              : 'Выберите блок · ↑↓ Enter'}
+              : t('Выберите блок · ↑↓ Enter')}
         </Text>
         <RipplePressable onPress={onClose} style={styles.closeBtn}>
           <AppIcon name="close" size="xs" color={colors.muted} />
@@ -129,10 +133,10 @@ export function SlashMenu({
         keyboardShouldPersistTaps="always"
         nestedScrollEnabled>
         {items.length === 0 ? (
-          <Text style={[styles.empty, { color: colors.muted }]}>Нет подходящих блоков</Text>
+          <Text style={[styles.empty, { color: colors.muted }]}>{t('Нет подходящих блоков')}</Text>
         ) : showGroups ? (
           <>
-            <Text style={[styles.groupCaption, { color: colors.muted }]}>Базовые блоки</Text>
+            <Text style={[styles.groupCaption, { color: colors.muted }]}>{t('Базовые блоки')}</Text>
             {basicItems.map((item, idx) => renderItem(item, idx))}
             <Text style={[styles.groupCaption, styles.groupSpacer, { color: colors.muted }]}>
               Выделение и структура

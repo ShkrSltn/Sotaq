@@ -69,6 +69,7 @@ import {
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useUndoRedoHotkeys } from "@/hooks/use-undo-redo";
 import { useThemeColors, useViewport } from "@/theme/colors";
+import { t, useLocale } from '@/i18n';
 
 const COVER_KEYS: readonly PageCoverKey[] = [
   "slate",
@@ -80,6 +81,7 @@ const COVER_KEYS: readonly PageCoverKey[] = [
 ];
 
 function computeNumberedIndices(blocks: NoteBlockRecord[]): number[] {
+
   const result: number[] = [];
   const countersByIndent = new Map<number, number>();
 
@@ -133,6 +135,8 @@ function makeBlock(
 }
 
 export function NotesWorkspace() {
+  useLocale();
+
   const db = useDatabase();
   const { user } = useAuth();
   const userId = user?.id ?? "";
@@ -214,7 +218,7 @@ export function NotesWorkspace() {
       globalToast.show({
         title: message,
         tone: 'undo',
-        icon: message.startsWith('Возвращено') ? 'redo' : 'undo',
+        icon: message.startsWith(t('Возвращено')) ? 'redo' : 'undo',
       });
     },
     [globalToast],
@@ -341,7 +345,7 @@ export function NotesWorkspace() {
       }
       setPages(initialPages);
       const showcasePage =
-        initialPages.find((p) => p.title === "Личный хаб — 2026") ??
+        initialPages.find((p) => p.title === t('Личный хаб — 2026')) ??
         initialPages[0];
       const firstId = showcasePage?.id ?? null;
       if (firstId) {
@@ -511,7 +515,7 @@ export function NotesWorkspace() {
     let nextPages = await listNotePages(db, userId);
     if (nextPages.length === 0) {
       const fresh = await createNotePage(db, userId, {
-        title: "Новая заметка",
+        title: t('Новая заметка'),
         icon: "notes",
       });
       nextPages = [fresh];
@@ -655,7 +659,7 @@ export function NotesWorkspace() {
     }
     const child = await createNotePage(db, userId, {
       parentId: activePageId,
-      title: "Новая подстраница",
+      title: t('Новая подстраница'),
       icon: "notes",
     });
     const updatedPages = await listNotePages(db, userId);
@@ -1166,7 +1170,7 @@ export function NotesWorkspace() {
               <View style={styles.topLeft}>
                 {isDesktop ? (
                   <RipplePressable
-                    accessibilityLabel="Показать или скрыть дерево страниц"
+                    accessibilityLabel={t('Показать или скрыть дерево страниц')}
                     onPress={() => setDesktopTreeOpen((value) => !value)}
                     style={StyleSheet.flatten([
                       styles.topIconBtn,
@@ -1226,7 +1230,7 @@ export function NotesWorkspace() {
                             ]}
                             numberOfLines={1}
                           >
-                            {crumb.title.trim() || "Без названия"}
+                            {crumb.title.trim() || t('Без названия')}
                           </Text>
                         </RipplePressable>
                       </View>
@@ -1238,14 +1242,14 @@ export function NotesWorkspace() {
               <View style={styles.topRight}>
                 {isDesktop ? (
                   <Text style={[styles.saveText, { color: colors.muted }]}>
-                    {saveState === "saving" ? "Сохранение…" : "Сохранено"}
+                    {saveState === "saving" ? t('Сохранение…') : t('Сохранено')}
                   </Text>
                 ) : (
                   <RipplePressable
                     accessibilityLabel={
                       mobileReorderMode
-                        ? "Выйти из режима порядка"
-                        : "Режим порядка блоков"
+                        ? t('Выйти из режима порядка')
+                        : t('Режим порядка блоков')
                     }
                     onPress={() => {
                       Keyboard.dismiss();
@@ -1274,7 +1278,7 @@ export function NotesWorkspace() {
                           },
                         ]}
                       >
-                        {mobileReorderMode ? "Готово" : "Порядок"}
+                        {mobileReorderMode ? t('Готово') : t('Порядок')}
                       </Text>
                     </View>
                   </RipplePressable>
@@ -1297,7 +1301,7 @@ export function NotesWorkspace() {
                 />
 
                 <RipplePressable
-                  accessibilityLabel="Быстрый поиск"
+                  accessibilityLabel={t('Быстрый поиск')}
                   onPress={() => setQuickFindOpen(true)}
                   style={StyleSheet.flatten([
                     styles.topIconBtn,
@@ -1310,8 +1314,8 @@ export function NotesWorkspace() {
                 <RipplePressable
                   accessibilityLabel={
                     activePage.isFavorite
-                      ? "Убрать из избранного"
-                      : "В избранное"
+                      ? t('Убрать из избранного')
+                      : t('В избранное')
                   }
                   onPress={() =>
                     handleUpdatePageMeta(activePage.id, {
@@ -1335,7 +1339,7 @@ export function NotesWorkspace() {
 
                 <View ref={pageOptionsBtnRef} collapsable={false}>
                   <RipplePressable
-                    accessibilityLabel="Настройки страницы"
+                    accessibilityLabel={t('Настройки страницы')}
                     onPress={() => {
                       setConfirmDeletePage(false);
                       if (pageOptionsOpen) {
@@ -1447,7 +1451,7 @@ export function NotesWorkspace() {
                   <View style={styles.pageMetaActions}>
                     <View ref={iconBtnRef} collapsable={false}>
                       <RipplePressable
-                        accessibilityLabel="Сменить иконку"
+                        accessibilityLabel={t('Сменить иконку')}
                         onPress={() => {
                           if (iconPickerOpen) {
                             setIconPickerOpen(false);
@@ -1531,7 +1535,7 @@ export function NotesWorkspace() {
                         focusBlockSoon(blocks[0].id);
                       }
                     }}
-                    placeholder="Без названия"
+                    placeholder={t('Без названия')}
                     placeholderTextColor={colors.muted}
                     returnKeyType="next"
                     style={[
@@ -1781,7 +1785,7 @@ export function NotesWorkspace() {
                               { color: colors.text },
                             ]}
                           >
-                            {child.title.trim() || "Без названия"}
+                            {child.title.trim() || t('Без названия')}
                           </Text>
                           <AppIcon
                             name="arrowRight"
@@ -1841,7 +1845,7 @@ export function NotesWorkspace() {
                   ]}
                 >
                   <RipplePressable
-                    accessibilityLabel="Добавить блок"
+                    accessibilityLabel={t('Добавить блок')}
                     onPress={() => {
                       Keyboard.dismiss();
                       setMobileInsertSheetOpen(true);
@@ -1855,7 +1859,7 @@ export function NotesWorkspace() {
                   </RipplePressable>
 
                   <RipplePressable
-                    accessibilityLabel="Действия с активным блоком"
+                    accessibilityLabel={t('Действия с активным блоком')}
                     onPress={() => {
                       Keyboard.dismiss();
                       const targetId =
@@ -1984,7 +1988,7 @@ export function NotesWorkspace() {
                   </ScrollView>
 
                   <RipplePressable
-                    accessibilityLabel="Скрыть клавиатуру"
+                    accessibilityLabel={t('Скрыть клавиатуру')}
                     onPress={() => Keyboard.dismiss()}
                     style={StyleSheet.flatten([
                       styles.pinnedToolBtn,
@@ -2099,8 +2103,8 @@ export function NotesWorkspace() {
                 />
                 <Text style={[styles.optionLabel, { color: colors.text }]}>
                   {activePage.fullWidth
-                    ? "Обычная ширина (708px)"
-                    : "Во всю ширину"}
+                    ? t('Обычная ширина (708px)')
+                    : t('Во всю ширину')}
                 </Text>
               </Pressable>
             ) : null}
@@ -2118,8 +2122,8 @@ export function NotesWorkspace() {
               <AppIcon name="cover" size="xs" color={colors.muted} />
               <Text style={[styles.optionLabel, { color: colors.text }]}>
                 {activePage.coverColor
-                  ? "Изменить обложку"
-                  : "Добавить обложку"}
+                  ? t('Изменить обложку')
+                  : t('Добавить обложку')}
               </Text>
             </Pressable>
 
@@ -2171,8 +2175,8 @@ export function NotesWorkspace() {
               <AppIcon name="trash" size="xs" color={colors.danger} />
               <Text style={[styles.optionLabel, { color: colors.danger }]}>
                 {confirmDeletePage
-                  ? "Точно удалить страницу?"
-                  : "Удалить страницу"}
+                  ? t('Точно удалить страницу?')
+                  : t('Удалить страницу')}
               </Text>
             </Pressable>
           </View>
@@ -2260,7 +2264,7 @@ export function NotesWorkspace() {
 
       <DragTrashZone
         visible={draggingBlockId !== null}
-        label="Удалить блок"
+        label={t('Удалить блок')}
         colors={colors}
         onDropDelete={(event) => {
           const blockId =

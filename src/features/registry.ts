@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router';
 
 import type { IconName } from '@/components/app-icon';
+import { t, useLocale } from '@/i18n';
 
 export type FeatureKey =
   | 'home'

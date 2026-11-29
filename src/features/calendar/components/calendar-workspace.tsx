@@ -70,6 +70,7 @@ import {
 } from '@/features/todos/todos-repository';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type CalendarUndoEntry =
   | {
@@ -99,11 +100,14 @@ const MONTHS_SHORT_RU = [
 ] as const;
 
 function getMonthShortFromDateKey(dateKey: string): string {
+
   const idx = Number(dateKey.split('-')[1]) - 1;
   return idx >= 0 && idx < 12 ? MONTHS_SHORT_RU[idx] : '';
 }
 
 export function CalendarWorkspace() {
+  useLocale();
+
   const db = useDatabase();
   const { user } = useAuth();
   const userId = user?.id ?? '';
@@ -166,11 +170,11 @@ export function CalendarWorkspace() {
   const showToast = useCallback(
     (msg: string) => {
       const lower = msg.toLowerCase();
-      const tone = lower.includes('удален')
+      const tone = lower.includes(t('удален'))
         ? 'danger'
-        : lower.startsWith('отменено') || lower.startsWith('возвращено')
+        : lower.startsWith(t('отменено')) || lower.startsWith(t('возвращено'))
           ? 'undo'
-          : lower.startsWith('перенесено')
+          : lower.startsWith(t('перенесено'))
             ? 'success'
             : 'info';
       globalToast.show({ title: msg, tone });
@@ -480,10 +484,10 @@ export function CalendarWorkspace() {
     await toggleTodoDone(db, item.id, nextDone);
     await refresh();
     globalToast.show({
-      title: nextDone ? 'Задача выполнена' : 'Задача возвращена',
+      title: nextDone ? t('Задача выполнена') : t('Задача возвращена'),
       description: item.title,
       tone: nextDone ? 'success' : 'undo',
-      action: { label: 'Отменить', onPress: handleUndo },
+      action: { label: t('Отменить'), onPress: handleUndo },
     });
   }
 
@@ -497,7 +501,7 @@ export function CalendarWorkspace() {
     });
     await rescheduleCalendarItem(db, item, nextDate);
     await refresh();
-    showToast(nextDate ? `Перенесено на ${formatShortDateRu(nextDate)}` : 'Дата убрана');
+    showToast(nextDate ? `Перенесено на ${formatShortDateRu(nextDate)}` : t('Дата убрана'));
   }
 
   async function handleMoveAllOverdueToToday() {
@@ -696,7 +700,7 @@ export function CalendarWorkspace() {
                   styles.moveTodayBtn,
                   { backgroundColor: colors.dangerBg },
                 ])}>
-                <Text style={[styles.moveTodayText, { color: colors.danger }]}>На сегодня</Text>
+                <Text style={[styles.moveTodayText, { color: colors.danger }]}>{t('На сегодня')}</Text>
               </RipplePressable>
             </View>
 
@@ -808,7 +812,7 @@ export function CalendarWorkspace() {
               { backgroundColor: colors.surface, borderColor: colors.line },
             ]}>
             <RipplePressable
-              accessibilityLabel="Предыдущий период"
+              accessibilityLabel={t('Предыдущий период')}
               onPress={() => setOffset((v) => v - 1)}
               style={styles.navIconBtn}>
               <AppIcon name="chevronLeft" size="xs" color={colors.muted} />
@@ -821,7 +825,7 @@ export function CalendarWorkspace() {
             </RipplePressable>
 
             <RipplePressable
-              accessibilityLabel="Следующий период"
+              accessibilityLabel={t('Следующий период')}
               onPress={() => setOffset((v) => v + 1)}
               style={styles.navIconBtn}>
               <AppIcon name="chevronRight" size="xs" color={colors.muted} />
@@ -835,7 +839,7 @@ export function CalendarWorkspace() {
                 styles.todayBtn,
                 { backgroundColor: colors.surface, borderColor: colors.line },
               ])}>
-              <Text style={[styles.todayBtnText, { color: colors.text }]}>Сегодня</Text>
+              <Text style={[styles.todayBtnText, { color: colors.text }]}>{t('Сегодня')}</Text>
             </RipplePressable>
           ) : null}
 
@@ -847,10 +851,10 @@ export function CalendarWorkspace() {
               ]}>
               {(
                 [
-                  { key: 'day', label: 'День' },
-                  { key: 'five_days', label: '5 дней' },
-                  { key: 'week', label: 'Неделя' },
-                  { key: 'month', label: 'Месяц' },
+                  { key: 'day', label: t('День') },
+                  { key: 'five_days', label: t('5 дней') },
+                  { key: 'week', label: t('Неделя') },
+                  { key: 'month', label: t('Месяц') },
                 ] as const
               ).map((m) => {
                 const active = viewMode === m.key;
@@ -890,9 +894,9 @@ export function CalendarWorkspace() {
                 ]}>
                 {(
                   [
-                    { key: 'all', label: 'Все' },
-                    { key: 'todo', label: 'Задачи' },
-                    { key: 'kanban', label: 'Доска' },
+                    { key: 'all', label: t('Все') },
+                    { key: 'todo', label: t('Задачи') },
+                    { key: 'kanban', label: t('Доска') },
                   ] as const
                 ).map((opt) => {
                   const active = sourceFilter === opt.key;
@@ -919,7 +923,7 @@ export function CalendarWorkspace() {
               {allBoards.length > 1 && sourceFilter !== 'todo' ? (
                 <View ref={filterBtnRef} collapsable={false}>
                   <RipplePressable
-                    accessibilityLabel="Выбрать доску"
+                    accessibilityLabel={t('Выбрать доску')}
                     onPress={() => {
                       measureAnchor(filterBtnRef.current, (rect) => {
                         setFilterAnchor(rect);
@@ -953,8 +957,8 @@ export function CalendarWorkspace() {
                       ]}
                       numberOfLines={1}>
                       {boardFilter === 'all'
-                        ? 'Все доски'
-                        : allBoards.find((b) => b.id === boardFilter)?.title ?? 'Доска'}
+                        ? t('Все доски')
+                        : allBoards.find((b) => b.id === boardFilter)?.title ?? t('Доска')}
                     </Text>
                     <AppIcon name="chevronDown" size={11} color={colors.muted} />
                   </RipplePressable>
@@ -984,7 +988,7 @@ export function CalendarWorkspace() {
                   { backgroundColor: colors.accent },
                 ])}>
                 <AppIcon name="plus" size="xs" color={colors.accentText} />
-                <Text style={[styles.primaryBtnText, { color: colors.accentText }]}>Задача</Text>
+                <Text style={[styles.primaryBtnText, { color: colors.accentText }]}>{t('Задача')}</Text>
               </RipplePressable>
             </>
           ) : (
@@ -1005,7 +1009,7 @@ export function CalendarWorkspace() {
               ) : null}
 
               <RipplePressable
-                accessibilityLabel="Новая задача"
+                accessibilityLabel={t('Новая задача')}
                 onPress={() => setCreateTodoState({ open: true, dueDate: defaultNewTodoDate })}
                 style={StyleSheet.flatten([
                   styles.iconPill,
@@ -1029,10 +1033,10 @@ export function CalendarWorkspace() {
             ]}>
             {(
               [
-                { key: 'day', label: 'День' },
-                { key: 'five_days', label: '5 дн.' },
-                { key: 'week', label: 'Неделя' },
-                { key: 'month', label: 'Месяц' },
+                { key: 'day', label: t('День') },
+                { key: 'five_days', label: t('5 дн.') },
+                { key: 'week', label: t('Неделя') },
+                { key: 'month', label: t('Месяц') },
               ] as const
             ).map((m) => {
               const active = viewMode === m.key;
@@ -1271,10 +1275,10 @@ export function CalendarWorkspace() {
                       {activeDayItems.length === 0 ? (
                         <Text style={[styles.dayEmptyHint, { color: colors.muted }]}>
                           {isDayDropHover
-                            ? 'Отпустите, чтобы перенести на этот день'
+                            ? t('Отпустите, чтобы перенести на этот день')
                             : doneDayItems.length > 0
-                              ? 'Все задачи на этот день выполнены'
-                              : 'На этот день ничего не запланировано'}
+                              ? t('Все задачи на этот день выполнены')
+                              : t('На этот день ничего не запланировано')}
                         </Text>
                       ) : (
                         <View style={styles.dayItemsList}>
@@ -1297,7 +1301,7 @@ export function CalendarWorkspace() {
                           style={[styles.dayQuickAddInput, { color: colors.text }]}
                         />
                         <RipplePressable
-                          accessibilityLabel="Открыть подробную форму"
+                          accessibilityLabel={t('Открыть подробную форму')}
                           onPress={() =>
                             setCreateTodoState({ open: true, dueDate: dayData.day.dateKey })
                           }
@@ -1305,7 +1309,7 @@ export function CalendarWorkspace() {
                           <AppIcon name="maximize" size="xs" color={colors.muted} />
                         </RipplePressable>
                         <RipplePressable
-                          accessibilityLabel="Добавить задачу"
+                          accessibilityLabel={t('Добавить задачу')}
                           disabled={dayQuickDraft.trim().length === 0}
                           onPress={handleDayQuickAdd}
                           style={StyleSheet.flatten([
@@ -1426,7 +1430,7 @@ export function CalendarWorkspace() {
                                 },
                               ]}
                               numberOfLines={1}>
-                              {day.isToday ? 'Сегодня' : day.weekdayShort}
+                              {day.isToday ? t('Сегодня') : day.weekdayShort}
                             </Text>
                             <Text style={[styles.dayMetaMonth, { color: colors.muted }]}>
                               {day.isToday
@@ -1506,13 +1510,13 @@ export function CalendarWorkspace() {
                                   setInlineAddDraft('');
                                 }
                               }}
-                              placeholder="Новая задача…"
+                              placeholder={t('Новая задача…')}
                               placeholderTextColor={colors.muted}
                               style={[styles.inlineAddInput, { color: colors.text }]}
                             />
                             <View style={styles.inlineAddActions}>
                               <RipplePressable
-                                accessibilityLabel="Открыть подробно"
+                                accessibilityLabel={t('Открыть подробно')}
                                 onPress={() => {
                                   setInlineAddDateKey(null);
                                   setInlineAddDraft('');
@@ -1522,7 +1526,7 @@ export function CalendarWorkspace() {
                                 <AppIcon name="maximize" size={11} color={colors.muted} />
                               </RipplePressable>
                               <RipplePressable
-                                accessibilityLabel="Добавить"
+                                accessibilityLabel={t('Добавить')}
                                 disabled={inlineAddDraft.trim().length === 0}
                                 onPress={() => handleInlineAddSubmit(day.dateKey)}
                                 style={StyleSheet.flatten([
@@ -1821,7 +1825,7 @@ export function CalendarWorkspace() {
                       </Text>
                     </RipplePressable>
                     <RipplePressable
-                      accessibilityLabel="Добавить на выбранный день"
+                      accessibilityLabel={t('Добавить на выбранный день')}
                       onPress={() =>
                         setCreateTodoState({ open: true, dueDate: mobileMonthDateKey })
                       }
@@ -1893,7 +1897,7 @@ export function CalendarWorkspace() {
                 </View>
 
                 <RipplePressable
-                  accessibilityLabel="Свернуть панель входящих"
+                  accessibilityLabel={t('Свернуть панель входящих')}
                   onPress={() => setInboxOpen(false)}
                   style={StyleSheet.flatten([
                     styles.inboxCloseBtn,
@@ -1917,12 +1921,12 @@ export function CalendarWorkspace() {
                   value={unscheduledDraft}
                   onChangeText={setUnscheduledDraft}
                   onSubmitEditing={handleUnscheduledQuickAdd}
-                  placeholder="Без даты…"
+                  placeholder={t('Без даты…')}
                   placeholderTextColor={colors.muted}
                   style={[styles.inboxQuickInput, { color: colors.text }]}
                 />
                 <RipplePressable
-                  accessibilityLabel="Добавить задачу без срока"
+                  accessibilityLabel={t('Добавить задачу без срока')}
                   disabled={unscheduledDraft.trim().length === 0}
                   onPress={handleUnscheduledQuickAdd}
                   style={StyleSheet.flatten([
@@ -1959,7 +1963,7 @@ export function CalendarWorkspace() {
                 },
               ]}>
               <RipplePressable
-                accessibilityLabel="Развернуть панель входящих"
+                accessibilityLabel={t('Развернуть панель входящих')}
                 onPress={() => setInboxOpen(true)}
                 style={styles.inboxCollapsedHit}>
                 <View
@@ -2014,7 +2018,7 @@ export function CalendarWorkspace() {
               styles.menuRow,
               boardFilter === 'all' ? { backgroundColor: colors.surfaceActive } : null,
             ])}>
-            <Text style={[styles.menuRowText, { color: colors.text }]}>Все доски</Text>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>{t('Все доски')}</Text>
             {boardFilter === 'all' ? (
               <AppIcon name="check" size="xs" color={colors.text} />
             ) : null}
@@ -2146,7 +2150,7 @@ export function CalendarWorkspace() {
                 value={unscheduledDraft}
                 onChangeText={setUnscheduledDraft}
                 onSubmitEditing={handleUnscheduledQuickAdd}
-                placeholder="Добавить без даты…"
+                placeholder={t('Добавить без даты…')}
                 placeholderTextColor={colors.muted}
                 style={[styles.inboxQuickInput, { color: colors.text }]}
               />
@@ -2261,7 +2265,7 @@ export function CalendarWorkspace() {
 
       <DragTrashZone
         visible={draggingKey !== null}
-        label="Удалить элемент"
+        label={t('Удалить элемент')}
         colors={colors}
         onDropDelete={handleDropTrash}
       />

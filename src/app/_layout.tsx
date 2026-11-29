@@ -14,6 +14,7 @@ import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { FocusProvider } from '@/features/focus/focus-context';
 import { useIsClient } from '@/hooks/use-is-client';
 import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
+import { hydrateLocale, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -22,6 +23,8 @@ const SHOW_BOOT_AFTER_MS = 200;
 const MIN_BOOT_VISIBLE_MS = 400;
 
 function BootGate({ children }: { children: ReactNode }) {
+  useLocale();
+
   const { status: dbStatus } = useDatabaseState();
   const { status: authStatus } = useAuth();
   const isClient = useIsClient();
@@ -123,8 +126,14 @@ function ProtectedNavigator() {
 }
 
 export default function RootLayout() {
+  useLocale();
+
   const scheme = useResolvedColorScheme();
   const colors = useThemeColors();
+
+  useEffect(() => {
+    void hydrateLocale();
+  }, []);
 
   return (
     <GestureHandlerRootView style={[styles.screen, { backgroundColor: colors.background }]}>

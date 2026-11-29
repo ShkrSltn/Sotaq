@@ -25,6 +25,7 @@ import {
 } from '@/features/language/types';
 import type { GeneratedExample, WordAnalysisResult } from '@/services/ai/language-ai';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type CreateWordInput = {
   term: string;
@@ -49,6 +50,7 @@ type Props = {
 };
 
 export function CreateWordModal(props: Props) {
+
   if (!props.visible) {
     return null;
   }
@@ -63,6 +65,8 @@ function CreateWordModalContent({
   onAnalyzeWithAI,
   onCreate,
 }: Props) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -162,7 +166,7 @@ function CreateWordModalContent({
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
             <View style={styles.headerLeft}>
-              <Text style={[styles.headerTitle, { color: colors.text }]}>Новое слово</Text>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Новое слово')}</Text>
               <View style={[styles.langTag, { backgroundColor: colors.surfaceSubtle }]}>
                 <Text style={[styles.langTagText, { color: colors.muted }]}>
                   {language.code.toUpperCase()} · {language.name}
@@ -170,7 +174,7 @@ function CreateWordModalContent({
               </View>
             </View>
             <RipplePressable
-              accessibilityLabel="Закрыть"
+              accessibilityLabel={t('Закрыть')}
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.closeIconBtn,
@@ -186,7 +190,7 @@ function CreateWordModalContent({
             keyboardShouldPersistTaps="handled">
             {/* Term + Fill with AI */}
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Слово или фраза</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Слово или фраза')}</Text>
               <View style={styles.termRow}>
                 <TextInput
                   autoFocus
@@ -221,7 +225,7 @@ function CreateWordModalContent({
                   ) : (
                     <>
                       <AppIcon name="sparkles" size="xs" color={colors.text} />
-                      <Text style={[styles.aiFillText, { color: colors.text }]}>ИИ</Text>
+                      <Text style={[styles.aiFillText, { color: colors.text }]}>{t('ИИ')}</Text>
                     </>
                   )}
                 </RipplePressable>
@@ -245,7 +249,7 @@ function CreateWordModalContent({
                       styles.dupOpenBtn,
                       { backgroundColor: colors.surface },
                     ])}>
-                    <Text style={[styles.dupOpenText, { color: colors.text }]}>Открыть</Text>
+                    <Text style={[styles.dupOpenText, { color: colors.text }]}>{t('Открыть')}</Text>
                   </RipplePressable>
                 </View>
               ) : null}
@@ -253,7 +257,7 @@ function CreateWordModalContent({
 
             {/* Status selector */}
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Статус</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Статус')}</Text>
               <View style={styles.statusRow}>
                 {VOCAB_STATUS_ORDER.map((item) => {
                   const selected = status === item;
@@ -285,11 +289,11 @@ function CreateWordModalContent({
 
             {/* Translation */}
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Перевод</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Перевод')}</Text>
               <TextInput
                 value={translation}
                 onChangeText={setTranslation}
-                placeholder="Значение на родном языке…"
+                placeholder={t('Значение на родном языке…')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.input,
@@ -305,7 +309,7 @@ function CreateWordModalContent({
             {/* Reading + POS */}
             <View style={styles.twoCol}>
               <View style={[styles.field, styles.flexOne]}>
-                <Text style={[styles.label, { color: colors.muted }]}>Транскрипция</Text>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Транскрипция')}</Text>
                 <TextInput
                   value={reading}
                   onChangeText={setReading}
@@ -322,11 +326,11 @@ function CreateWordModalContent({
                 />
               </View>
               <View style={[styles.field, styles.posCol]}>
-                <Text style={[styles.label, { color: colors.muted }]}>Часть речи</Text>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Часть речи')}</Text>
                 <TextInput
                   value={partOfSpeech}
                   onChangeText={setPartOfSpeech}
-                  placeholder="глагол, сущ…"
+                  placeholder={t('глагол, сущ…')}
                   placeholderTextColor={colors.muted}
                   style={[
                     styles.input,
@@ -342,13 +346,13 @@ function CreateWordModalContent({
 
             {/* Explanation */}
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Нюансы и контекст</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Нюансы и контекст')}</Text>
               <TextInput
                 value={explanation}
                 onChangeText={setExplanation}
                 multiline
                 textAlignVertical="top"
-                placeholder="Оттенки смысла, сочетания, заметка…"
+                placeholder={t('Оттенки смысла, сочетания, заметка…')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.notesInput,
@@ -386,7 +390,7 @@ function CreateWordModalContent({
                         ) : null}
                       </View>
                       <RipplePressable
-                        accessibilityLabel="Убрать пример"
+                        accessibilityLabel={t('Убрать пример')}
                         onPress={() => setExamples((prev) => prev.filter((_, i) => i !== idx))}
                         style={styles.exampleRemoveBtn}>
                         <AppIcon name="close" size="xs" color={colors.muted} />
@@ -405,7 +409,7 @@ function CreateWordModalContent({
                 styles.cancelBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.cancelText, { color: colors.muted }]}>Отмена</Text>
+              <Text style={[styles.cancelText, { color: colors.muted }]}>{t('Отмена')}</Text>
             </RipplePressable>
 
             <RipplePressable
@@ -417,7 +421,7 @@ function CreateWordModalContent({
                 term.trim().length === 0 || duplicateWord || submitting ? styles.disabled : null,
               ])}>
               <AppIcon name="plus" size="xs" color={colors.accentText} />
-              <Text style={[styles.submitText, { color: colors.accentText }]}>Добавить слово</Text>
+              <Text style={[styles.submitText, { color: colors.accentText }]}>{t('Добавить слово')}</Text>
             </RipplePressable>
           </View>
         </Animated.View>

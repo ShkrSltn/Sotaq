@@ -75,6 +75,7 @@ import {
 } from '@/features/kanban/types';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { type ThemeColors, useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type CardDropTarget = {
   columnId: string;
@@ -110,6 +111,9 @@ function cloneBoardState(
 const DROP_BLUE = '#3B82F6';
 
 export function KanbanWorkspace() {
+  useLocale();
+
+
   const db = useDatabase();
   const { user } = useAuth();
   const userId = user?.id ?? '';
@@ -271,7 +275,7 @@ export function KanbanWorkspace() {
       await restoreBoardSnapshot(db, activeBoardId, previous);
       await refreshBoard(activeBoardId);
       setHistoryMeta({ canUndo: entry.past.length > 0, canRedo: entry.future.length > 0 });
-      toast.show({ title: 'Отменено', description: previous.label, tone: 'undo' });
+      toast.show({ title: t('Отменено'), description: previous.label, tone: 'undo' });
     } finally {
       restoringRef.current = false;
     }
@@ -293,7 +297,7 @@ export function KanbanWorkspace() {
       await restoreBoardSnapshot(db, activeBoardId, next);
       await refreshBoard(activeBoardId);
       setHistoryMeta({ canUndo: entry.past.length > 0, canRedo: entry.future.length > 0 });
-      toast.show({ title: 'Возвращено', description: next.label, tone: 'undo', icon: 'redo' });
+      toast.show({ title: t('Возвращено'), description: next.label, tone: 'undo', icon: 'redo' });
     } finally {
       restoringRef.current = false;
     }
@@ -380,7 +384,7 @@ export function KanbanWorkspace() {
     if (!trimmed) {
       return;
     }
-    pushBoardHistory('Добавление карточки');
+    pushBoardHistory(t('Добавление карточки'));
     await createCard(db, {
       boardId: activeBoardId,
       columnId,
@@ -400,7 +404,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory('Создание карточки');
+    pushBoardHistory(t('Создание карточки'));
     await createCard(db, {
       boardId: activeBoardId,
       columnId: input.columnId,
@@ -419,7 +423,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory('Смена цвета');
+    pushBoardHistory(t('Смена цвета'));
     await updateCard(db, cardId, patch);
     await refreshBoard(activeBoardId);
   }
@@ -437,7 +441,7 @@ export function KanbanWorkspace() {
     if (!targetColumn) {
       return;
     }
-    pushBoardHistory('Перенос карточки');
+    pushBoardHistory(t('Перенос карточки'));
     await moveCard(db, cardId, targetColumn.id);
     await refreshBoard(activeBoardId);
   }
@@ -446,7 +450,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory('Перенос карточки');
+    pushBoardHistory(t('Перенос карточки'));
     await moveCard(db, cardId, targetColumnId);
     await refreshBoard(activeBoardId);
   }
@@ -478,7 +482,7 @@ export function KanbanWorkspace() {
       }
     }
 
-    pushBoardHistory('Перемещение карточки');
+    pushBoardHistory(t('Перемещение карточки'));
     await moveCard(db, draggedCardId, targetColumnId, targetIndex);
     await refreshBoard(activeBoardId);
   }
@@ -503,7 +507,7 @@ export function KanbanWorkspace() {
     const orderedIds = remaining.map((col) => col.id);
     orderedIds.splice(insertAt, 0, draggedColId);
 
-    pushBoardHistory('Порядок колонок');
+    pushBoardHistory(t('Порядок колонок'));
     await reorderColumns(db, activeBoardId, orderedIds);
     await refreshBoard(activeBoardId);
   }
@@ -521,7 +525,7 @@ export function KanbanWorkspace() {
     const [moved] = orderedIds.splice(currentIdx, 1);
     orderedIds.splice(nextIdx, 0, moved);
 
-    pushBoardHistory('Порядок колонок');
+    pushBoardHistory(t('Порядок колонок'));
     await reorderColumns(db, activeBoardId, orderedIds);
     await refreshBoard(activeBoardId);
     if (!isDesktop) {
@@ -547,7 +551,7 @@ export function KanbanWorkspace() {
     if (nextIdx < 0 || nextIdx >= siblings.length) {
       return;
     }
-    pushBoardHistory('Порядок карточек');
+    pushBoardHistory(t('Порядок карточек'));
     await moveCard(db, cardId, card.columnId, nextIdx);
     await refreshBoard(activeBoardId);
   }
@@ -563,7 +567,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory('Редактирование карточки');
+    pushBoardHistory(t('Редактирование карточки'));
     await updateCard(db, cardId, patch);
     await refreshBoard(activeBoardId);
   }
@@ -573,14 +577,14 @@ export function KanbanWorkspace() {
       return;
     }
     const targetCard = allCards.find((item) => item.id === cardId);
-    pushBoardHistory('Удаление карточки');
+    pushBoardHistory(t('Удаление карточки'));
     await deleteCard(db, cardId);
     await refreshBoard(activeBoardId);
     toast.show({
-      title: 'Карточка удалена',
+      title: t('Карточка удалена'),
       description: targetCard?.title,
       tone: 'danger',
-      action: { label: 'Отменить', onPress: handleUndoBoard },
+      action: { label: t('Отменить'), onPress: handleUndoBoard },
     });
   }
 
@@ -588,7 +592,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory('Добавление подзадачи');
+    pushBoardHistory(t('Добавление подзадачи'));
     await addSubtask(db, cardId, title);
     await refreshBoard(activeBoardId);
   }
@@ -597,7 +601,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory('Статус подзадачи');
+    pushBoardHistory(t('Статус подзадачи'));
     await toggleSubtask(db, subtaskId, isDone);
     await refreshBoard(activeBoardId);
   }
@@ -606,7 +610,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory('Удаление подзадачи');
+    pushBoardHistory(t('Удаление подзадачи'));
     await deleteSubtask(db, subtaskId);
     await refreshBoard(activeBoardId);
   }
@@ -615,7 +619,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory('Порядок подзадач');
+    pushBoardHistory(t('Порядок подзадач'));
     await reorderSubtasks(db, cardId, orderedSubtaskIds);
     await refreshBoard(activeBoardId);
   }
@@ -635,12 +639,12 @@ export function KanbanWorkspace() {
       }
       setColorFilter('all');
       await refreshBoard(created.id);
-      toast.show({ title: 'Доска создана', description: title, tone: 'success' });
+      toast.show({ title: t('Доска создана'), description: title, tone: 'success' });
     } else if (activeBoardId) {
       await updateBoard(db, activeBoardId, { title, icon });
       await saveBoardColors(db, activeBoardId, colorDrafts);
       await refreshBoard(activeBoardId);
-      toast.show({ title: 'Настройки доски сохранены', description: title, tone: 'success' });
+      toast.show({ title: t('Настройки доски сохранены'), description: title, tone: 'success' });
     }
   }
 
@@ -659,7 +663,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory(columnDialog.mode === 'create' ? 'Создание колонки' : 'Изменение колонки');
+    pushBoardHistory(columnDialog.mode === 'create' ? t('Создание колонки') : t('Изменение колонки'));
     if (columnDialog.mode === 'create') {
       await createColumn(db, activeBoardId, title, accent);
     } else if (columnDialog.column) {
@@ -673,15 +677,15 @@ export function KanbanWorkspace() {
       return;
     }
     const deletedTitle = columnDialog.column.title;
-    pushBoardHistory('Удаление колонки');
+    pushBoardHistory(t('Удаление колонки'));
     await deleteColumn(db, columnDialog.column.id);
     setActiveColumnIndex((prev) => Math.max(0, Math.min(prev, columns.length - 2)));
     await refreshBoard(activeBoardId);
     toast.show({
-      title: 'Колонка удалена',
+      title: t('Колонка удалена'),
       description: deletedTitle,
       tone: 'danger',
-      action: { label: 'Отменить', onPress: handleUndoBoard },
+      action: { label: t('Отменить'), onPress: handleUndoBoard },
     });
   }
 
@@ -865,7 +869,7 @@ export function KanbanWorkspace() {
           <View style={styles.toolbarLeft}>
             <View ref={boardMenuBtnRef} collapsable={false}>
               <RipplePressable
-                accessibilityLabel="Выбрать или настроить доску"
+                accessibilityLabel={t('Выбрать или настроить доску')}
                 onPress={() => {
                   if (boardMenuOpen) {
                     setBoardMenuOpen(false);
@@ -896,7 +900,7 @@ export function KanbanWorkspace() {
             <Text style={[styles.boardCountMeta, { color: colors.muted }]}>
               {hasActiveFilters
                 ? `${filteredCards.length} из ${allCards.length}`
-                : `${allCards.length} ${allCards.length === 1 ? 'задача' : allCards.length >= 2 && allCards.length <= 4 ? 'задачи' : 'задач'}`}
+                : `${allCards.length} ${allCards.length === 1 ? t('задача') : allCards.length >= 2 && allCards.length <= 4 ? t('задачи') : t('задач')}`}
             </Text>
           </View>
 
@@ -912,7 +916,7 @@ export function KanbanWorkspace() {
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
-                  placeholder="Поиск…"
+                  placeholder={t('Поиск…')}
                   placeholderTextColor={colors.muted}
                   style={[styles.searchInput, { color: colors.text }]}
                 />
@@ -949,7 +953,7 @@ export function KanbanWorkspace() {
                 { backgroundColor: colors.surface, borderColor: colors.line },
               ])}>
               <AppIcon name="plus" size="xs" color={colors.muted} />
-              <Text style={[styles.addColLabel, { color: colors.text }]}>Колонка</Text>
+              <Text style={[styles.addColLabel, { color: colors.text }]}>{t('Колонка')}</Text>
             </RipplePressable>
           </View>
         </View>
@@ -964,7 +968,7 @@ export function KanbanWorkspace() {
                   setSearch('');
                   setMobileSearchOpen(false);
                 }}
-                placeholder="Поиск карточек…"
+                placeholder={t('Поиск карточек…')}
                 colors={colors}
                 matchCount={filteredCards.length}
               />
@@ -973,7 +977,7 @@ export function KanbanWorkspace() {
                 <View style={styles.toolbarLeft}>
                   <View ref={boardMenuBtnRef} collapsable={false}>
                     <RipplePressable
-                      accessibilityLabel="Выбрать или настроить доску"
+                      accessibilityLabel={t('Выбрать или настроить доску')}
                       onPress={() => {
                         if (boardMenuOpen) {
                           setBoardMenuOpen(false);
@@ -1025,7 +1029,7 @@ export function KanbanWorkspace() {
                   ) : null}
 
                   <RipplePressable
-                    accessibilityLabel="Поиск карточек"
+                    accessibilityLabel={t('Поиск карточек')}
                     onPress={() => setMobileSearchOpen(true)}
                     style={StyleSheet.flatten([
                       styles.mobileIconBtn,
@@ -1038,7 +1042,7 @@ export function KanbanWorkspace() {
                   </RipplePressable>
 
                   <RipplePressable
-                    accessibilityLabel="Создать карточку"
+                    accessibilityLabel={t('Создать карточку')}
                     onPress={() =>
                       setCreateCardModal({
                         open: true,
@@ -1118,7 +1122,7 @@ export function KanbanWorkspace() {
             </ScrollView>
 
             <RipplePressable
-              accessibilityLabel="Управлять порядком и списком колонок"
+              accessibilityLabel={t('Управлять порядком и списком колонок')}
               onPress={() => setColumnsManagerOpen(true)}
               style={StyleSheet.flatten([
                 styles.mobileManageColsBtn,
@@ -1257,7 +1261,7 @@ export function KanbanWorkspace() {
 
           {activeColorFilterId !== 'all' ? (
             <RipplePressable
-              accessibilityLabel="Сбросить фильтр по цвету"
+              accessibilityLabel={t('Сбросить фильтр по цвету')}
               onPress={() => setColorFilter('all')}
               style={StyleSheet.flatten([
                 styles.colorLegendActionBtn,
@@ -1265,13 +1269,13 @@ export function KanbanWorkspace() {
               ])}>
               <AppIcon name="close" size={12} color={colors.muted} />
               {isDesktop ? (
-                <Text style={[styles.colorLegendActionText, { color: colors.muted }]}>Все</Text>
+                <Text style={[styles.colorLegendActionText, { color: colors.muted }]}>{t('Все')}</Text>
               ) : null}
             </RipplePressable>
           ) : null}
 
           <RipplePressable
-            accessibilityLabel="Настроить цвета доски"
+            accessibilityLabel={t('Настроить цвета доски')}
             onPress={() => setBoardDialog({ open: true, mode: 'edit' })}
             style={StyleSheet.flatten([
               styles.colorLegendSettingsBtn,
@@ -1306,7 +1310,7 @@ export function KanbanWorkspace() {
         colors={colors}
         onClose={() => setBoardMenuOpen(false)}>
         <View style={styles.popoverBody}>
-          <Text style={[styles.popoverCaption, { color: colors.muted }]}>Доски</Text>
+          <Text style={[styles.popoverCaption, { color: colors.muted }]}>{t('Доски')}</Text>
           <View style={styles.popoverList}>
             {boards.map((board) => {
               const active = board.id === activeBoardId;
@@ -1354,7 +1358,7 @@ export function KanbanWorkspace() {
                 hovered ? { backgroundColor: colors.surfaceSubtle } : null,
               ]}>
               <AppIcon name="folder" size="xs" color={colors.muted} />
-              <Text style={[styles.popoverLabel, { color: colors.text }]}>Новая доска</Text>
+              <Text style={[styles.popoverLabel, { color: colors.text }]}>{t('Новая доска')}</Text>
             </Pressable>
 
             <Pressable
@@ -1462,7 +1466,7 @@ export function KanbanWorkspace() {
         visible={
           draggingCardId !== null || (draggingColumnId !== null && columns.length > 1)
         }
-        label={draggingColumnId ? 'Удалить колонку' : 'Удалить карточку'}
+        label={draggingColumnId ? t('Удалить колонку') : t('Удалить карточку')}
         colors={colors}
         onDropDelete={async (event) => {
           if (draggingColumnId && columns.length > 1 && activeBoardId) {
@@ -1470,7 +1474,7 @@ export function KanbanWorkspace() {
               event.dataTransfer?.getData('text/sotaq-kanban-column') || draggingColumnId;
             setDraggingColumnId(null);
             setColumnDropTarget(null);
-            pushBoardHistory('Удаление колонки');
+            pushBoardHistory(t('Удаление колонки'));
             await deleteColumn(db, colId);
             setActiveColumnIndex((prev) => Math.max(0, Math.min(prev, columns.length - 2)));
             await refreshBoard(activeBoardId);
@@ -1574,6 +1578,8 @@ function KanbanColumnView({
   onColumnDragOver: (position: 'before' | 'after') => void;
   onDropColumn: (draggedColId: string, position: 'before' | 'after') => void;
 }) {
+  useLocale();
+
   const [draft, setDraft] = useState('');
 
   async function submitQuickAdd() {
@@ -1740,10 +1746,10 @@ function KanbanColumnView({
               ]}>
               <Text style={[styles.emptyText, { color: isEndDropHere ? colors.text : colors.muted }]}>
                 {isEndDropHere
-                  ? 'Отпустите карточку сюда'
+                  ? t('Отпустите карточку сюда')
                   : hasActiveFilters
-                    ? 'Нет совпадений'
-                    : 'Пока пусто'}
+                    ? t('Нет совпадений')
+                    : t('Пока пусто')}
               </Text>
             </View>
           ) : (
@@ -1878,7 +1884,7 @@ function KanbanColumnView({
             value={draft}
             onChangeText={setDraft}
             onSubmitEditing={submitQuickAdd}
-            placeholder="Быстрая карточка…"
+            placeholder={t('Быстрая карточка…')}
             placeholderTextColor={colors.muted}
             returnKeyType="done"
             style={[styles.composerInput, { color: colors.text }]}

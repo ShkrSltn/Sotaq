@@ -22,6 +22,7 @@ import {
   saveFocusSession,
   upsertFocusSettings,
 } from '@/features/focus/focus-repository';
+import { t, useLocale } from '@/i18n';
 import {
   ABANDON_GRACE_SECONDS,
   DEFAULT_FOCUS_SETTINGS,
@@ -39,7 +40,8 @@ function playCompletionChime() {
   try {
     const AudioCtx =
       window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      (window as unknown as {
+ webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) {
       return;
     }
@@ -110,6 +112,8 @@ type FocusContextValue = {
 const FocusContext = createContext<FocusContextValue | null>(null);
 
 export function FocusProvider({ children }: { children: ReactNode }) {
+  useLocale();
+
   const db = useDatabase();
   const { user, status } = useAuth();
   const userId = status === 'authenticated' ? (user?.id ?? '') : '';
@@ -251,11 +255,11 @@ export function FocusProvider({ children }: { children: ReactNode }) {
             setSessionStarted(true);
             setIsRunning(true);
           }
-          showBanner('Фокус завершён! +дисциплина и комбо', 'success');
+          showBanner(t('Фокус завершён! +дисциплина и комбо'), 'success');
         } else {
           setModeState('focus');
           setSecondsLeft(durationForMode('focus', cfg));
-          showBanner('Перерыв окончен — пора в фокус', 'neutral');
+          showBanner(t('Перерыв окончен — пора в фокус'), 'neutral');
         }
       }
     },
@@ -414,7 +418,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       });
       const nextAnalytics = await getFocusAnalytics(db, userId, cfg.dailyGoalMinutes);
       setAnalytics(nextAnalytics);
-      showBanner('Сессия брошена · комбо сброшено, дисциплина снижена', 'danger');
+      showBanner(t('Сессия брошена · комбо сброшено, дисциплина снижена'), 'danger');
     }
   }, [
     db,

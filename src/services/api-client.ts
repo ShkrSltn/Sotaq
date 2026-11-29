@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+import { getApiLocale } from '@/services/api-locale';
 import { tokenStorage } from '@/services/token-storage';
 
 export class ApiError extends Error {
@@ -77,6 +79,7 @@ type RequestOptions = {
 async function request<T>(path: string, options: RequestOptions = {}, retried = false): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    'Accept-Language': getApiLocale(),
   };
 
   if (options.body !== undefined) {
@@ -98,7 +101,7 @@ async function request<T>(path: string, options: RequestOptions = {}, retried = 
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new ApiError('Нет соединения с сервером. Проверьте интернет или адрес API.', 0);
+    throw new ApiError(t('Нет соединения с сервером. Проверьте интернет или адрес API.'), 0);
   }
 
   if (response.status === 401 && !options.skipAuth && !retried) {

@@ -7,6 +7,7 @@ import { db } from '../db/index.js';
 import { todoLists, todos } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
+import { apiError } from '../i18n/index.js';
 
 const todosRouter = new Hono<AppEnv>();
 todosRouter.use('*', requireAuth, requireFeature('todos'));
@@ -105,7 +106,7 @@ todosRouter.patch(
       .where(and(eq(todoLists.id, id), eq(todoLists.userId, user.id)))
       .returning();
 
-    if (!updated) return c.json({ error: 'Список не найден' }, 404);
+    if (!updated) return apiError(c, 'Список не найден', 404);
     return c.json({ list: updated });
   },
 );
@@ -156,7 +157,7 @@ todosRouter.post(
         .from(todoLists)
         .where(and(eq(todoLists.id, body.listId), eq(todoLists.userId, user.id)))
         .limit(1);
-      if (!list) return c.json({ error: 'Список не найден' }, 404);
+      if (!list) return apiError(c, 'Список не найден', 404);
     }
     const existing = await db.select().from(todos).where(eq(todos.userId, user.id));
     const maxPos = existing.reduce((acc, item) => Math.max(acc, item.position), -1);
@@ -210,7 +211,7 @@ todosRouter.patch(
           .from(todoLists)
           .where(and(eq(todoLists.id, body.listId), eq(todoLists.userId, user.id)))
           .limit(1);
-        if (!list) return c.json({ error: 'Список не найден' }, 404);
+        if (!list) return apiError(c, 'Список не найден', 404);
       }
       patch.listId = body.listId;
     }
@@ -225,7 +226,7 @@ todosRouter.patch(
       .where(and(eq(todos.id, id), eq(todos.userId, user.id)))
       .returning();
 
-    if (!updated) return c.json({ error: 'Задача не найдена' }, 404);
+    if (!updated) return apiError(c, 'Задача не найдена', 404);
     return c.json({ todo: updated });
   },
 );

@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -15,6 +15,7 @@ import {
   userFeatureOverrides,
   users,
 } from '../db/schema.js';
+import { isPrimaryAdminUsername } from '../lib/bootstrap-admin.js';
 import { createId, nowIso } from '../lib/id.js';
 import { hashPassword } from '../lib/password.js';
 import {
@@ -24,6 +25,7 @@ import {
   setUserFeatureOverrideRow,
 } from '../lib/rbac.js';
 import { type AppEnv, requireAdmin, requireAuth } from '../middleware/auth.js';
+import { apiError, normalizeLocale } from '../i18n/index.js';
 
 const adminRouter = new Hono<AppEnv>();
 
@@ -39,7 +41,9 @@ function formatUser(row: typeof users.$inferSelect) {
     username: row.username,
     displayName: row.displayName,
     role: (row.role === 'admin' ? 'admin' : 'user') as 'admin' | 'user',
+    locale: normalizeLocale(row.locale),
     isActive: row.isActive,
+    isPrimaryAdmin: isPrimaryAdminUsername(row.username),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -72,7 +76,7 @@ adminRouter.post(
 
     const dup = await db.select().from(users).where(eq(users.username, normalized)).limit(1);
     if (dup.length > 0) {
-      return c.json({ error: 'Пользователь с таким логином уже существует' }, 409);
+      return apiError(c, 'Пользователь с таким логином уже существует', 409);
     }
 
     const { hash, salt } = await hashPassword(body.password);
@@ -115,14 +119,32 @@ adminRouter.patch(
     const rows = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
     const existing = rows[0];
     if (!existing) {
-      return c.json({ error: 'Пользователь не найден' }, 404);
+      return apiError(c, 'Пользователь не найден', 404);
+    }
+
+    const isPrimary = isPrimaryAdminUsername(existing.username);
+    if (isPrimary && body.role === 'user') {
+      return apiError(c, 'Нельзя снять роль администратора с основного аккаунта', 403);
+    }
+    if (isPrimary && body.isActive === false) {
+      return apiError(c, 'Нельзя отключить основного администратора', 403);
     }
 
     if (targetId === actor.id && body.isActive === false) {
-      return c.json({ error: 'Нельзя отключить собственный аккаунт' }, 400);
+      return apiError(c, 'Нельзя отключить собственный аккаунт', 400);
     }
     if (targetId === actor.id && body.role === 'user') {
-      return c.json({ error: 'Нельзя снять роль администратора с самого себя' }, 400);
+      return apiError(c, 'Нельзя снять роль администратора с самого себя', 400);
+    }
+
+    if (existing.role === 'admin' && (body.role === 'user' || body.isActive === false)) {
+      const [{ value: activeAdminCount }] = await db
+        .select({ value: count() })
+        .from(users)
+        .where(and(eq(users.role, 'admin'), eq(users.isActive, true)));
+      if (Number(activeAdminCount) <= 1) {
+        return apiError(c, 'В системе должен оставаться хотя бы один активный администратор', 400);
+      }
     }
 
     const patch: Partial<typeof users.$inferInsert> = {
@@ -151,7 +173,23 @@ adminRouter.delete('/users/:id', async (c) => {
   const targetId = c.req.param('id');
   const actor = c.get('user');
   if (targetId === actor.id) {
-    return c.json({ error: 'Нельзя удалить собственный аккаунт' }, 400);
+    return apiError(c, 'Нельзя удалить собственный аккаунт', 400);
+  }
+  const [target] = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
+  if (!target) {
+    return c.json({ ok: true });
+  }
+  if (isPrimaryAdminUsername(target.username)) {
+    return apiError(c, 'Нельзя удалить основного администратора', 403);
+  }
+  if (target.role === 'admin') {
+    const [{ value: activeAdminCount }] = await db
+      .select({ value: count() })
+      .from(users)
+      .where(and(eq(users.role, 'admin'), eq(users.isActive, true)));
+    if (Number(activeAdminCount) <= 1) {
+      return apiError(c, 'Нельзя удалить последнего администратора', 400);
+    }
   }
   await db.delete(users).where(eq(users.id, targetId));
   return c.json({ ok: true });

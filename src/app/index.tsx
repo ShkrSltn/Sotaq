@@ -24,6 +24,7 @@ import { getActiveFeatures } from '@/features/registry';
 import { createTodo, deleteTodo, toggleTodoDone } from '@/features/todos/todos-repository';
 import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 import { formatDateKeyRu, todayKey } from '@/utils/date-key';
+import { t, useLocale } from '@/i18n';
 
 const WEEKDAYS_FULL_RU = [
   'Воскресенье',
@@ -36,22 +37,23 @@ const WEEKDAYS_FULL_RU = [
 ] as const;
 
 function getGreetingByHour(hour: number): string {
-  if (hour >= 5 && hour < 12) return 'Доброе утро';
-  if (hour >= 12 && hour < 18) return 'Добрый день';
-  if (hour >= 18 && hour < 23) return 'Добрый вечер';
-  return 'Доброй ночи';
+
+  if (hour >= 5 && hour < 12) return t('Доброе утро');
+  if (hour >= 12 && hour < 18) return t('Добрый день');
+  if (hour >= 18 && hour < 23) return t('Добрый вечер');
+  return t('Доброй ночи');
 }
 
 function formatRelativeDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const diffMin = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
-  if (diffMin < 1) return 'только что';
+  if (diffMin < 1) return t('только что');
   if (diffMin < 60) return `${diffMin} мин`;
   const diffH = Math.floor(diffMin / 60);
   if (diffH < 24) return `${diffH} ч`;
   const diffD = Math.floor(diffH / 24);
-  if (diffD === 1) return 'вчера';
+  if (diffD === 1) return t('вчера');
   return `${diffD} дн.`;
 }
 
@@ -68,6 +70,8 @@ const EMPTY_DASHBOARD: HomeDashboardData = {
 };
 
 export default function HomeScreen() {
+  useLocale();
+
   const db = useDatabase();
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
@@ -130,11 +134,11 @@ export default function HomeScreen() {
       });
       await refreshHome();
       toast.show({
-        title: 'Добавлено в план на сегодня',
+        title: t('Добавлено в план на сегодня'),
         description: trimmed,
         tone: 'success',
         action: {
-          label: 'Отменить',
+          label: t('Отменить'),
           onPress: async () => {
             await deleteTodo(db, createdId);
             await refreshHome();
@@ -152,7 +156,7 @@ export default function HomeScreen() {
     }
     await createNotePage(db, userId, { title: '', icon: 'notes' });
     toast.show({
-      title: 'Создана новая заметка',
+      title: t('Создана новая заметка'),
       tone: 'info',
       icon: 'notes',
     });
@@ -169,13 +173,13 @@ export default function HomeScreen() {
     await refreshHome();
 
     toast.show({
-      title: nextDone ? 'Задача выполнена' : 'Возвращена в план',
+      title: nextDone ? t('Задача выполнена') : t('Возвращена в план'),
       description: nextDone
         ? `«${item.title}» — в «Выполнено сегодня»`
         : `«${item.title}» снова активна`,
       tone: nextDone ? 'success' : 'undo',
       action: {
-        label: 'Отменить',
+        label: t('Отменить'),
         onPress: async () => {
           await toggleTodoDone(db, item.id, !nextDone);
           await refreshHome();
@@ -189,7 +193,7 @@ export default function HomeScreen() {
     if (isSameTask && focus.isRunning) {
       focus.pause();
       toast.show({
-        title: 'Фокус на паузе',
+        title: t('Фокус на паузе'),
         description: item.title,
         tone: 'info',
         icon: 'pause',
@@ -213,12 +217,12 @@ export default function HomeScreen() {
       focus.start();
     }
     toast.show({
-      title: 'Фокус запущен',
+      title: t('Фокус запущен'),
       description: item.title,
       tone: 'info',
       icon: 'timer',
       action: {
-        label: 'Открыть',
+        label: t('Открыть'),
         onPress: () => router.navigate('/focus' as never),
       },
     });
@@ -235,12 +239,12 @@ export default function HomeScreen() {
 
     if (target) {
       toast.show({
-        title: wasDone ? 'Отметка привычки снята' : 'Привычка выполнена',
+        title: wasDone ? t('Отметка привычки снята') : t('Привычка выполнена'),
         description: target.title,
         tone: wasDone ? 'undo' : 'success',
         icon: wasDone ? 'undo' : 'flame',
         action: {
-          label: 'Отменить',
+          label: t('Отменить'),
           onPress: async () => {
             await toggleHabitLog(db, userId, habitId, todayKey());
             await refreshHome();
@@ -440,11 +444,11 @@ export default function HomeScreen() {
               <AppIcon name="todos" size="xs" color={colors.modules.todos} />
             </View>
             <View style={styles.cardHeaderTitles}>
-              <Text style={[styles.cardTitle, { color: colors.text }]}>План на сегодня</Text>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>{t('План на сегодня')}</Text>
               <Text style={[styles.cardCaption, { color: colors.muted }]}>
                 {data.todayTotalTasks > 0
                   ? `${data.todayCompletedTasks} из ${data.todayTotalTasks} выполнено`
-                  : 'Список пуст'}
+                  : t('Список пуст')}
               </Text>
             </View>
           </RipplePressable>
@@ -461,7 +465,7 @@ export default function HomeScreen() {
             <RipplePressable
               onPress={() => router.navigate((canTodos ? '/todos' : '/board') as never)}
               style={styles.cardActionLink}>
-              <Text style={[styles.cardActionText, { color: colors.muted }]}>Все</Text>
+              <Text style={[styles.cardActionText, { color: colors.muted }]}>{t('Все')}</Text>
               <AppIcon name="arrowRight" size="xs" color={colors.muted} />
             </RipplePressable>
           </View>
@@ -487,13 +491,13 @@ export default function HomeScreen() {
               <AppIcon name="checkCircle" size="md" color={colors.success} />
               <Text style={[styles.emptyBoxTitle, { color: colors.text }]}>
                 {data.completedTodayItems.length > 0
-                  ? 'Все задачи на сегодня выполнены'
-                  : 'На сегодня всё чисто'}
+                  ? t('Все задачи на сегодня выполнены')
+                  : t('На сегодня всё чисто')}
               </Text>
               <Text style={[styles.emptyBoxSub, { color: colors.muted }]}>
                 {data.completedTodayItems.length > 0
-                  ? 'Можно развернуть список выполненных ниже или добавить новую задачу'
-                  : 'Добавь задачу в поле выше или запланируй дела в календаре'}
+                  ? t('Можно развернуть список выполненных ниже или добавить новую задачу')
+                  : t('Добавь задачу в поле выше или запланируй дела в календаре')}
               </Text>
             </View>
           ) : (
@@ -585,9 +589,9 @@ export default function HomeScreen() {
             <AppIcon name="flame" size="xs" color={colors.modules.habits} />
           </View>
           <View style={styles.cardHeaderTitles}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Привычки на сегодня</Text>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Привычки на сегодня')}</Text>
             <Text style={[styles.cardCaption, { color: colors.muted }]}>
-              {habitsTotal > 0 ? `${habitsDoneCount} из ${habitsTotal} отмечено` : 'Не настроены'}
+              {habitsTotal > 0 ? `${habitsDoneCount} из ${habitsTotal} отмечено` : t('Не настроены')}
             </Text>
           </View>
         </RipplePressable>
@@ -595,7 +599,7 @@ export default function HomeScreen() {
         <RipplePressable
           onPress={() => router.navigate('/habits' as never)}
           style={styles.cardActionLink}>
-          <Text style={[styles.cardActionText, { color: colors.muted }]}>Карта</Text>
+          <Text style={[styles.cardActionText, { color: colors.muted }]}>{t('Карта')}</Text>
           <AppIcon name="arrowRight" size="xs" color={colors.muted} />
         </RipplePressable>
       </View>
@@ -691,7 +695,7 @@ export default function HomeScreen() {
             <AppIcon name="timer" size="xs" color={colors.modules.focus} />
           </View>
           <View style={styles.cardHeaderTitles}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Фокус</Text>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Фокус')}</Text>
             <Text style={[styles.cardCaption, { color: colors.muted }]}>
               {formatDurationCompact(focus.analytics.todayCompletedMinutes)} из{' '}
               {formatDurationCompact(focus.analytics.dailyGoalMinutes)}
@@ -702,7 +706,7 @@ export default function HomeScreen() {
         <RipplePressable
           onPress={() => router.navigate('/focus' as never)}
           style={styles.cardActionLink}>
-          <Text style={[styles.cardActionText, { color: colors.muted }]}>Таймер</Text>
+          <Text style={[styles.cardActionText, { color: colors.muted }]}>{t('Таймер')}</Text>
           <AppIcon name="arrowRight" size="xs" color={colors.muted} />
         </RipplePressable>
       </View>
@@ -762,7 +766,7 @@ export default function HomeScreen() {
           <View style={styles.focusControlsRow}>
             {focus.isRunning || focus.secondsLeft < focus.totalSeconds ? (
               <RipplePressable
-                accessibilityLabel="Остановить и сбросить таймер"
+                accessibilityLabel={t('Остановить и сбросить таймер')}
                 onPress={() => focus.reset()}
                 style={StyleSheet.flatten([
                   styles.focusResetCircle,
@@ -772,12 +776,12 @@ export default function HomeScreen() {
               </RipplePressable>
             ) : null}
             <RipplePressable
-              accessibilityLabel={focus.isRunning ? 'Пауза' : 'Старт'}
+              accessibilityLabel={focus.isRunning ? t('Пауза') : t('Старт')}
               onPress={() => {
                 const starting = !focus.isRunning;
                 focus.toggle();
                 toast.show({
-                  title: starting ? 'Таймер запущен' : 'Таймер на паузе',
+                  title: starting ? t('Таймер запущен') : t('Таймер на паузе'),
                   description: focus.linkedTarget?.title,
                   tone: 'info',
                   icon: 'timer',
@@ -831,7 +835,7 @@ export default function HomeScreen() {
           <RipplePressable
             onPress={() => router.navigate('/language' as never)}
             style={styles.cardActionLink}>
-            <Text style={[styles.cardActionText, { color: colors.muted }]}>Словарь</Text>
+            <Text style={[styles.cardActionText, { color: colors.muted }]}>{t('Словарь')}</Text>
             <AppIcon name="arrowRight" size="xs" color={colors.muted} />
           </RipplePressable>
         </View>
@@ -842,7 +846,7 @@ export default function HomeScreen() {
               <Text style={[styles.langBigNum, { color: colors.text }]}>
                 {data.languageSummary.dueReviewCount > 0
                   ? `${data.languageSummary.dueReviewCount} к повторению`
-                  : 'Всё повторено'}
+                  : t('Всё повторено')}
               </Text>
               <Text style={[styles.langSub, { color: colors.muted }]}>
                 Выучено: {data.languageSummary.knownCount} из {data.languageSummary.totalWords}
@@ -877,7 +881,7 @@ export default function HomeScreen() {
                         : colors.text,
                   },
                 ]}>
-                {data.languageSummary.dueReviewCount > 0 ? 'Учить' : 'Открыть'}
+                {data.languageSummary.dueReviewCount > 0 ? t('Учить') : t('Открыть')}
               </Text>
             </RipplePressable>
           </View>
@@ -903,7 +907,7 @@ export default function HomeScreen() {
             <AppIcon name="notes" size="xs" color={colors.modules.notes} />
           </View>
           <View style={styles.cardHeaderTitles}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Заметки</Text>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Заметки')}</Text>
             <Text style={[styles.cardCaption, { color: colors.muted }]}>
               Недавние страницы
             </Text>
@@ -911,14 +915,14 @@ export default function HomeScreen() {
         </RipplePressable>
 
         <RipplePressable
-          accessibilityLabel="Новая заметка"
+          accessibilityLabel={t('Новая заметка')}
           onPress={handleQuickCreateNote}
           style={StyleSheet.flatten([
             styles.newNoteMiniBtn,
             { backgroundColor: colors.surfaceSubtle },
           ])}>
           <AppIcon name="plus" size={12} color={colors.text} />
-          <Text style={[styles.newNoteMiniText, { color: colors.text }]}>Новая</Text>
+          <Text style={[styles.newNoteMiniText, { color: colors.text }]}>{t('Новая')}</Text>
         </RipplePressable>
       </View>
 
@@ -953,7 +957,7 @@ export default function HomeScreen() {
                 ])}>
                 <AppIcon name={resolveNotePageIcon(note.icon)} size="xs" color={colors.muted} />
                 <Text style={[styles.noteTitle, { color: colors.text }]} numberOfLines={1}>
-                  {note.title.trim() || 'Без названия'}
+                  {note.title.trim() || t('Без названия')}
                 </Text>
                 {note.isFavorite ? (
                   <AppIcon name="star" size={11} color={colors.warning} fill={colors.warning} />
@@ -999,7 +1003,7 @@ export default function HomeScreen() {
                         { color: colors.text },
                       ]}
                       numberOfLines={1}>
-                      {greeting}, {user?.displayName || 'друг'}
+                      {greeting}, {user?.displayName || t('друг')}
                     </Text>
                   </View>
 
@@ -1041,13 +1045,13 @@ export default function HomeScreen() {
                     </View>
                     {isDesktop ? (
                       <View style={styles.pulseMeta}>
-                        <Text style={[styles.pulseLabel, { color: colors.text }]}>Пульс дня</Text>
+                        <Text style={[styles.pulseLabel, { color: colors.text }]}>{t('Пульс дня')}</Text>
                         <Text style={[styles.pulseSub, { color: colors.muted }]}>
                           {dayPulsePct >= 80
-                            ? 'Отличный темп'
+                            ? t('Отличный темп')
                             : dayPulsePct >= 40
-                              ? 'В процессе'
-                              : 'Начало дня'}
+                              ? t('В процессе')
+                              : t('Начало дня')}
                         </Text>
                       </View>
                     ) : null}
@@ -1102,7 +1106,7 @@ export default function HomeScreen() {
                     value={quickTask}
                     onChangeText={setQuickTask}
                     onSubmitEditing={handleQuickAddTask}
-                    placeholder="Быстро добавить задачу на сегодня…"
+                    placeholder={t('Быстро добавить задачу на сегодня…')}
                     placeholderTextColor={colors.muted}
                     returnKeyType="done"
                     style={[styles.captureInput, { color: colors.text }]}

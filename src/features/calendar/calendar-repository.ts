@@ -7,6 +7,7 @@ import {
   updateCard,
 } from '@/features/kanban/kanban-repository';
 import { type KanbanBoardData } from '@/features/kanban/types';
+import { t, useLocale } from '@/i18n';
 import {
   ensureInitialTodoData,
   loadTodoWorkspace,
@@ -50,7 +51,7 @@ export async function loadCalendarBundle(
       createdAt: todo.createdAt,
       priority: todo.priority,
       isDone: todo.isDone,
-      badgeLabel: list?.title ?? 'Задача',
+      badgeLabel: list?.title ?? t('Задача'),
       accentColor: '#6B7280',
       listName: list?.title ?? null,
       listIcon: list?.icon,

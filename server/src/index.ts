@@ -24,6 +24,7 @@ import { kanbanRouter } from './routes/kanban.js';
 import { languageRouter } from './routes/language.js';
 import { notesRouter } from './routes/notes.js';
 import { todosRouter } from './routes/todos.js';
+import { apiError } from './i18n/index.js';
 
 const app = new Hono();
 
@@ -35,7 +36,7 @@ app.use(
   '/api/*',
   bodyLimit({
     maxSize: 2 * 1024 * 1024, // 2 MB
-    onError: (c) => c.json({ error: 'Слишком большой размер запроса (максимум 2 МБ)' }, 413),
+    onError: (c) => apiError(c, 'Слишком большой размер запроса (максимум 2 МБ)', 413),
   }),
 );
 app.use(
@@ -43,7 +44,7 @@ app.use(
   cors({
     origin: corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()),
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization'],
+    allowHeaders: ['Content-Type', 'Authorization', 'Accept-Language'],
   }),
 );
 
@@ -69,7 +70,7 @@ app.route('/api/v1/language', languageRouter);
 
 app.onError((err, c) => {
   console.error('[Sotaq API Error]', err);
-  return c.json({ error: 'Внутренняя ошибка сервера' }, 500);
+  return apiError(c, 'Внутренняя ошибка сервера', 500);
 });
 
 const port = Number(process.env.PORT ?? 4000);

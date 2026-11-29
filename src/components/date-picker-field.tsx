@@ -9,6 +9,7 @@ import {
   toDateKey,
 } from '@/features/kanban/types';
 import { useThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const WEEKDAYS_RU = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const;
 const MONTHS_RU = [
@@ -27,6 +28,7 @@ const MONTHS_RU = [
 ] as const;
 
 type CalendarCell = {
+
   dateKey: string;
   dayNum: number;
   isCurrentMonth: boolean;
@@ -73,7 +75,9 @@ type Props = {
   label?: string;
 };
 
-export function DatePickerField({ value, onChange, label = 'Дата' }: Props) {
+export function DatePickerField({ value, onChange, label = t('Дата') }: Props) {
+  useLocale();
+
   const colors = useThemeColors();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [viewYm, setViewYm] = useState(() => parseYearMonth(value));
@@ -82,10 +86,10 @@ export function DatePickerField({ value, onChange, label = 'Дата' }: Props) 
   const cells = useMemo(() => buildMonthCells(viewYm.year, viewYm.month), [viewYm.year, viewYm.month]);
 
   const presets = [
-    { label: 'Сегодня', value: addDaysDateKey(0) },
-    { label: 'Завтра', value: addDaysDateKey(1) },
-    { label: '+3 дня', value: addDaysDateKey(3) },
-    { label: 'Неделя', value: addDaysDateKey(7) },
+    { label: t('Сегодня'), value: addDaysDateKey(0) },
+    { label: t('Завтра'), value: addDaysDateKey(1) },
+    { label: t('+3 дня'), value: addDaysDateKey(3) },
+    { label: t('Неделя'), value: addDaysDateKey(7) },
   ];
 
   const isCustomDate = Boolean(value) && !presets.some((p) => p.value === value);
@@ -169,7 +173,7 @@ export function DatePickerField({ value, onChange, label = 'Дата' }: Props) 
               styles.pillText,
               { color: calendarOpen || isCustomDate ? colors.accentText : colors.text },
             ]}>
-            {isCustomDate && dateInfo ? dateInfo.text : 'Календарь'}
+            {isCustomDate && dateInfo ? dateInfo.text : t('Календарь')}
           </Text>
         </RipplePressable>
 
@@ -180,7 +184,7 @@ export function DatePickerField({ value, onChange, label = 'Дата' }: Props) 
               styles.pill,
               { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
             ])}>
-            <Text style={[styles.pillText, { color: colors.muted }]}>Убрать</Text>
+            <Text style={[styles.pillText, { color: colors.muted }]}>{t('Убрать')}</Text>
           </RipplePressable>
         ) : null}
       </View>
@@ -193,7 +197,7 @@ export function DatePickerField({ value, onChange, label = 'Дата' }: Props) 
           ]}>
           <View style={styles.calendarNav}>
             <RipplePressable
-              accessibilityLabel="Предыдущий месяц"
+              accessibilityLabel={t('Предыдущий месяц')}
               onPress={() => shiftMonth(-1)}
               style={StyleSheet.flatten([
                 styles.navBtn,
@@ -207,7 +211,7 @@ export function DatePickerField({ value, onChange, label = 'Дата' }: Props) 
             </Text>
 
             <RipplePressable
-              accessibilityLabel="Следующий месяц"
+              accessibilityLabel={t('Следующий месяц')}
               onPress={() => shiftMonth(1)}
               style={StyleSheet.flatten([
                 styles.navBtn,

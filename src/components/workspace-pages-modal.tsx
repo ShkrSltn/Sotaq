@@ -11,6 +11,7 @@ import {
 } from '@/features/auth/types';
 import { FEATURES } from '@/features/registry';
 import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type PresetDef = {
   id: string;
@@ -42,6 +43,8 @@ type Props = {
 };
 
 export function WorkspacePagesModal({ visible, onClose }: Props) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -79,7 +82,7 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
           ]}>
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
             <View style={styles.headerTexts}>
-              <Text style={[styles.title, { color: colors.text }]}>Мои страницы</Text>
+              <Text style={[styles.title, { color: colors.text }]}>{t('Мои страницы')}</Text>
               <Text style={[styles.subtitle, { color: colors.muted }]}>
                 Включи только нужные разделы · активно {enabledCount} из {allowedKeys.length}
               </Text>
@@ -114,7 +117,7 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                   styles.presetPill,
                   { backgroundColor: 'transparent', borderColor: colors.line },
                 ])}>
-                <Text style={[styles.presetText, { color: colors.muted }]}>Сбросить</Text>
+                <Text style={[styles.presetText, { color: colors.muted }]}>{t('Сбросить')}</Text>
               </RipplePressable>
             </View>
 
@@ -158,19 +161,19 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                           styles.rowTitle,
                           { color: colors.text, opacity: enabled ? 1 : 0.55 },
                         ]}>
-                        {feature.title}
+                        {t(feature.title)}
                       </Text>
                       <Text
                         style={[styles.rowDesc, { color: colors.muted }]}
                         numberOfLines={1}>
-                        {feature.description}
+                        {t(feature.description)}
                       </Text>
                     </View>
 
                     <View style={styles.orderControls}>
                       <RipplePressable
                         disabled={idx === 0}
-                        accessibilityLabel="Выше"
+                        accessibilityLabel={t('Выше')}
                         onPress={() => moveMyPage(key, -1)}
                         style={StyleSheet.flatten([
                           styles.orderBtn,
@@ -181,7 +184,7 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                       </RipplePressable>
                       <RipplePressable
                         disabled={idx === allowedKeys.length - 1}
-                        accessibilityLabel="Ниже"
+                        accessibilityLabel={t('Ниже')}
                         onPress={() => moveMyPage(key, 1)}
                         style={StyleSheet.flatten([
                           styles.orderBtn,

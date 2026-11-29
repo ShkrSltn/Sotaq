@@ -18,6 +18,7 @@ import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-
 import { RipplePressable } from '@/components/ripple-pressable';
 import type { TodoListRecord } from '@/features/todos/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -54,6 +55,8 @@ function CreateTodoModalContent({
   onClose,
   onCreate,
 }: Props & { resolvedListId: string | null }) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -108,9 +111,9 @@ function CreateTodoModalContent({
           ) : null}
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>Новая задача</Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>{'Новая задача'}</Text>
             <RipplePressable
-              accessibilityLabel="Закрыть"
+              accessibilityLabel={'Закрыть'}
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.iconCloseBtn,
@@ -129,7 +132,7 @@ function CreateTodoModalContent({
               onChangeText={setTitle}
               onSubmitEditing={handleSubmit}
               autoFocus
-              placeholder="Что нужно сделать?"
+              placeholder={'Что нужно сделать?'}
               placeholderTextColor={colors.muted}
               returnKeyType="done"
               style={[styles.titleInput, { color: colors.text }]}
@@ -138,7 +141,7 @@ function CreateTodoModalContent({
             <TextInput
               value={notes}
               onChangeText={setNotes}
-              placeholder="Заметка, контекст или детали (необязательно)…"
+              placeholder={'Заметка, контекст или детали (необязательно)…'}
               placeholderTextColor={colors.muted}
               multiline
               textAlignVertical="top"
@@ -155,7 +158,7 @@ function CreateTodoModalContent({
             {/* List Picker */}
             {lists.length > 0 ? (
               <View style={styles.fieldGroup}>
-                <Text style={[styles.fieldLabel, { color: colors.muted }]}>Список</Text>
+                <Text style={[styles.fieldLabel, { color: colors.muted }]}>{'Список'}</Text>
                 <View style={styles.pillRow}>
                   {lists.map((item) => {
                     const selected = listId === item.id;
@@ -200,7 +203,7 @@ function CreateTodoModalContent({
                 styles.footerBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.footerBtnText, { color: colors.text }]}>Отмена</Text>
+              <Text style={[styles.footerBtnText, { color: colors.text }]}>{'Отмена'}</Text>
             </RipplePressable>
 
             <RipplePressable

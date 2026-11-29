@@ -26,6 +26,7 @@ import {
   TURN_INTO_TYPES,
 } from '@/features/notes/types';
 import { useThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 const COLOR_KEYS: readonly NoteBlockColor[] = [
   'default',
@@ -42,6 +43,7 @@ const COLOR_KEYS: readonly NoteBlockColor[] = [
 /* -------------------------------------------------------------------------- */
 
 type InsertSheetProps = {
+
   visible: boolean;
   onClose: () => void;
   onSelectType: (type: NoteBlockType) => void;
@@ -52,6 +54,8 @@ export function MobileInsertBlockSheet({
   onClose,
   onSelectType,
 }: InsertSheetProps) {
+  useLocale();
+
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
@@ -78,14 +82,14 @@ export function MobileInsertBlockSheet({
           </View>
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>Добавить блок</Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Добавить блок')}</Text>
             <RipplePressable
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.doneBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.doneLabel, { color: colors.muted }]}>Закрыть</Text>
+              <Text style={[styles.doneLabel, { color: colors.muted }]}>{t('Закрыть')}</Text>
             </RipplePressable>
           </View>
 
@@ -152,6 +156,8 @@ export function MobileBlockActionsSheet({
   onDuplicate,
   onDelete,
 }: BlockSheetProps) {
+  useLocale();
+
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
@@ -183,14 +189,14 @@ export function MobileBlockActionsSheet({
           </View>
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>Действия с блоком</Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Действия с блоком')}</Text>
             <RipplePressable
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.doneBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.doneLabel, { color: colors.text }]}>Готово</Text>
+              <Text style={[styles.doneLabel, { color: colors.text }]}>{t('Готово')}</Text>
             </RipplePressable>
           </View>
 
@@ -206,7 +212,7 @@ export function MobileBlockActionsSheet({
                   index <= 0 ? styles.disabled : null,
                 ])}>
                 <AppIcon name="arrowUp" size="md" color={colors.text} />
-                <Text style={[styles.quickActionLabel, { color: colors.muted }]}>Выше</Text>
+                <Text style={[styles.quickActionLabel, { color: colors.muted }]}>{t('Выше')}</Text>
               </RipplePressable>
 
               <RipplePressable
@@ -218,7 +224,7 @@ export function MobileBlockActionsSheet({
                   index >= totalBlocks - 1 ? styles.disabled : null,
                 ])}>
                 <AppIcon name="arrowDown" size="md" color={colors.text} />
-                <Text style={[styles.quickActionLabel, { color: colors.muted }]}>Ниже</Text>
+                <Text style={[styles.quickActionLabel, { color: colors.muted }]}>{t('Ниже')}</Text>
               </RipplePressable>
 
               <RipplePressable
@@ -230,7 +236,7 @@ export function MobileBlockActionsSheet({
                   block.indentLevel <= 0 ? styles.disabled : null,
                 ])}>
                 <AppIcon name="outdent" size="md" color={colors.text} />
-                <Text style={[styles.quickActionLabel, { color: colors.muted }]}>Левее</Text>
+                <Text style={[styles.quickActionLabel, { color: colors.muted }]}>{t('Левее')}</Text>
               </RipplePressable>
 
               <RipplePressable
@@ -242,14 +248,14 @@ export function MobileBlockActionsSheet({
                   !canIndent || block.indentLevel >= MAX_INDENT_LEVEL ? styles.disabled : null,
                 ])}>
                 <AppIcon name="indent" size="md" color={colors.text} />
-                <Text style={[styles.quickActionLabel, { color: colors.muted }]}>Вложить</Text>
+                <Text style={[styles.quickActionLabel, { color: colors.muted }]}>{t('Вложить')}</Text>
               </RipplePressable>
             </View>
 
             {/* Color picker */}
             {block.type !== 'divider' ? (
               <View style={styles.section}>
-                <Text style={[styles.sectionLabel, { color: colors.muted }]}>Цвет блока</Text>
+                <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('Цвет блока')}</Text>
                 <View style={styles.colorRow}>
                   {COLOR_KEYS.map((colorKey) => {
                     const meta = BLOCK_COLORS[colorKey];
@@ -334,7 +340,7 @@ export function MobileBlockActionsSheet({
                     { backgroundColor: colors.surfaceSubtle },
                   ])}>
                   <AppIcon name="copy" size="sm" color={colors.text} />
-                  <Text style={[styles.bigBtnText, { color: colors.text }]}>Дублировать</Text>
+                  <Text style={[styles.bigBtnText, { color: colors.text }]}>{t('Дублировать')}</Text>
                 </RipplePressable>
               ) : null}
 
@@ -348,7 +354,7 @@ export function MobileBlockActionsSheet({
                   { backgroundColor: colors.dangerBg },
                 ])}>
                 <AppIcon name="trash" size="sm" color={colors.danger} />
-                <Text style={[styles.bigBtnText, { color: colors.danger }]}>Удалить</Text>
+                <Text style={[styles.bigBtnText, { color: colors.danger }]}>{t('Удалить')}</Text>
               </RipplePressable>
             </View>
           </ScrollView>
@@ -392,6 +398,8 @@ function MobilePageActionsSheetContent({
   onMoveToParent,
   onDelete,
 }: Omit<PageSheetProps, 'page'> & { page: NotePageRecord }) {
+  useLocale();
+
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const [titleDraft, setTitleDraft] = useState(page.title);
@@ -443,7 +451,7 @@ function MobilePageActionsSheetContent({
             <View style={styles.headerTitleRow}>
               <AppIcon name={resolveNotePageIcon(page.icon)} size="sm" color={colors.muted} />
               <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
-                {page.title.trim() || 'Без названия'}
+                {page.title.trim() || t('Без названия')}
               </Text>
             </View>
             <RipplePressable
@@ -452,7 +460,7 @@ function MobilePageActionsSheetContent({
                 styles.doneBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.doneLabel, { color: colors.text }]}>Готово</Text>
+              <Text style={[styles.doneLabel, { color: colors.text }]}>{t('Готово')}</Text>
             </RipplePressable>
           </View>
 
@@ -460,12 +468,12 @@ function MobilePageActionsSheetContent({
             contentContainerStyle={styles.sheetBody}
             keyboardShouldPersistTaps="handled">
             <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>Название</Text>
+              <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('Название')}</Text>
               <TextInput
                 value={titleDraft}
                 onChangeText={setTitleDraft}
                 onSubmitEditing={saveRenameAndClose}
-                placeholder="Без названия"
+                placeholder={t('Без названия')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.renameBox,
@@ -496,7 +504,7 @@ function MobilePageActionsSheetContent({
                     fill={page.isFavorite ? colors.warning : 'none'}
                   />
                   <Text style={[styles.sheetActionText, { color: colors.text }]}>
-                    {page.isFavorite ? 'Убрать из избранного' : 'Добавить в избранное'}
+                    {page.isFavorite ? t('Убрать из избранного') : t('Добавить в избранное')}
                   </Text>
                 </View>
               </RipplePressable>
@@ -599,7 +607,7 @@ function MobilePageActionsSheetContent({
                         <Text
                           style={[styles.moveTargetText, { color: colors.text }]}
                           numberOfLines={1}>
-                          {target.title.trim() || 'Без названия'}
+                          {target.title.trim() || t('Без названия')}
                         </Text>
                       </View>
                     </RipplePressable>
@@ -633,7 +641,7 @@ function MobilePageActionsSheetContent({
                       styles.sheetActionText,
                       { color: confirmDelete ? '#FFFFFF' : colors.danger },
                     ]}>
-                    {confirmDelete ? 'Точно удалить страницу?' : 'Удалить страницу'}
+                    {confirmDelete ? t('Точно удалить страницу?') : t('Удалить страницу')}
                   </Text>
                 </View>
               </RipplePressable>

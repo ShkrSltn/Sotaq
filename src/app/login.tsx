@@ -9,36 +9,98 @@ import {
   View,
 } from 'react-native';
 
+import { LanguagePicker } from '@/components/language-picker';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { useAuth } from '@/features/auth/auth-context';
+import { validatePassword, validateUsername } from '@/features/auth/auth-repository';
 import { useThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
+
+type AuthTab = 'login' | 'register';
 
 export default function LoginScreen() {
-  const colors = useThemeColors();
-  const { login } = useAuth();
+  useLocale();
 
+
+  const colors = useThemeColors();
+  const { login, register, registrationMode } = useAuth();
+
+  const canRegister = registrationMode !== 'closed';
+  const [tab, setTab] = useState<AuthTab>('login');
+  const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const activeTab: AuthTab = canRegister ? tab : 'login';
+
+  function switchTab(next: AuthTab) {
+    setTab(next);
+    setError(null);
+  }
 
   async function handleSubmit() {
     if (submitting) {
       return;
     }
     setError(null);
+
+    if (activeTab === 'register') {
+      if (!displayName.trim()) {
+        setError(t('Укажите имя.'));
+        return;
+      }
+      const userErr = validateUsername(username);
+      if (userErr) {
+        setError(userErr);
+        return;
+      }
+      const passErr = validatePassword(password);
+      if (passErr) {
+        setError(passErr);
+        return;
+      }
+      if (registrationMode === 'invite' && !inviteCode.trim()) {
+        setError(t('Введите код приглашения.'));
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
-      await login(username.trim(), password);
+      if (activeTab === 'register') {
+        await register({
+          displayName: displayName.trim(),
+          username: username.trim(),
+          password,
+          inviteCode: registrationMode === 'invite' ? inviteCode.trim() : undefined,
+        });
+      } else {
+        await login(username.trim(), password);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка входа');
+      setError(
+        err instanceof Error
+          ? err.message
+          : activeTab === 'register'
+            ? t('Ошибка регистрации')
+            : t('Ошибка входа'),
+      );
     } finally {
       setSubmitting(false);
     }
   }
 
-  const canSubmit = username.trim().length > 0 && password.length > 0 && !submitting;
+  const canSubmit =
+    !submitting &&
+    username.trim().length > 0 &&
+    password.length > 0 &&
+    (activeTab === 'login' ||
+      (displayName.trim().length > 0 &&
+        (registrationMode !== 'invite' || inviteCode.trim().length > 0)));
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -53,20 +115,87 @@ export default function LoginScreen() {
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.text }]}>Sotaq</Text>
             <Text style={[styles.subtitle, { color: colors.muted }]}>
-              Войдите в свой аккаунт
+              {activeTab === 'register'
+                ? registrationMode === 'invite'
+                  ? t('Создайте аккаунт по коду приглашения')
+                  : t('Создайте свой аккаунт')
+                : t('Войдите в свой аккаунт')}
             </Text>
           </View>
 
+          <LanguagePicker />
+
+          {canRegister ? (
+            <View
+              style={[
+                styles.modeTabs,
+                { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+              ]}>
+              <Pressable
+                onPress={() => switchTab('login')}
+                style={[
+                  styles.modeTab,
+                  activeTab === 'login'
+                    ? { backgroundColor: colors.surface, borderColor: colors.line }
+                    : null,
+                ]}>
+                <Text
+                  style={[
+                    styles.modeTabText,
+                    { color: activeTab === 'login' ? colors.text : colors.muted },
+                  ]}>
+                  Вход
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => switchTab('register')}
+                style={[
+                  styles.modeTab,
+                  activeTab === 'register'
+                    ? { backgroundColor: colors.surface, borderColor: colors.line }
+                    : null,
+                ]}>
+                <Text
+                  style={[
+                    styles.modeTabText,
+                    { color: activeTab === 'register' ? colors.text : colors.muted },
+                  ]}>
+                  Регистрация
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
           <View style={styles.form}>
+            {activeTab === 'register' ? (
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Имя')}</Text>
+                <TextInput
+                  value={displayName}
+                  onChangeText={setDisplayName}
+                  placeholder={t('Ваше имя')}
+                  placeholderTextColor={colors.muted}
+                  style={[
+                    styles.input,
+                    {
+                      color: colors.text,
+                      backgroundColor: colors.surfaceSubtle,
+                      borderColor: colors.line,
+                    },
+                  ]}
+                />
+              </View>
+            ) : null}
+
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Логин</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Логин')}</Text>
               <TextInput
                 value={username}
                 onChangeText={setUsername}
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="username"
-                placeholder="Логин"
+                placeholder={t('Логин')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.input,
@@ -81,24 +210,28 @@ export default function LoginScreen() {
 
             <View style={styles.field}>
               <View style={styles.labelRow}>
-                <Text style={[styles.label, { color: colors.muted }]}>Пароль</Text>
-                <Pressable
-                  hitSlop={8}
-                  onPress={() => setShowPassword((prev) => !prev)}>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Пароль')}</Text>
+                <Pressable hitSlop={8} onPress={() => setShowPassword((prev) => !prev)}>
                   <Text style={[styles.togglePwdText, { color: colors.muted }]}>
-                    {showPassword ? 'Скрыть' : 'Показать'}
+                    {showPassword ? t('Скрыть') : t('Показать')}
                   </Text>
                 </Pressable>
               </View>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
-                onSubmitEditing={handleSubmit}
+                onSubmitEditing={
+                  activeTab === 'register' && registrationMode === 'invite'
+                    ? undefined
+                    : handleSubmit
+                }
                 secureTextEntry={!showPassword}
-                autoComplete="password"
-                placeholder="Пароль"
+                autoComplete={activeTab === 'register' ? 'new-password' : 'password'}
+                placeholder={activeTab === 'register' ? t('Минимум 8 символов') : t('Пароль')}
                 placeholderTextColor={colors.muted}
-                returnKeyType="done"
+                returnKeyType={
+                  activeTab === 'register' && registrationMode === 'invite' ? 'next' : 'done'
+                }
                 style={[
                   styles.input,
                   {
@@ -109,6 +242,30 @@ export default function LoginScreen() {
                 ]}
               />
             </View>
+
+            {activeTab === 'register' && registrationMode === 'invite' ? (
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Код приглашения')}</Text>
+                <TextInput
+                  value={inviteCode}
+                  onChangeText={setInviteCode}
+                  onSubmitEditing={handleSubmit}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder={t('Введите код')}
+                  placeholderTextColor={colors.muted}
+                  returnKeyType="done"
+                  style={[
+                    styles.input,
+                    {
+                      color: colors.text,
+                      backgroundColor: colors.surfaceSubtle,
+                      borderColor: colors.line,
+                    },
+                  ]}
+                />
+              </View>
+            ) : null}
 
             {error ? (
               <View style={[styles.errorBox, { backgroundColor: colors.dangerBg }]}>
@@ -127,7 +284,9 @@ export default function LoginScreen() {
               {submitting ? (
                 <ActivityIndicator size="small" color={colors.accentText} />
               ) : (
-                <Text style={[styles.submitLabel, { color: colors.accentText }]}>Войти</Text>
+                <Text style={[styles.submitLabel, { color: colors.accentText }]}>
+                  {activeTab === 'register' ? t('Создать аккаунт') : t('Войти')}
+                </Text>
               )}
             </RipplePressable>
           </View>
@@ -153,7 +312,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 24,
-    gap: 20,
+    gap: 18,
   },
   header: {
     gap: 6,
@@ -166,6 +325,26 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  modeTabs: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 4,
+  },
+  modeTab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+  },
+  modeTabText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   form: {
     gap: 14,

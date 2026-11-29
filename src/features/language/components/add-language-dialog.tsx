@@ -7,6 +7,7 @@ import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-
 import { RipplePressable } from '@/components/ripple-pressable';
 import { LANGUAGE_PRESETS, type LanguageRecord } from '@/features/language/types';
 import { useThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function AddLanguageDialog(props: Props) {
+
   if (!props.visible) {
     return null;
   }
@@ -38,6 +40,8 @@ function AddLanguageDialogContent({
   onUpdate,
   onDelete,
 }: Props) {
+  useLocale();
+
   const colors = useThemeColors();
   const [name, setName] = useState(mode === 'edit' && language ? language.name : '');
   const [code, setCode] = useState(mode === 'edit' && language ? language.code : '');
@@ -96,10 +100,10 @@ function AddLanguageDialogContent({
           style={[styles.dialog, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <View style={styles.headerRow}>
             <Text style={[styles.title, { color: colors.text }]}>
-              {mode === 'edit' ? 'Настройки языка' : 'Добавить язык'}
+              {mode === 'edit' ? t('Настройки языка') : t('Добавить язык')}
             </Text>
             <RipplePressable
-              accessibilityLabel="Закрыть"
+              accessibilityLabel={t('Закрыть')}
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.closeBtn,
@@ -136,7 +140,7 @@ function AddLanguageDialogContent({
               </View>
 
               <View style={[styles.divider, { backgroundColor: colors.line }]} />
-              <Text style={[styles.caption, { color: colors.muted }]}>Или свой вариант</Text>
+              <Text style={[styles.caption, { color: colors.muted }]}>{t('Или свой вариант')}</Text>
             </>
           ) : null}
 
@@ -146,7 +150,7 @@ function AddLanguageDialogContent({
               value={name}
               onChangeText={setName}
               onSubmitEditing={handleSubmit}
-              placeholder="Название (напр. Сербский)"
+              placeholder={t('Название (напр. Сербский)')}
               placeholderTextColor={colors.muted}
               style={[
                 styles.input,
@@ -195,7 +199,7 @@ function AddLanguageDialogContent({
                     styles.btnLabel,
                     { color: confirmDelete ? '#FFFFFF' : colors.danger },
                   ]}>
-                  {confirmDelete ? 'Точно удалить?' : 'Удалить'}
+                  {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                 </Text>
               </RipplePressable>
             ) : (
@@ -206,7 +210,7 @@ function AddLanguageDialogContent({
               <RipplePressable
                 onPress={onClose}
                 style={StyleSheet.flatten([styles.btn, { backgroundColor: colors.surfaceSubtle }])}>
-                <Text style={[styles.btnLabel, { color: colors.muted }]}>Отмена</Text>
+                <Text style={[styles.btnLabel, { color: colors.muted }]}>{t('Отмена')}</Text>
               </RipplePressable>
               <RipplePressable
                 disabled={name.trim().length === 0}
@@ -217,7 +221,7 @@ function AddLanguageDialogContent({
                   name.trim().length === 0 ? styles.disabled : null,
                 ])}>
                 <Text style={[styles.btnLabel, { color: colors.accentText }]}>
-                  {mode === 'edit' ? 'Сохранить' : 'Добавить'}
+                  {mode === 'edit' ? t('Сохранить') : t('Добавить')}
                 </Text>
               </RipplePressable>
             </View>

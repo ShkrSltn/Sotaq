@@ -7,6 +7,7 @@ import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-
 import { RipplePressable } from '@/components/ripple-pressable';
 import { resolveTodoListIcon, TODO_LIST_ICONS } from '@/features/todos/types';
 import { useThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export function TodoListDialog(props: Props) {
+
   if (!props.visible) {
     return null;
   }
@@ -35,6 +37,8 @@ function TodoListDialogContent({
   onSubmit,
   onDelete,
 }: Props) {
+  useLocale();
+
   const colors = useThemeColors();
   const [title, setTitle] = useState(initialTitle);
   const [icon, setIcon] = useState<IconName>(() => resolveTodoListIcon(initialIcon));
@@ -69,7 +73,7 @@ function TodoListDialogContent({
           entering={FadeIn.duration(110)}
           style={[styles.dialog, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <Text style={[styles.title, { color: colors.text }]}>
-            {mode === 'create' ? 'Новый список' : 'Настройки списка'}
+            {mode === 'create' ? t('Новый список') : t('Настройки списка')}
           </Text>
 
           <View
@@ -85,14 +89,14 @@ function TodoListDialogContent({
               onChangeText={setTitle}
               onSubmitEditing={handleSubmit}
               autoFocus
-              placeholder="Например: Работа, Покупки…"
+              placeholder={t('Например: Работа, Покупки…')}
               placeholderTextColor={colors.muted}
               style={[styles.input, { color: colors.text }]}
             />
           </View>
 
           <View style={styles.iconSection}>
-            <Text style={[styles.iconLabel, { color: colors.muted }]}>Иконка</Text>
+            <Text style={[styles.iconLabel, { color: colors.muted }]}>{t('Иконка')}</Text>
             <View style={styles.iconGrid}>
               {TODO_LIST_ICONS.map((iconName) => {
                 const selected = icon === iconName;
@@ -132,7 +136,7 @@ function TodoListDialogContent({
                     styles.btnLabel,
                     { color: confirmDelete ? '#FFFFFF' : colors.danger },
                   ]}>
-                  {confirmDelete ? 'Точно удалить?' : 'Удалить'}
+                  {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                 </Text>
               </RipplePressable>
             ) : (
@@ -146,7 +150,7 @@ function TodoListDialogContent({
                   styles.btn,
                   { backgroundColor: colors.surfaceSubtle },
                 ])}>
-                <Text style={[styles.btnLabel, { color: colors.muted }]}>Отмена</Text>
+                <Text style={[styles.btnLabel, { color: colors.muted }]}>{t('Отмена')}</Text>
               </RipplePressable>
               <RipplePressable
                 disabled={title.trim().length === 0}
@@ -157,7 +161,7 @@ function TodoListDialogContent({
                   title.trim().length === 0 ? styles.disabled : null,
                 ])}>
                 <Text style={[styles.btnLabel, { color: colors.accentText }]}>
-                  {mode === 'create' ? 'Создать' : 'Сохранить'}
+                  {mode === 'create' ? t('Создать') : t('Сохранить')}
                 </Text>
               </RipplePressable>
             </View>

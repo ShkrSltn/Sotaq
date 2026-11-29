@@ -25,6 +25,7 @@ import {
 } from '@/features/auth/types';
 import { FEATURES } from '@/features/registry';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type CreateProps = {
   mode: 'create';
@@ -61,6 +62,7 @@ type EditProps = {
 export type UserEditorModalProps = CreateProps | EditProps;
 
 export function UserEditorModal(props: UserEditorModalProps) {
+
   if (!props.visible) {
     return null;
   }
@@ -83,6 +85,8 @@ function toOverrideState(value: boolean | undefined): UserFeatureOverrideState {
 }
 
 function UserEditorModalContent(props: UserEditorModalProps) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -147,7 +151,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
       }
       props.onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Не удалось сохранить изменения');
+      setError(err instanceof Error ? err.message : t('Не удалось сохранить изменения'));
     } finally {
       setSubmitting(false);
     }
@@ -167,7 +171,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
       await props.onDelete(editUser.id);
       props.onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Не удалось удалить пользователя');
+      setError(err instanceof Error ? err.message : t('Не удалось удалить пользователя'));
       setConfirmDelete(false);
     } finally {
       setSubmitting(false);
@@ -198,7 +202,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
             <Text style={[styles.headerTitle, { color: colors.text }]}>
-              {props.mode === 'create' ? 'Новый пользователь' : `@${editUser?.username}`}
+              {props.mode === 'create' ? t('Новый пользователь') : `@${editUser?.username}`}
             </Text>
             <RipplePressable
               onPress={props.onClose}
@@ -206,7 +210,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                 styles.closeBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.closeLabel, { color: colors.muted }]}>Закрыть</Text>
+              <Text style={[styles.closeLabel, { color: colors.muted }]}>{t('Закрыть')}</Text>
             </RipplePressable>
           </View>
 
@@ -216,7 +220,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
             keyboardShouldPersistTaps="handled">
             {props.mode === 'create' ? (
               <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.muted }]}>Логин</Text>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Логин')}</Text>
                 <TextInput
                   value={username}
                   onChangeText={setUsername}
@@ -237,11 +241,11 @@ function UserEditorModalContent(props: UserEditorModalProps) {
             ) : null}
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Имя</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Имя')}</Text>
               <TextInput
                 value={displayName}
                 onChangeText={setDisplayName}
-                placeholder="Отображаемое имя"
+                placeholder={t('Отображаемое имя')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.input,
@@ -256,14 +260,14 @@ function UserEditorModalContent(props: UserEditorModalProps) {
 
             <View style={styles.field}>
               <Text style={[styles.label, { color: colors.muted }]}>
-                {props.mode === 'create' ? 'Пароль' : 'Новый пароль (необязательно)'}
+                {props.mode === 'create' ? t('Пароль') : t('Новый пароль (необязательно)')}
               </Text>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
                 placeholder={
-                  props.mode === 'create' ? 'Минимум 8 символов' : 'Оставьте пустым, чтобы не менять'
+                  props.mode === 'create' ? t('Минимум 8 символов') : t('Оставьте пустым, чтобы не менять')
                 }
                 placeholderTextColor={colors.muted}
                 style={[
@@ -278,24 +282,28 @@ function UserEditorModalContent(props: UserEditorModalProps) {
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Роль</Text>
+              <Text style={[styles.label, { color: colors.muted }]}>{t('Роль')}</Text>
               <View style={styles.pillRow}>
                 {(
                   [
-                    { key: 'user', label: 'Пользователь' },
-                    { key: 'admin', label: 'Администратор' },
+                    { key: 'user', label: t('Пользователь') },
+                    { key: 'admin', label: t('Администратор') },
                   ] as const
                 ).map((item) => {
                   const selected = role === item.key;
+                  const roleLocked =
+                    props.mode === 'edit' && Boolean(props.user?.isPrimaryAdmin || props.isSelf);
                   return (
                     <RipplePressable
                       key={item.key}
+                      disabled={roleLocked}
                       onPress={() => setRole(item.key)}
                       style={StyleSheet.flatten([
                         styles.pill,
                         {
                           backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
                           borderColor: selected ? colors.accent : colors.line,
+                          opacity: roleLocked && !selected ? 0.35 : 1,
                         },
                       ])}>
                       <Text
@@ -309,23 +317,32 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                   );
                 })}
               </View>
+              {props.mode === 'edit' && (props.user?.isPrimaryAdmin || props.isSelf) ? (
+                <Text style={[styles.hintText, { color: colors.muted }]}>
+                  {props.user?.isPrimaryAdmin
+                    ? t('Основной администратор (.env) — роль и статус защищены')
+                    : t('Нельзя снять роль администратора с собственного аккаунта')}
+                </Text>
+              ) : null}
             </View>
 
             {props.mode === 'edit' ? (
               <>
                 <View style={styles.field}>
-                  <Text style={[styles.label, { color: colors.muted }]}>Статус аккаунта</Text>
+                  <Text style={[styles.label, { color: colors.muted }]}>{t('Статус аккаунта')}</Text>
                   <View style={styles.pillRow}>
                     {(
                       [
-                        { value: true, label: 'Активен' },
-                        { value: false, label: 'Отключён' },
+                        { value: true, label: t('Активен') },
+                        { value: false, label: t('Отключён') },
                       ] as const
                     ).map((opt) => {
                       const selected = isActive === opt.value;
+                      const statusLocked = Boolean(props.user?.isPrimaryAdmin || props.isSelf);
                       return (
                         <RipplePressable
                           key={opt.label}
+                          disabled={statusLocked}
                           onPress={() => setIsActive(opt.value)}
                           style={StyleSheet.flatten([
                             styles.pill,
@@ -340,6 +357,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                                   ? colors.success
                                   : colors.danger
                                 : colors.line,
+                              opacity: statusLocked && !selected ? 0.35 : 1,
                             },
                           ])}>
                           <Text
@@ -387,7 +405,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                             </View>
                             {feature?.stageLabel ? (
                               <Text style={[styles.overrideStage, { color: colors.muted }]}>
-                                {feature.stageLabel}
+                                {t(feature.stageLabel)}
                               </Text>
                             ) : null}
                           </View>
@@ -395,9 +413,9 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                           <View style={styles.overrideSegment}>
                             {(
                               [
-                                { value: 'inherit', label: 'Роль' },
-                                { value: 'allow', label: 'Вкл' },
-                                { value: 'deny', label: 'Выкл' },
+                                { value: 'inherit', label: t('Роль') },
+                                { value: 'allow', label: t('Вкл') },
+                                { value: 'deny', label: t('Выкл') },
                               ] as const
                             ).map((choice) => {
                               const active = state === choice.value;
@@ -457,7 +475,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
           </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: colors.line }]}>
-            {props.mode === 'edit' && !props.isSelf ? (
+            {props.mode === 'edit' && !props.isSelf && !props.user?.isPrimaryAdmin ? (
               <RipplePressable
                 disabled={submitting}
                 onPress={handleDelete}
@@ -470,7 +488,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                     styles.deleteLabel,
                     { color: confirmDelete ? '#FFFFFF' : colors.danger },
                   ]}>
-                  {confirmDelete ? 'Точно удалить?' : 'Удалить'}
+                  {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                 </Text>
               </RipplePressable>
             ) : (
@@ -489,7 +507,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                 <ActivityIndicator size="small" color={colors.accentText} />
               ) : (
                 <Text style={[styles.saveLabel, { color: colors.accentText }]}>
-                  {props.mode === 'create' ? 'Создать' : 'Сохранить'}
+                  {props.mode === 'create' ? t('Создать') : t('Сохранить')}
                 </Text>
               )}
             </RipplePressable>
@@ -680,5 +698,10 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.45,
+  },
+  hintText: {
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 2,
   },
 });

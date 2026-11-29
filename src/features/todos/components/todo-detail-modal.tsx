@@ -17,6 +17,7 @@ import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-
 import { RipplePressable } from '@/components/ripple-pressable';
 import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   todo: TodoItemRecord | null;
@@ -36,6 +37,7 @@ type Props = {
 };
 
 export function TodoDetailModal(props: Props) {
+
   if (!props.todo) {
     return null;
   }
@@ -50,6 +52,8 @@ function TodoDetailModalContent({
   onToggleDone,
   onDelete,
 }: Omit<Props, 'todo'> & { todo: TodoItemRecord }) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -141,7 +145,7 @@ function TodoDetailModalContent({
                     styles.statusBtnLabel,
                     { color: todo.isDone ? colors.success : colors.text },
                   ]}>
-                  {todo.isDone ? 'Выполнено' : 'Отметить готовой'}
+                  {todo.isDone ? t('Выполнено') : t('Отметить готовой')}
                 </Text>
               </View>
             </RipplePressable>
@@ -152,7 +156,7 @@ function TodoDetailModalContent({
                 styles.closeBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.closeLabel, { color: colors.text }]}>Готово</Text>
+              <Text style={[styles.closeLabel, { color: colors.text }]}>{t('Готово')}</Text>
             </RipplePressable>
           </View>
 
@@ -164,7 +168,7 @@ function TodoDetailModalContent({
               value={title}
               onChangeText={setTitle}
               onBlur={() => savePatch({ title })}
-              placeholder="Название задачи"
+              placeholder={t('Название задачи')}
               placeholderTextColor={colors.muted}
               style={[styles.titleInput, { color: colors.text }]}
             />
@@ -173,7 +177,7 @@ function TodoDetailModalContent({
               value={notes}
               onChangeText={setNotes}
               onBlur={() => savePatch({ notes })}
-              placeholder="Заметка или детали…"
+              placeholder={t('Заметка или детали…')}
               placeholderTextColor={colors.muted}
               multiline
               textAlignVertical="top"
@@ -189,7 +193,7 @@ function TodoDetailModalContent({
 
             {/* Lists */}
             <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>Список</Text>
+              <Text style={[styles.fieldLabel, { color: colors.muted }]}>{t('Список')}</Text>
               <View style={styles.pillRow}>
                 {lists.map((list) => {
                   const selected = listId === list.id;
@@ -232,7 +236,7 @@ function TodoDetailModalContent({
                       styles.pill,
                       { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                     ])}>
-                    <Text style={[styles.pillText, { color: colors.muted }]}>Без списка</Text>
+                    <Text style={[styles.pillText, { color: colors.muted }]}>{t('Без списка')}</Text>
                   </RipplePressable>
                 ) : null}
               </View>
@@ -260,7 +264,7 @@ function TodoDetailModalContent({
                   styles.deleteLabel,
                   { color: confirmDelete ? '#FFFFFF' : colors.danger },
                 ]}>
-                {confirmDelete ? 'Точно удалить?' : 'Удалить задачу'}
+                {confirmDelete ? t('Точно удалить?') : t('Удалить задачу')}
               </Text>
             </RipplePressable>
           </View>

@@ -5,6 +5,7 @@ import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import type { HabitWithStats } from '@/features/habits/types';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type Props = {
   habits: HabitWithStats[];
@@ -23,6 +24,8 @@ export function HabitTodayList({
   onToggleToday,
   onEditHabit,
 }: Props) {
+  useLocale();
+
   const [collapsed, setCollapsed] = useState(false);
 
   const doneCount = habits.filter((h) => h.completedToday).length;
@@ -41,10 +44,10 @@ export function HabitTodayList({
             size="sm"
             color={allDone ? colors.success : colors.muted}
           />
-          <Text style={[styles.title, { color: colors.text }]}>Сегодня</Text>
+          <Text style={[styles.title, { color: colors.text }]}>{t('Сегодня')}</Text>
           {allDone ? (
             <View style={[styles.donePill, { backgroundColor: colors.successBg }]}>
-              <Text style={[styles.donePillText, { color: colors.success }]}>Всё закрыто</Text>
+              <Text style={[styles.donePillText, { color: colors.success }]}>{t('Всё закрыто')}</Text>
             </View>
           ) : null}
         </View>

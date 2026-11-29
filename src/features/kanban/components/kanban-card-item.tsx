@@ -19,12 +19,14 @@ import {
   type KanbanColumnRecord,
 } from '@/features/kanban/types';
 import { type ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 export type CardDropPosition = 'before' | 'after';
 
 const DROP_BLUE = '#3B82F6';
 
 type Props = {
+
   card: KanbanCardRecord;
   columns: KanbanColumnRecord[];
   boardColors: KanbanBoardColorRecord[];
@@ -75,6 +77,8 @@ export function KanbanCardItem({
   onDragOverCard,
   onDropOnCard,
 }: Props) {
+  useLocale();
+
   const [hovered, setHovered] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [actionsAnchor, setActionsAnchor] = useState<AnchorRect | null>(null);
@@ -237,7 +241,7 @@ export function KanbanCardItem({
               <View style={styles.mobileActions}>
                 {canMoveLeft ? (
                   <RipplePressable
-                    accessibilityLabel="В предыдущую колонку"
+                    accessibilityLabel={t('В предыдущую колонку')}
                     hitSlop={4}
                     onPress={() => onMoveColumnStep(-1)}
                     style={StyleSheet.flatten([
@@ -249,7 +253,7 @@ export function KanbanCardItem({
                 ) : null}
                 {canMoveRight ? (
                   <RipplePressable
-                    accessibilityLabel="В следующую колонку"
+                    accessibilityLabel={t('В следующую колонку')}
                     hitSlop={4}
                     onPress={() => onMoveColumnStep(1)}
                     style={StyleSheet.flatten([
@@ -261,7 +265,7 @@ export function KanbanCardItem({
                 ) : null}
                 <View ref={actionsBtnRef} collapsable={false}>
                   <RipplePressable
-                    accessibilityLabel="Действия с карточкой"
+                    accessibilityLabel={t('Действия с карточкой')}
                     hitSlop={4}
                     onPress={openActionsMenu}
                     style={StyleSheet.flatten([
@@ -290,7 +294,7 @@ export function KanbanCardItem({
             ]}>
             {canMoveUp ? (
               <RipplePressable
-                accessibilityLabel="Поднять выше"
+                accessibilityLabel={t('Поднять выше')}
                 onPress={() => onReorderStep(-1)}
                 style={styles.hoverBtn}>
                 <AppIcon name="arrowUp" size={13} color={colors.muted} />
@@ -298,7 +302,7 @@ export function KanbanCardItem({
             ) : null}
             {canMoveDown ? (
               <RipplePressable
-                accessibilityLabel="Опустить ниже"
+                accessibilityLabel={t('Опустить ниже')}
                 onPress={() => onReorderStep(1)}
                 style={styles.hoverBtn}>
                 <AppIcon name="arrowDown" size={13} color={colors.muted} />
@@ -306,7 +310,7 @@ export function KanbanCardItem({
             ) : null}
             {canMoveLeft ? (
               <RipplePressable
-                accessibilityLabel="В левую колонку"
+                accessibilityLabel={t('В левую колонку')}
                 onPress={() => onMoveColumnStep(-1)}
                 style={styles.hoverBtn}>
                 <AppIcon name="chevronLeft" size={14} color={colors.muted} />
@@ -314,7 +318,7 @@ export function KanbanCardItem({
             ) : null}
             {canMoveRight ? (
               <RipplePressable
-                accessibilityLabel="В правую колонку"
+                accessibilityLabel={t('В правую колонку')}
                 onPress={() => onMoveColumnStep(1)}
                 style={styles.hoverBtn}>
                 <AppIcon name="chevronRight" size={14} color={colors.muted} />
@@ -322,7 +326,7 @@ export function KanbanCardItem({
             ) : null}
             <View ref={actionsBtnRef} collapsable={false}>
               <RipplePressable
-                accessibilityLabel="Быстрые действия"
+                accessibilityLabel={t('Быстрые действия')}
                 onPress={openActionsMenu}
                 style={StyleSheet.flatten([
                   styles.hoverBtn,
@@ -362,7 +366,7 @@ export function KanbanCardItem({
           {/* Quick Board Color / Project Picker */}
           {boardColors.length > 0 ? (
             <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
-              <Text style={[styles.popoverCaption, { color: colors.muted }]}>Цвет / Проект</Text>
+              <Text style={[styles.popoverCaption, { color: colors.muted }]}>{t('Цвет / Проект')}</Text>
               <View style={styles.quickChipRow}>
                 {boardColors.map((item) => {
                   const selected = card.colorId === item.id;
@@ -394,7 +398,7 @@ export function KanbanCardItem({
                 })}
                 {card.colorId ? (
                   <RipplePressable
-                    accessibilityLabel="Убрать цвет"
+                    accessibilityLabel={t('Убрать цвет')}
                     onPress={() => {
                       onQuickUpdate({ colorId: null });
                       setActionsMenuOpen(false);
@@ -412,7 +416,7 @@ export function KanbanCardItem({
 
           {/* Move to Column */}
           <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.popoverCaption, { color: colors.muted }]}>Колонка</Text>
+            <Text style={[styles.popoverCaption, { color: colors.muted }]}>{t('Колонка')}</Text>
             <View style={styles.popoverList}>
               {columns.map((col) => {
                 const selected = col.id === card.columnId;
@@ -462,7 +466,7 @@ export function KanbanCardItem({
                     !canMoveUp ? styles.disabled : null,
                   ])}>
                   <AppIcon name="arrowUp" size="xs" color={colors.text} />
-                  <Text style={[styles.quickChipText, { color: colors.text }]}>Выше</Text>
+                  <Text style={[styles.quickChipText, { color: colors.text }]}>{t('Выше')}</Text>
                 </RipplePressable>
                 <RipplePressable
                   disabled={!canMoveDown}
@@ -476,7 +480,7 @@ export function KanbanCardItem({
                     !canMoveDown ? styles.disabled : null,
                   ])}>
                   <AppIcon name="arrowDown" size="xs" color={colors.text} />
-                  <Text style={[styles.quickChipText, { color: colors.text }]}>Ниже</Text>
+                  <Text style={[styles.quickChipText, { color: colors.text }]}>{t('Ниже')}</Text>
                 </RipplePressable>
               </View>
             ) : null}
@@ -491,7 +495,7 @@ export function KanbanCardItem({
                 rowHovered ? { backgroundColor: colors.surfaceSubtle } : null,
               ]}>
               <AppIcon name="edit" size="xs" color={colors.muted} />
-              <Text style={[styles.popoverLabel, { color: colors.text }]}>Открыть детали</Text>
+              <Text style={[styles.popoverLabel, { color: colors.text }]}>{t('Открыть детали')}</Text>
             </Pressable>
 
             <Pressable
@@ -509,7 +513,7 @@ export function KanbanCardItem({
               ]}>
               <AppIcon name="trash" size="xs" color={colors.danger} />
               <Text style={[styles.popoverLabel, { color: colors.danger }]}>
-                {confirmDelete ? 'Точно удалить?' : 'Удалить карточку'}
+                {confirmDelete ? t('Точно удалить?') : t('Удалить карточку')}
               </Text>
             </Pressable>
           </View>

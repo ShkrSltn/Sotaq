@@ -26,6 +26,7 @@ import {
   resolveBoardIcon,
 } from '@/features/kanban/types';
 import { useThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type BoardColorRowState = {
   localKey: string;
@@ -47,6 +48,7 @@ type BoardDialogProps = {
 };
 
 export function BoardDialog(props: BoardDialogProps) {
+
   if (!props.visible) {
     return null;
   }
@@ -63,6 +65,8 @@ function BoardDialogContent({
   onSubmit,
   onDelete,
 }: BoardDialogProps) {
+  useLocale();
+
   const colors = useThemeColors();
   const [title, setTitle] = useState(initialTitle);
   const [icon, setIcon] = useState<IconName>(() => resolveBoardIcon(initialIcon));
@@ -174,10 +178,10 @@ function BoardDialogContent({
           ]}>
           <View style={styles.dialogHeader}>
             <Text style={[styles.title, { color: colors.text }]}>
-              {mode === 'create' ? 'Новая доска' : 'Настройки доски'}
+              {mode === 'create' ? t('Новая доска') : t('Настройки доски')}
             </Text>
             <RipplePressable
-              accessibilityLabel="Закрыть"
+              accessibilityLabel={t('Закрыть')}
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.closeIconBtn,
@@ -193,7 +197,7 @@ function BoardDialogContent({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>Название доски</Text>
+              <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('Название доски')}</Text>
               <View
                 style={[
                   styles.boardTitleInputRow,
@@ -207,7 +211,7 @@ function BoardDialogContent({
                   onChangeText={setTitle}
                   onSubmitEditing={handleSubmit}
                   autoFocus={mode === 'create'}
-                  placeholder="Например: Work, Учёба, Личное"
+                  placeholder={t('Например: Work, Учёба, Личное')}
                   placeholderTextColor={colors.muted}
                   style={[styles.boardTitleInput, { color: colors.text }]}
                 />
@@ -215,7 +219,7 @@ function BoardDialogContent({
             </View>
 
             <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>Иконка доски</Text>
+              <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('Иконка доски')}</Text>
               <View style={styles.boardIconGrid}>
                 {KANBAN_BOARD_ICONS.map((iconName) => {
                   const selected = icon === iconName;
@@ -259,7 +263,7 @@ function BoardDialogContent({
                     { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                   ])}>
                   <AppIcon name="plus" size="xs" color={colors.text} />
-                  <Text style={[styles.addColorBtnText, { color: colors.text }]}>Цвет</Text>
+                  <Text style={[styles.addColorBtnText, { color: colors.text }]}>{t('Цвет')}</Text>
                 </RipplePressable>
               </View>
 
@@ -305,7 +309,7 @@ function BoardDialogContent({
                         },
                       ]}>
                       <RipplePressable
-                        accessibilityLabel="Выбрать оттенок"
+                        accessibilityLabel={t('Выбрать оттенок')}
                         onPress={() => setPaletteRowIndex(index)}
                         style={StyleSheet.flatten([
                           styles.colorPickTrigger,
@@ -325,7 +329,7 @@ function BoardDialogContent({
                             ),
                           )
                         }
-                        placeholder="Название проекта (напр. MentalWords)"
+                        placeholder={t('Название проекта (напр. MentalWords)')}
                         placeholderTextColor={colors.muted}
                         style={[styles.colorNameInput, { color: colors.text }]}
                       />
@@ -333,7 +337,7 @@ function BoardDialogContent({
                       {colorRows.length > 1 ? (
                         <View style={styles.rowReorderGroup}>
                           <RipplePressable
-                            accessibilityLabel="Поднять выше"
+                            accessibilityLabel={t('Поднять выше')}
                             disabled={index === 0}
                             onPress={() => handleMoveColor(index, -1)}
                             style={StyleSheet.flatten([
@@ -343,7 +347,7 @@ function BoardDialogContent({
                             <AppIcon name="arrowUp" size={12} color={colors.muted} />
                           </RipplePressable>
                           <RipplePressable
-                            accessibilityLabel="Опустить ниже"
+                            accessibilityLabel={t('Опустить ниже')}
                             disabled={index === colorRows.length - 1}
                             onPress={() => handleMoveColor(index, 1)}
                             style={StyleSheet.flatten([
@@ -356,7 +360,7 @@ function BoardDialogContent({
                       ) : null}
 
                       <RipplePressable
-                        accessibilityLabel="Удалить цвет"
+                        accessibilityLabel={t('Удалить цвет')}
                         onPress={() => handleRemoveColor(index)}
                         style={styles.rowIconBtn}>
                         <AppIcon name="close" size={13} color={colors.muted} />
@@ -381,7 +385,7 @@ function BoardDialogContent({
                     styles.btnLabel,
                     { color: confirmDelete ? '#FFFFFF' : colors.danger },
                   ]}>
-                  {confirmDelete ? 'Точно удалить?' : 'Удалить'}
+                  {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                 </Text>
               </RipplePressable>
             ) : (
@@ -395,7 +399,7 @@ function BoardDialogContent({
                   styles.btn,
                   { backgroundColor: colors.surfaceSubtle },
                 ])}>
-                <Text style={[styles.btnLabel, { color: colors.muted }]}>Отмена</Text>
+                <Text style={[styles.btnLabel, { color: colors.muted }]}>{t('Отмена')}</Text>
               </RipplePressable>
               <RipplePressable
                 disabled={title.trim().length === 0 || submitting}
@@ -406,7 +410,7 @@ function BoardDialogContent({
                   title.trim().length === 0 || submitting ? styles.disabled : null,
                 ])}>
                 <Text style={[styles.btnLabel, { color: colors.accentText }]}>
-                  {mode === 'create' ? 'Создать' : 'Сохранить'}
+                  {mode === 'create' ? t('Создать') : t('Сохранить')}
                 </Text>
               </RipplePressable>
             </View>
@@ -503,6 +507,8 @@ function ColumnDialogContent({
   onSubmit,
   onDelete,
 }: ColumnDialogProps) {
+  useLocale();
+
   const colors = useThemeColors();
   const [title, setTitle] = useState(initialTitle);
   const [accent, setAccent] = useState(initialAccent || COLUMN_ACCENTS[0]);
@@ -540,7 +546,7 @@ function ColumnDialogContent({
             { backgroundColor: colors.surface, borderColor: colors.line },
           ]}>
           <Text style={[styles.title, { color: colors.text }]}>
-            {mode === 'create' ? 'Новая колонка' : 'Редактировать колонку'}
+            {mode === 'create' ? t('Новая колонка') : t('Редактировать колонку')}
           </Text>
 
           <TextInput
@@ -548,7 +554,7 @@ function ColumnDialogContent({
             onChangeText={setTitle}
             onSubmitEditing={handleSubmit}
             autoFocus
-            placeholder="Название колонки"
+            placeholder={t('Название колонки')}
             placeholderTextColor={colors.muted}
             style={[
               styles.input,
@@ -598,7 +604,7 @@ function ColumnDialogContent({
                     styles.btnLabel,
                     { color: confirmDelete ? '#FFFFFF' : colors.danger },
                   ]}>
-                  {confirmDelete ? 'Удалить с карточками?' : 'Удалить'}
+                  {confirmDelete ? t('Удалить с карточками?') : t('Удалить')}
                 </Text>
               </RipplePressable>
             ) : (
@@ -612,7 +618,7 @@ function ColumnDialogContent({
                   styles.btn,
                   { backgroundColor: colors.surfaceSubtle },
                 ])}>
-                <Text style={[styles.btnLabel, { color: colors.muted }]}>Отмена</Text>
+                <Text style={[styles.btnLabel, { color: colors.muted }]}>{t('Отмена')}</Text>
               </RipplePressable>
               <RipplePressable
                 disabled={title.trim().length === 0}
@@ -623,7 +629,7 @@ function ColumnDialogContent({
                   title.trim().length === 0 ? styles.disabled : null,
                 ])}>
                 <Text style={[styles.btnLabel, { color: colors.accentText }]}>
-                  {mode === 'create' ? 'Добавить' : 'Сохранить'}
+                  {mode === 'create' ? t('Добавить') : t('Сохранить')}
                 </Text>
               </RipplePressable>
             </View>
@@ -653,6 +659,8 @@ export function ColumnsManagerDialog({
   onEditColumn,
   onCreateColumn,
 }: ColumnsManagerDialogProps) {
+  useLocale();
+
   const colors = useThemeColors();
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -685,13 +693,13 @@ export function ColumnsManagerDialog({
           ]}>
           <View style={styles.dialogHeader}>
             <View style={styles.sectionHeaderText}>
-              <Text style={[styles.title, { color: colors.text }]}>Колонки доски</Text>
+              <Text style={[styles.title, { color: colors.text }]}>{t('Колонки доски')}</Text>
               <Text style={[styles.sectionHint, { color: colors.muted }]}>
                 Меняйте порядок, названия или добавляйте новые колонки
               </Text>
             </View>
             <RipplePressable
-              accessibilityLabel="Закрыть"
+              accessibilityLabel={t('Закрыть')}
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.closeIconBtn,
@@ -792,7 +800,7 @@ export function ColumnsManagerDialog({
             <RipplePressable
               onPress={onClose}
               style={StyleSheet.flatten([styles.btn, { backgroundColor: colors.accent }])}>
-              <Text style={[styles.btnLabel, { color: colors.accentText }]}>Готово</Text>
+              <Text style={[styles.btnLabel, { color: colors.accentText }]}>{t('Готово')}</Text>
             </RipplePressable>
           </View>
         </Animated.View>

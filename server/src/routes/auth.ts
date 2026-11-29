@@ -1,9 +1,12 @@
+import crypto from 'node:crypto';
+
 import { zValidator } from '@hono/zod-validator';
 import { and, eq, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { db } from '../db/index.js';
+import { apiError, APP_LOCALES, normalizeLocale } from '../i18n/index.js';
 import { sessions, userPagePrefs, users } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { REFRESH_TOKEN_TTL_MS, signAccessToken } from '../lib/jwt.js';
@@ -23,7 +26,6 @@ import {
 } from '../lib/rbac.js';
 import { type AppEnv, requireAuth } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rate-limit.js';
-
 const authRouter = new Hono<AppEnv>();
 
 const loginRateLimit = createRateLimiter({
@@ -38,10 +40,40 @@ const refreshRateLimit = createRateLimiter({
   keyPrefix: 'auth-refresh',
 });
 
+const registerRateLimit = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  keyPrefix: 'auth-register',
+  message: 'Слишком много попыток регистрации. Попробуйте позже.',
+});
+
+const usernameSchema = z
+  .string()
+  .trim()
+  .min(3, 'Логин должен быть от 3 до 32 символов')
+  .max(32, 'Логин должен быть от 3 до 32 символов')
+  .regex(/^[a-zA-Z0-9_.-]+$/, 'Логин может содержать только латиницу, цифры и _ . -');
+
 const strongPasswordSchema = z
   .string()
   .min(8, 'Пароль должен быть не короче 8 символов')
   .max(128, 'Пароль слишком длинный');
+
+type RegistrationMode = 'open' | 'invite' | 'closed';
+
+function resolveRegistrationMode(): RegistrationMode {
+  const raw = process.env.REGISTRATION_MODE?.trim().toLowerCase();
+  if (raw === 'open' || raw === 'invite' || raw === 'closed') {
+    return raw;
+  }
+  return 'invite';
+}
+
+function verifyInviteCode(provided: string, expected: string): boolean {
+  const a = crypto.createHash('sha256').update(provided.trim()).digest();
+  const b = crypto.createHash('sha256').update(expected.trim()).digest();
+  return crypto.timingSafeEqual(a, b);
+}
 
 function formatUser(row: typeof users.$inferSelect) {
   return {
@@ -49,6 +81,7 @@ function formatUser(row: typeof users.$inferSelect) {
     username: row.username,
     displayName: row.displayName,
     role: (row.role === 'admin' ? 'admin' : 'user') as 'admin' | 'user',
+    locale: normalizeLocale(row.locale),
     isActive: row.isActive,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -74,6 +107,80 @@ async function issueSessionTokens(userId: string, role: 'admin' | 'user') {
   return { accessToken, refreshToken, sessionId };
 }
 
+authRouter.get('/config', (c) => {
+  return c.json({ registrationMode: resolveRegistrationMode() });
+});
+
+authRouter.post(
+  '/register',
+  registerRateLimit,
+  zValidator(
+    'json',
+    z.object({
+      username: usernameSchema,
+      displayName: z.string().trim().min(1, 'Укажите имя').max(80),
+      password: strongPasswordSchema,
+      inviteCode: z.string().trim().optional(),
+    }),
+  ),
+  async (c) => {
+    const mode = resolveRegistrationMode();
+    if (mode === 'closed') {
+      return apiError(c, 'Регистрация закрыта', 403);
+    }
+
+    const body = c.req.valid('json');
+
+    if (mode === 'invite') {
+      const expectedCode = process.env.INVITE_CODE?.trim() ?? '';
+      if (!expectedCode) {
+        return apiError(c, 'Регистрация временно недоступна (не настроен код приглашения)', 503);
+      }
+      if (!body.inviteCode || !verifyInviteCode(body.inviteCode, expectedCode)) {
+        return apiError(c, 'Неверный код приглашения', 403);
+      }
+    }
+
+    const normalized = body.username.toLowerCase();
+    const existing = await db.select({ id: users.id }).from(users).where(eq(users.username, normalized)).limit(1);
+    if (existing.length > 0) {
+      return apiError(c, 'Этот логин уже занят', 409);
+    }
+
+    const { hash, salt } = await hashPassword(body.password);
+    const ts = nowIso();
+    const [created] = await db
+      .insert(users)
+      .values({
+        id: createId(),
+        username: normalized,
+        displayName: body.displayName,
+        passwordHash: hash,
+        passwordSalt: salt,
+        role: 'user',
+        isActive: true,
+        createdAt: ts,
+        updatedAt: ts,
+      })
+      .returning();
+
+    const tokens = await issueSessionTokens(created.id, 'user');
+    const allowedFeatures = await computeEffectiveFeatures(created.id, 'user');
+    const pagePrefs = await getUserPagePrefsMap(created.id);
+
+    return c.json(
+      {
+        user: formatUser(created),
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        allowedFeatures,
+        pagePrefs,
+      },
+      201,
+    );
+  },
+);
+
 authRouter.post(
   '/login',
   loginRateLimit,
@@ -91,15 +198,15 @@ authRouter.post(
     const rows = await db.select().from(users).where(eq(users.username, normalized)).limit(1);
     const row = rows[0];
     if (!row) {
-      return c.json({ error: 'Неверный логин или пароль' }, 401);
+      return apiError(c, 'Неверный логин или пароль', 401);
     }
     if (!row.isActive) {
-      return c.json({ error: 'Аккаунт отключён администратором' }, 403);
+      return apiError(c, 'Аккаунт отключён администратором', 403);
     }
 
     const valid = await verifyPassword(password, row.passwordHash, row.passwordSalt);
     if (!valid) {
-      return c.json({ error: 'Неверный логин или пароль' }, 401);
+      return apiError(c, 'Неверный логин или пароль', 401);
     }
 
     const role = row.role === 'admin' ? 'admin' : 'user';
@@ -136,14 +243,14 @@ authRouter.post(
       if (session) {
         await db.delete(sessions).where(eq(sessions.id, session.id));
       }
-      return c.json({ error: 'Сессия истекла, войдите заново' }, 401);
+      return apiError(c, 'Сессия истекла, войдите заново', 401);
     }
 
     const userRows = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
     const userRow = userRows[0];
     if (!userRow || !userRow.isActive) {
       await db.delete(sessions).where(eq(sessions.id, session.id));
-      return c.json({ error: 'Аккаунт недоступен' }, 401);
+      return apiError(c, 'Аккаунт недоступен', 401);
     }
 
     const nextRefresh = generateOpaqueToken();
@@ -205,12 +312,12 @@ authRouter.post(
 
     const [row] = await db.select().from(users).where(eq(users.id, user.id)).limit(1);
     if (!row) {
-      return c.json({ error: 'Пользователь не найден' }, 404);
+      return apiError(c, 'Пользователь не найден', 404);
     }
 
     const valid = await verifyPassword(currentPassword, row.passwordHash, row.passwordSalt);
     if (!valid) {
-      return c.json({ error: 'Текущий пароль указан неверно' }, 400);
+      return apiError(c, 'Текущий пароль указан неверно', 400);
     }
 
     const { hash, salt } = await hashPassword(newPassword);
@@ -228,6 +335,30 @@ authRouter.post(
   },
 );
 
+authRouter.patch(
+  '/locale',
+  requireAuth,
+  zValidator(
+    'json',
+    z.object({
+      locale: z.enum(APP_LOCALES),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const { locale } = c.req.valid('json');
+    const [updated] = await db
+      .update(users)
+      .set({ locale, updatedAt: nowIso() })
+      .where(eq(users.id, user.id))
+      .returning();
+    if (!updated) {
+      return apiError(c, 'Пользователь не найден', 404);
+    }
+    return c.json({ user: formatUser(updated) });
+  },
+);
+
 authRouter.get('/me', requireAuth, async (c) => {
   const user = c.get('user');
   const allowedFeatures = await computeEffectiveFeatures(user.id, user.role);
@@ -238,6 +369,7 @@ authRouter.get('/me', requireAuth, async (c) => {
       username: user.username,
       displayName: user.displayName,
       role: user.role,
+      locale: user.locale,
       isActive: user.isActive,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,

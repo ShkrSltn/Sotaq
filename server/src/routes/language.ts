@@ -13,6 +13,7 @@ import {
 } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
+import { apiError } from '../i18n/index.js';
 
 const languageRouter = new Hono<AppEnv>();
 languageRouter.use('*', requireAuth, requireFeature('language'));
@@ -127,7 +128,7 @@ languageRouter.patch(
       .where(and(eq(languages.id, id), eq(languages.userId, user.id)))
       .returning();
 
-    if (!updated) return c.json({ error: 'Язык не найден' }, 404);
+    if (!updated) return apiError(c, 'Язык не найден', 404);
     return c.json({ language: updated });
   },
 );
@@ -162,7 +163,7 @@ languageRouter.get('/languages/:languageId/words', async (c) => {
   const user = c.get('user');
   const languageId = c.req.param('languageId');
   if (!(await assertLanguageOwner(languageId, user.id))) {
-    return c.json({ error: 'Язык не найден' }, 404);
+    return apiError(c, 'Язык не найден', 404);
   }
 
   const words = await db
@@ -224,7 +225,7 @@ languageRouter.post(
     const user = c.get('user');
     const languageId = c.req.param('languageId');
     if (!(await assertLanguageOwner(languageId, user.id))) {
-      return c.json({ error: 'Язык не найден' }, 404);
+      return apiError(c, 'Язык не найден', 404);
     }
     const body = c.req.valid('json');
     const existing = await db
@@ -327,7 +328,7 @@ languageRouter.patch(
       .where(and(eq(vocabWords.id, id), eq(vocabWords.userId, user.id)))
       .returning();
 
-    if (!updated) return c.json({ error: 'Слово не найдено' }, 404);
+    if (!updated) return apiError(c, 'Слово не найдено', 404);
     return c.json({ word: updated });
   },
 );
@@ -381,7 +382,7 @@ languageRouter.post(
       .from(vocabWords)
       .where(and(eq(vocabWords.id, wordId), eq(vocabWords.userId, user.id)))
       .limit(1);
-    if (!word) return c.json({ error: 'Слово не найдено' }, 404);
+    if (!word) return apiError(c, 'Слово не найдено', 404);
 
     const existing = await db.select().from(vocabExamples).where(eq(vocabExamples.wordId, wordId));
     const maxPos = existing.reduce((acc, e) => Math.max(acc, e.position), -1);
@@ -422,7 +423,7 @@ languageRouter.put(
       .from(vocabWords)
       .where(and(eq(vocabWords.id, wordId), eq(vocabWords.userId, user.id)))
       .limit(1);
-    if (!word) return c.json({ error: 'Слово не найдено' }, 404);
+    if (!word) return apiError(c, 'Слово не найдено', 404);
     const { orderedIds } = c.req.valid('json');
     await db.transaction(async (tx) => {
       for (let i = 0; i < orderedIds.length; i += 1) {
@@ -446,7 +447,7 @@ languageRouter.delete('/examples/:id', async (c) => {
     .from(vocabWords)
     .where(and(eq(vocabWords.id, ex.wordId), eq(vocabWords.userId, user.id)))
     .limit(1);
-  if (!word) return c.json({ error: 'Нет доступа' }, 404);
+  if (!word) return apiError(c, 'Нет доступа', 404);
   await db.delete(vocabExamples).where(eq(vocabExamples.id, id));
   return c.json({ ok: true });
 });
@@ -456,7 +457,7 @@ languageRouter.get('/languages/:languageId/sentences', async (c) => {
   const user = c.get('user');
   const languageId = c.req.param('languageId');
   if (!(await assertLanguageOwner(languageId, user.id))) {
-    return c.json({ error: 'Язык не найден' }, 404);
+    return apiError(c, 'Язык не найден', 404);
   }
   const rows = await db
     .select()
@@ -506,7 +507,7 @@ languageRouter.post(
     const user = c.get('user');
     const languageId = c.req.param('languageId');
     if (!(await assertLanguageOwner(languageId, user.id))) {
-      return c.json({ error: 'Язык не найден' }, 404);
+      return apiError(c, 'Язык не найден', 404);
     }
     const body = c.req.valid('json');
     const existing = await db
@@ -566,7 +567,7 @@ languageRouter.post(
       .from(analyzedSentences)
       .where(and(eq(analyzedSentences.id, sentenceId), eq(analyzedSentences.userId, user.id)))
       .limit(1);
-    if (!s) return c.json({ error: 'Предложение не найдено' }, 404);
+    if (!s) return apiError(c, 'Предложение не найдено', 404);
 
     const { wordId, surfaceForm } = c.req.valid('json');
     const [word] = await db
@@ -574,7 +575,7 @@ languageRouter.post(
       .from(vocabWords)
       .where(and(eq(vocabWords.id, wordId), eq(vocabWords.userId, user.id)))
       .limit(1);
-    if (!word) return c.json({ error: 'Слово не найдено' }, 404);
+    if (!word) return apiError(c, 'Слово не найдено', 404);
 
     const [created] = await db
       .insert(sentenceWordLinks)
@@ -693,7 +694,7 @@ languageRouter.post(
     const user = c.get('user');
     const languageId = c.req.param('languageId');
     if (!(await assertLanguageOwner(languageId, user.id))) {
-      return c.json({ error: 'Язык не найден' }, 404);
+      return apiError(c, 'Язык не найден', 404);
     }
     const snap = c.req.valid('json');
 

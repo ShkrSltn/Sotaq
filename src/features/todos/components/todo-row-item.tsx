@@ -21,12 +21,14 @@ import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import { addDaysDateKey, formatDueDateLabel } from '@/features/kanban/types';
 import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
 import type { ThemeColors } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 export type TodoDropPosition = 'before' | 'after';
 
 const DROP_BLUE = '#3B82F6';
 
 type Props = {
+
   todo: TodoItemRecord;
   lists: TodoListRecord[];
   listTitle?: string | null;
@@ -68,6 +70,8 @@ export function TodoRowItem({
   onDragOverTodo,
   onDropOnTodo,
 }: Props) {
+  useLocale();
+
   const [hovered, setHovered] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [actionsAnchor, setActionsAnchor] = useState<AnchorRect | null>(null);
@@ -187,7 +191,7 @@ export function TodoRowItem({
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: todo.isDone }}
-          accessibilityLabel={todo.isDone ? 'Вернуть в работу' : 'Отметить выполненной'}
+          accessibilityLabel={todo.isDone ? t('Вернуть в работу') : t('Отметить выполненной')}
           hitSlop={8}
           onPress={handleToggle}
           style={styles.checkHit}>
@@ -313,7 +317,7 @@ export function TodoRowItem({
           ]}>
           <View ref={actionsBtnRef} collapsable={false}>
             <RipplePressable
-              accessibilityLabel="Действия с задачей"
+              accessibilityLabel={t('Действия с задачей')}
               hitSlop={4}
               onPress={openActionsMenu}
               style={StyleSheet.flatten([
@@ -330,7 +334,7 @@ export function TodoRowItem({
 
           {isDesktop ? (
             <RipplePressable
-              accessibilityLabel="Удалить задачу"
+              accessibilityLabel={t('Удалить задачу')}
               hitSlop={4}
               onPress={onDelete}
               style={styles.actionBtn}>
@@ -360,7 +364,7 @@ export function TodoRowItem({
           {/* Move to List */}
           {lists.length > 0 ? (
             <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
-              <Text style={[styles.popoverCaption, { color: colors.muted }]}>Список</Text>
+              <Text style={[styles.popoverCaption, { color: colors.muted }]}>{t('Список')}</Text>
               <View style={styles.popoverList}>
                 {lists.map((item) => {
                   const selected = todo.listId === item.id;
@@ -397,12 +401,12 @@ export function TodoRowItem({
 
           {/* Quick Date */}
           <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.popoverCaption, { color: colors.muted }]}>Дата</Text>
+            <Text style={[styles.popoverCaption, { color: colors.muted }]}>{t('Дата')}</Text>
             <View style={styles.quickChipRow}>
               {[
-                { label: 'Сегодня', value: addDaysDateKey(0) },
-                { label: 'Завтра', value: addDaysDateKey(1) },
-                { label: '+3д', value: addDaysDateKey(3) },
+                { label: t('Сегодня'), value: addDaysDateKey(0) },
+                { label: t('Завтра'), value: addDaysDateKey(1) },
+                { label: t('+3д'), value: addDaysDateKey(3) },
               ].map((preset) => {
                 const selected = todo.dueDate === preset.value;
                 return (
@@ -428,7 +432,7 @@ export function TodoRowItem({
               })}
               {todo.dueDate ? (
                 <RipplePressable
-                  accessibilityLabel="Убрать дату"
+                  accessibilityLabel={t('Убрать дату')}
                   onPress={() => {
                     onQuickUpdate({ dueDate: null });
                     setActionsMenuOpen(false);
@@ -454,7 +458,7 @@ export function TodoRowItem({
                 rowHovered ? { backgroundColor: colors.surfaceSubtle } : null,
               ]}>
               <AppIcon name="edit" size="xs" color={colors.muted} />
-              <Text style={[styles.popoverLabel, { color: colors.text }]}>Открыть детали</Text>
+              <Text style={[styles.popoverLabel, { color: colors.text }]}>{t('Открыть детали')}</Text>
             </Pressable>
 
             <Pressable
@@ -467,7 +471,7 @@ export function TodoRowItem({
                 rowHovered ? { backgroundColor: colors.dangerBg } : null,
               ]}>
               <AppIcon name="trash" size="xs" color={colors.danger} />
-              <Text style={[styles.popoverLabel, { color: colors.danger }]}>Удалить задачу</Text>
+              <Text style={[styles.popoverLabel, { color: colors.danger }]}>{t('Удалить задачу')}</Text>
             </Pressable>
           </View>
         </View>

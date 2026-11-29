@@ -1,3 +1,4 @@
+import { t, useLocale } from '@/i18n';
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
@@ -59,8 +60,8 @@ export function useUndoRedoHotkeys({
 
       const code = event.code;
       const key = event.key.toLowerCase();
-      const isZ = code === 'KeyZ' || key === 'z' || key === 'я';
-      const isY = code === 'KeyY' || key === 'y' || key === 'н';
+      const isZ = code === 'KeyZ' || key === 'z' || key === t('я');
+      const isY = code === 'KeyY' || key === 'y' || key === t('н');
 
       if (!isZ && !isY) {
         return;

@@ -22,6 +22,7 @@ import {
 } from '@/features/language/types';
 import { useSpeech } from '@/services/speech';
 import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, useLocale } from '@/i18n';
 
 type StudyDeckMode = 'due' | 'learning' | 'all';
 
@@ -37,6 +38,7 @@ type Props = {
 };
 
 export function FlashcardStudyModal(props: Props) {
+
   if (!props.visible) {
     return null;
   }
@@ -49,6 +51,8 @@ function FlashcardStudyModalContent({
   onClose,
   onRateWord,
 }: Props) {
+  useLocale();
+
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
@@ -203,7 +207,7 @@ function FlashcardStudyModalContent({
           {/* Header */}
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
             <View style={styles.headerLeft}>
-              <Text style={[styles.headerTitle, { color: colors.text }]}>Тренировка</Text>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Тренировка')}</Text>
               <View style={[styles.langTag, { backgroundColor: colors.surfaceSubtle }]}>
                 <Text style={[styles.langTagText, { color: colors.muted }]}>
                   {language.code.toUpperCase()} · {language.name}
@@ -213,7 +217,7 @@ function FlashcardStudyModalContent({
 
             <View style={styles.headerRight}>
               <RipplePressable
-                accessibilityLabel="Автоозвучка карточек"
+                accessibilityLabel={t('Автоозвучка карточек')}
                 onPress={() => setAutoSpeak((v) => !v)}
                 style={StyleSheet.flatten([
                   styles.iconToggleBtn,
@@ -230,7 +234,7 @@ function FlashcardStudyModalContent({
               </RipplePressable>
 
               <RipplePressable
-                accessibilityLabel="Закрыть тренировку"
+                accessibilityLabel={t('Закрыть тренировку')}
                 onPress={() => {
                   stop();
                   onClose();
@@ -249,8 +253,8 @@ function FlashcardStudyModalContent({
             <View style={styles.deckPills}>
               {(
                 [
-                  { key: 'due', label: 'К повторению' },
-                  { key: 'learning', label: 'Новые и учу' },
+                  { key: 'due', label: t('К повторению') },
+                  { key: 'learning', label: t('Новые и учу') },
                   { key: 'all', label: `Все (${words.length})` },
                 ] as const
               ).map((item) => {
@@ -303,12 +307,12 @@ function FlashcardStudyModalContent({
                   <AppIcon name="checkCircle" size={28} color={colors.success} />
                 </View>
                 <Text style={[styles.doneTitle, { color: colors.text }]}>
-                  {stats.reviewed > 0 ? 'Сессия завершена!' : 'Пока нечего повторять'}
+                  {stats.reviewed > 0 ? t('Сессия завершена!') : t('Пока нечего повторять')}
                 </Text>
                 <Text style={[styles.doneSub, { color: colors.muted }]}>
                   {stats.reviewed > 0
                     ? `Пройдено: ${stats.reviewed} · Запомнено: ${Math.round((stats.remembered / stats.reviewed) * 100)}%${stats.mastered > 0 ? ` · Выучено новых: ${stats.mastered}` : ''}`
-                    : 'Выберите колоду «Все» выше или добавьте новые слова в словарь.'}
+                    : t('Выберите колоду «Все» выше или добавьте новые слова в словарь.')}
                 </Text>
 
                 <View style={styles.doneActions}>
@@ -333,7 +337,7 @@ function FlashcardStudyModalContent({
                       styles.primaryActionBtn,
                       { backgroundColor: colors.accent },
                     ])}>
-                    <Text style={[styles.actionBtnText, { color: colors.accentText }]}>Готово</Text>
+                    <Text style={[styles.actionBtnText, { color: colors.accentText }]}>{t('Готово')}</Text>
                   </RipplePressable>
                 </View>
               </Animated.View>
@@ -361,7 +365,7 @@ function FlashcardStudyModalContent({
 
                     <View style={styles.audioBtns}>
                       <RipplePressable
-                        accessibilityLabel="Озвучить слово"
+                        accessibilityLabel={t('Озвучить слово')}
                         onPress={(event) => {
                           event.stopPropagation?.();
                           speak(`fc-word-${currentWord.id}`, currentWord.term, language.code, 1.0);
@@ -388,7 +392,7 @@ function FlashcardStudyModalContent({
                       </RipplePressable>
 
                       <RipplePressable
-                        accessibilityLabel="Озвучить медленно"
+                        accessibilityLabel={t('Озвучить медленно')}
                         onPress={(event) => {
                           event.stopPropagation?.();
                           speak(`fc-slow-${currentWord.id}`, currentWord.term, language.code, 0.72);
@@ -439,7 +443,7 @@ function FlashcardStudyModalContent({
                       entering={FadeIn.duration(140)}
                       style={[styles.backSection, { borderTopColor: colors.line }]}>
                       <Text style={[styles.translationText, { color: colors.text }]}>
-                        {currentWord.translation || 'Перевод не заполнен'}
+                        {currentWord.translation || t('Перевод не заполнен')}
                       </Text>
 
                       {currentWord.explanation ? (
@@ -465,7 +469,7 @@ function FlashcardStudyModalContent({
                                     {ex.sentence}
                                   </Text>
                                   <RipplePressable
-                                    accessibilityLabel="Озвучить пример"
+                                    accessibilityLabel={t('Озвучить пример')}
                                     onPress={(event) => {
                                       event.stopPropagation?.();
                                       speak(exSpeakId, ex.sentence, language.code, 0.95);
@@ -499,8 +503,8 @@ function FlashcardStudyModalContent({
                   ) : (
                     <Text style={[styles.flipHint, { color: colors.muted }]}>
                       {Platform.OS === 'web'
-                        ? 'Нажмите на карточку или Space, чтобы увидеть перевод'
-                        : 'Нажмите, чтобы увидеть перевод'}
+                        ? t('Нажмите на карточку или Space, чтобы увидеть перевод')
+                        : t('Нажмите, чтобы увидеть перевод')}
                     </Text>
                   )}
                 </Pressable>
@@ -526,9 +530,9 @@ function FlashcardStudyModalContent({
                         styles.rateBtn,
                         { backgroundColor: colors.dangerBg, borderColor: colors.danger },
                       ])}>
-                      <Text style={[styles.rateTitle, { color: colors.danger }]}>Не помню</Text>
+                      <Text style={[styles.rateTitle, { color: colors.danger }]}>{t('Не помню')}</Text>
                       <Text style={[styles.rateSub, { color: colors.danger }]}>
-                        {Platform.OS === 'web' ? '1 · ещё раз' : 'ещё раз'}
+                        {Platform.OS === 'web' ? t('1 · ещё раз') : t('ещё раз')}
                       </Text>
                     </RipplePressable>
 
@@ -539,9 +543,9 @@ function FlashcardStudyModalContent({
                         styles.rateBtn,
                         { backgroundColor: colors.warningBg, borderColor: colors.warning },
                       ])}>
-                      <Text style={[styles.rateTitle, { color: colors.warning }]}>Помню</Text>
+                      <Text style={[styles.rateTitle, { color: colors.warning }]}>{t('Помню')}</Text>
                       <Text style={[styles.rateSub, { color: colors.warning }]}>
-                        {Platform.OS === 'web' ? '2 · закрепить' : 'закрепить'}
+                        {Platform.OS === 'web' ? t('2 · закрепить') : t('закрепить')}
                       </Text>
                     </RipplePressable>
 
@@ -552,9 +556,9 @@ function FlashcardStudyModalContent({
                         styles.rateBtn,
                         { backgroundColor: colors.successBg, borderColor: colors.success },
                       ])}>
-                      <Text style={[styles.rateTitle, { color: colors.success }]}>Легко</Text>
+                      <Text style={[styles.rateTitle, { color: colors.success }]}>{t('Легко')}</Text>
                       <Text style={[styles.rateSub, { color: colors.success }]}>
-                        {Platform.OS === 'web' ? '3 · знаю' : 'знаю'}
+                        {Platform.OS === 'web' ? t('3 · знаю') : t('знаю')}
                       </Text>
                     </RipplePressable>
                   </View>

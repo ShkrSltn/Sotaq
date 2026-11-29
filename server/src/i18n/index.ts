@@ -1,0 +1,145 @@
+import type { Context } from 'hono';
+
+export const APP_LOCALES = ['ru', 'en', 'tr'] as const;
+export type AppLocale = (typeof APP_LOCALES)[number];
+
+const EN: Record<string, string> = {
+  'Требуется авторизация': 'Sign-in required',
+  'Недействительный или истёкший токен': 'Invalid or expired token',
+  'Сессия завершена, войдите заново': 'Session ended. Sign in again',
+  'Сессия истекла, войдите заново': 'Session expired. Sign in again',
+  'Аккаунт не найден или отключён': 'Account not found or disabled',
+  'Аккаунт отключён администратором': 'Account disabled by an administrator',
+  'Аккаунт недоступен': 'Account unavailable',
+  'Доступ только для администратора': 'Administrators only',
+  'Доступ к этому разделу отключён администратором': 'An administrator turned this section off',
+  'Неверный логин или пароль': 'Wrong username or password',
+  'Пользователь не найден': 'User not found',
+  'Пользователь с таким логином уже существует': 'That username is already taken',
+  'Этот логин уже занят': 'That username is already taken',
+  'Текущий пароль указан неверно': 'Current password is wrong',
+  'Нельзя отключить собственный аккаунт': 'You cannot disable your own account',
+  'Нельзя снять роль администратора с самого себя': 'You cannot remove your own admin role',
+  'Нельзя удалить собственный аккаунт': 'You cannot delete your own account',
+  'Внутренняя ошибка сервера': 'Internal server error',
+  'Слишком большой размер запроса (максимум 2 МБ)': 'Request is too large (2 MB maximum)',
+  'Слишком много попыток. Попробуйте снова через {minutes} мин.':
+    'Too many attempts. Try again in {minutes} min.',
+  'Язык не найден': 'Language not found',
+  'Слово не найдено': 'Word not found',
+  'Нет доступа': 'Not allowed',
+  'Предложение не найдено': 'Sentence not found',
+  'Родительская страница не найдена': 'Parent page not found',
+  'Страница не найдена': 'Page not found',
+  'Целевая страница не найдена': 'Target page not found',
+  'Связанная страница не найдена': 'Linked page not found',
+  'Список не найден': 'List not found',
+  'Задача не найдена': 'Task not found',
+  'Доска не найдена': 'Board not found',
+  'Цвет не найден': 'Color not found',
+  'Цвет доски не найден': 'Board color not found',
+  'Колонка не найдена': 'Column not found',
+  'Карточка не найдена': 'Card not found',
+  'Целевая колонка не найдена': 'Target column not found',
+  'Подзадача не найдена': 'Subtask not found',
+  'Привычка не найдена': 'Habit not found',
+  'Регистрация закрыта': 'Registration is closed',
+  'Регистрация временно недоступна (не настроен код приглашения)':
+    'Registration is unavailable (invite code is not configured)',
+  'Неверный код приглашения': 'Wrong invite code',
+  'Укажите имя': 'Enter a name',
+  'Логин должен быть от 3 до 32 символов': 'Username must be 3 to 32 characters',
+  'Логин может содержать только латиницу, цифры и _ . -':
+    'Username can only use letters, digits, and _ . -',
+  'Пароль должен быть не короче 8 символов': 'Password must be at least 8 characters',
+  'Пароль слишком длинный': 'Password is too long',
+};
+
+const TR: Record<string, string> = {
+  'Требуется авторизация': 'Giriş gerekli',
+  'Недействительный или истёкший токен': 'Geçersiz veya süresi dolmuş oturum',
+  'Сессия завершена, войдите заново': 'Oturum sona erdi. Tekrar giriş yapın',
+  'Сессия истекла, войдите заново': 'Oturum süresi doldu. Tekrar giriş yapın',
+  'Аккаунт не найден или отключён': 'Hesap bulunamadı veya kapatıldı',
+  'Аккаунт отключён администратором': 'Hesap yönetici tarafından kapatıldı',
+  'Аккаунт недоступен': 'Hesap kullanılamıyor',
+  'Доступ только для администратора': 'Yalnızca yöneticiler',
+  'Доступ к этому разделу отключён администратором': 'Yönetici bu bölümü kapattı',
+  'Неверный логин или пароль': 'Kullanıcı adı veya parola yanlış',
+  'Пользователь не найден': 'Kullanıcı bulunamadı',
+  'Пользователь с таким логином уже существует': 'Bu kullanıcı adı alınmış',
+  'Этот логин уже занят': 'Bu kullanıcı adı alınmış',
+  'Текущий пароль указан неверно': 'Mevcut parola yanlış',
+  'Нельзя отключить собственный аккаунт': 'Kendi hesabınızı kapatamazsınız',
+  'Нельзя снять роль администратора с самого себя': 'Kendi yönetici rolünüzü kaldıramazsınız',
+  'Нельзя удалить собственный аккаунт': 'Kendi hesabınızı silemezsiniz',
+  'Внутренняя ошибка сервера': 'Sunucu hatası',
+  'Слишком большой размер запроса (максимум 2 МБ)': 'İstek çok büyük (en fazla 2 MB)',
+  'Слишком много попыток. Попробуйте снова через {minutes} мин.':
+    'Çok fazla deneme. {minutes} dk sonra tekrar deneyin.',
+  'Язык не найден': 'Dil bulunamadı',
+  'Слово не найдено': 'Kelime bulunamadı',
+  'Нет доступа': 'Erişim yok',
+  'Предложение не найдено': 'Cümle bulunamadı',
+  'Родительская страница не найдена': 'Üst sayfa bulunamadı',
+  'Страница не найдена': 'Sayfa bulunamadı',
+  'Целевая страница не найдена': 'Hedef sayfa bulunamadı',
+  'Связанная страница не найдена': 'Bağlı sayfa bulunamadı',
+  'Список не найден': 'Liste bulunamadı',
+  'Задача не найдена': 'Görev bulunamadı',
+  'Доска не найдена': 'Pano bulunamadı',
+  'Цвет не найден': 'Renk bulunamadı',
+  'Цвет доски не найден': 'Pano rengi bulunamadı',
+  'Колонка не найдена': 'Sütun bulunamadı',
+  'Карточка не найдена': 'Kart bulunamadı',
+  'Целевая колонка не найдена': 'Hedef sütun bulunamadı',
+  'Подзадача не найдена': 'Alt görev bulunamadı',
+  'Привычка не найдена': 'Alışkanlık bulunamadı',
+  'Регистрация закрыта': 'Kayıt kapalı',
+  'Регистрация временно недоступна (не настроен код приглашения)':
+    'Kayıt kullanılamıyor (davet kodu ayarlı değil)',
+  'Неверный код приглашения': 'Davet kodu yanlış',
+  'Укажите имя': 'Bir ad girin',
+  'Логин должен быть от 3 до 32 символов': 'Kullanıcı adı 3 ile 32 karakter olmalı',
+  'Логин может содержать только латиницу, цифры и _ . -':
+    'Kullanıcı adı yalnızca harf, rakam ve _ . - içerebilir',
+  'Пароль должен быть не короче 8 символов': 'Parola en az 8 karakter olmalı',
+  'Пароль слишком длинный': 'Parola çok uzun',
+};
+
+export function resolveLocale(header: string | undefined): AppLocale {
+  const raw = (header ?? '').toLowerCase();
+  if (raw.startsWith('tr')) return 'tr';
+  if (raw.startsWith('en')) return 'en';
+  return 'ru';
+}
+
+export function normalizeLocale(value: string | null | undefined): AppLocale {
+  if (value === 'en' || value === 'tr' || value === 'ru') return value;
+  return 'ru';
+}
+
+export function t(
+  locale: AppLocale,
+  source: string,
+  params?: Record<string, string | number>,
+): string {
+  const catalog = locale === 'en' ? EN : locale === 'tr' ? TR : null;
+  let text = catalog?.[source] ?? source;
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      text = text.replaceAll(`{${key}}`, String(value));
+    }
+  }
+  return text;
+}
+
+export function apiError(
+  c: Context,
+  source: string,
+  status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503,
+  params?: Record<string, string | number>,
+) {
+  const locale = resolveLocale(c.req.header('accept-language'));
+  return c.json({ error: t(locale, source, params) }, status);
+}

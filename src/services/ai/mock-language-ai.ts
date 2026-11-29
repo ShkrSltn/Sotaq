@@ -1,3 +1,4 @@
+import { t, useLocale } from '@/i18n';
 import type {
   AnalyzeSentenceInput,
   AnalyzeWordInput,
@@ -26,7 +27,7 @@ function tokenizeSentence(sentence: string): string[] {
  */
 export const mockLanguageAIProvider: LanguageAIProvider = {
   id: 'mock-local',
-  label: 'Mock AI (Этап 6)',
+  label: t('Mock AI (Этап 6)'),
   isMock: true,
 
   async analyzeWord(input: AnalyzeWordInput): Promise<WordAnalysisResult> {
@@ -36,19 +37,19 @@ export const mockLanguageAIProvider: LanguageAIProvider = {
     return {
       term,
       reading: `[${term.toLowerCase()}]`,
-      partOfSpeech: 'слово / фраза',
+      partOfSpeech: t('слово / фраза'),
       translation: `Перевод «${term}» (подключится ИИ на Этапе 7)`,
       explanation: `Локальная заготовка разбора для языка «${input.targetLangName}». После подключения AI-модели здесь будут нюансы употребления, оттенки смысла и частые сочетания.`,
       examples: [
         {
           sentence: `Example using "${term}" in everyday context.`,
           translation: `Пример употребления «${term}» в повседневном контексте.`,
-          note: 'Сгенерировано локальным mock-провайдером',
+          note: t('Сгенерировано локальным mock-провайдером'),
         },
         {
           sentence: `Try to notice how "${term}" sounds in a natural sentence.`,
           translation: `Обратите внимание, как «${term}» звучит в живом предложении.`,
-          note: 'Второй шаблонный пример',
+          note: t('Второй шаблонный пример'),
         },
       ],
     };
@@ -62,17 +63,17 @@ export const mockLanguageAIProvider: LanguageAIProvider = {
       {
         sentence: `In practice, "${term}" often appears in short conversations.`,
         translation: `На практике «${term}» часто встречается в коротких диалогах.`,
-        note: 'Разговорный пример (mock)',
+        note: t('Разговорный пример (mock)'),
       },
       {
         sentence: `Writing a note with "${term}" helps lock it into memory.`,
         translation: `Запись примера с «${term}» помогает быстрее закрепить слово.`,
-        note: 'Учебный пример (mock)',
+        note: t('Учебный пример (mock)'),
       },
       {
         sentence: `We heard "${term}" several times while watching a video.`,
         translation: `Мы слышали «${term}» несколько раз во время просмотра видео.`,
-        note: 'Контекстный пример (mock)',
+        note: t('Контекстный пример (mock)'),
       },
     ];
 
@@ -87,9 +88,9 @@ export const mockLanguageAIProvider: LanguageAIProvider = {
     const tokens: SentenceToken[] = rawTokens.map((surface, index) => ({
       surface,
       lemma: surface.toLowerCase(),
-      partOfSpeech: index === 0 ? 'слово' : 'лексема',
+      partOfSpeech: index === 0 ? t('слово') : t('лексема'),
       translation: `Значение «${surface}»`,
-      role: index === 0 ? 'начало фразы' : 'элемент предложения',
+      role: index === 0 ? t('начало фразы') : t('элемент предложения'),
     }));
 
     return {
@@ -99,14 +100,14 @@ export const mockLanguageAIProvider: LanguageAIProvider = {
       tokens,
       rules: [
         {
-          title: 'Порядок слов и структура (mock)',
+          title: t('Порядок слов и структура (mock)'),
           explanation:
-            'На Этапе 7 ИИ автоматически выделит времена, падежи, частицы, предлоги и устойчивые конструкции именно для этого предложения.',
+            t('На Этапе 7 ИИ автоматически выделит времена, падежи, частицы, предлоги и устойчивые конструкции именно для этого предложения.'),
         },
         {
-          title: 'Связь с личным словарём',
+          title: t('Связь с личным словарём'),
           explanation:
-            'Нажмите на любое слово выше, чтобы сразу добавить его в личный словарь и отмечать статус знания.',
+            t('Нажмите на любое слово выше, чтобы сразу добавить его в личный словарь и отмечать статус знания.'),
         },
       ],
     };

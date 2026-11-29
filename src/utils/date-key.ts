@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export function toDateKey(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -41,5 +43,5 @@ export function formatDateKeyRu(dateKey: string): string {
   if (!parsed) {
     return dateKey;
   }
-  return `${parsed.getDate()} ${MONTH_GENITIVE_RU[parsed.getMonth()]}`;
+  return `${parsed.getDate()} ${t(MONTH_GENITIVE_RU[parsed.getMonth()])}`;
 }

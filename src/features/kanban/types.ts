@@ -1,4 +1,5 @@
 import type { IconName } from '@/components/app-icon';
+import { t, useLocale } from '@/i18n';
 
 export type KanbanPriority = 'low' | 'medium' | 'high';
 
@@ -157,7 +158,7 @@ export function hexWithAlpha(hex: string, alpha: number): string {
 
 export function getBoardColorDisplayName(item: Pick<KanbanBoardColorRecord, 'name'>): string {
   const trimmed = item.name.trim();
-  return trimmed.length > 0 ? trimmed : 'Без названия';
+  return trimmed.length > 0 ? trimmed : t('Без названия');
 }
 
 export function formatCompletedTimeOnly(iso: string | null): string | null {
@@ -186,10 +187,10 @@ export function formatDoneGroupHeading(dateKey: string): string {
   const today = addDaysDateKey(0);
   const yesterday = addDaysDateKey(-1);
   if (dateKey === today) {
-    return 'Сегодня';
+    return t('Сегодня');
   }
   if (dateKey === yesterday) {
-    return 'Вчера';
+    return t('Вчера');
   }
   const parts = dateKey.split('-').map(Number);
   if (parts.length !== 3 || parts.some(Number.isNaN)) {
@@ -197,27 +198,27 @@ export function formatDoneGroupHeading(dateKey: string): string {
   }
   const date = new Date(parts[0], parts[1] - 1, parts[2]);
   const weekdays = [
-    'Воскресенье',
-    'Понедельник',
-    'Вторник',
-    'Среда',
-    'Четверг',
-    'Пятница',
-    'Суббота',
+    t('Воскресенье'),
+    t('Понедельник'),
+    t('Вторник'),
+    t('Среда'),
+    t('Четверг'),
+    t('Пятница'),
+    t('Суббота'),
   ];
   const months = [
-    'января',
-    'февраля',
-    'марта',
-    'апреля',
-    'мая',
-    'июня',
-    'июля',
-    'августа',
-    'сентября',
-    'октября',
-    'ноября',
-    'декабря',
+    t('января'),
+    t('февраля'),
+    t('марта'),
+    t('апреля'),
+    t('мая'),
+    t('июня'),
+    t('июля'),
+    t('августа'),
+    t('сентября'),
+    t('октября'),
+    t('ноября'),
+    t('декабря'),
   ];
   const currentYear = new Date().getFullYear();
   const base = `${weekdays[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]}`;
@@ -247,18 +248,18 @@ export function formatCompletedAtLabel(iso: string | null): string | null {
     return `Вчера, ${timePart}`;
   }
   const months = [
-    'янв',
-    'фев',
-    'мар',
-    'апр',
-    'май',
-    'июн',
-    'июл',
-    'авг',
-    'сен',
-    'окт',
-    'ноя',
-    'дек',
+    t('янв'),
+    t('фев'),
+    t('мар'),
+    t('апр'),
+    t('май'),
+    t('июн'),
+    t('июл'),
+    t('авг'),
+    t('сен'),
+    t('окт'),
+    t('ноя'),
+    t('дек'),
   ];
   return `${date.getDate()} ${months[date.getMonth()]}, ${timePart}`;
 }

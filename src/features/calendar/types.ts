@@ -4,10 +4,9 @@ import {
   type KanbanPriority,
   toDateKey,
 } from '@/features/kanban/types';
-import type { BoardColumnOption } from '@/features/todos/todos-repository';
 import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
 
-export type CalendarViewMode = 'day' | 'week' | 'month';
+export type CalendarViewMode = 'day' | 'five_days' | 'week' | 'month';
 export type CalendarSourceFilter = 'all' | 'todo' | 'kanban';
 
 export type CalendarItem = {
@@ -20,6 +19,9 @@ export type CalendarItem = {
   isDone: boolean;
   badgeLabel: string;
   accentColor: string;
+  boardTitle?: string;
+  projectName?: string | null;
+  projectColor?: string | null;
   todo?: TodoItemRecord;
   card?: KanbanCardRecord;
   boardId?: string;
@@ -28,7 +30,6 @@ export type CalendarItem = {
 export type CalendarDataBundle = {
   items: CalendarItem[];
   lists: TodoListRecord[];
-  kanbanTargets: BoardColumnOption[];
   boardsById: Record<string, KanbanBoardData>;
 };
 
@@ -194,6 +195,43 @@ export function buildDayView(dayOffset: number): {
   const weekdayFull = WEEKDAYS_FULL[targetJsDay];
 
   return { day, weekStrip, title, fullHeading, weekdayFull };
+}
+
+export function buildFiveDaysGrid(windowOffset: number): {
+  days: CalendarDayCell[];
+  title: string;
+} {
+  const today = new Date();
+  const todayKey = toDateKey(today);
+  const start = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() + windowOffset * 5,
+  );
+
+  const days: CalendarDayCell[] = [];
+  for (let i = 0; i < 5; i += 1) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const key = toDateKey(d);
+    const jsDay = d.getDay();
+    const weekdayIdx = jsDay === 0 ? 6 : jsDay - 1;
+    days.push({
+      dateKey: key,
+      dayNum: d.getDate(),
+      weekdayShort: WEEKDAYS_SHORT[weekdayIdx],
+      isToday: key === todayKey,
+      isCurrentMonth: d.getMonth() === start.getMonth(),
+      isWeekend: weekdayIdx >= 5,
+    });
+  }
+
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 4);
+  const title =
+    start.getMonth() === end.getMonth()
+      ? `${start.getDate()}–${end.getDate()} ${MONTHS_SHORT[end.getMonth()]} ${end.getFullYear()}`
+      : `${start.getDate()} ${MONTHS_SHORT[start.getMonth()]} – ${end.getDate()} ${MONTHS_SHORT[end.getMonth()]}`;
+
+  return { days, title };
 }
 
 export function buildWeekGrid(weekOffset: number): {

@@ -15,7 +15,7 @@ import {
   getTodayDateKey,
   getTomorrowDateKey,
 } from '@/features/calendar/types';
-import { PRIORITY_META } from '@/features/kanban/types';
+import { hexWithAlpha } from '@/features/kanban/types';
 import type { ThemeColors } from '@/theme/colors';
 
 export const CALENDAR_DRAG_MIME = 'application/x-sotaq-calendar-item';
@@ -77,10 +77,15 @@ export function CalendarItemChip({
         onDragEnd={() => onDragEnd()}
         style={[
           compact ? styles.monthChip : styles.weekChip,
-          {
-            backgroundColor: hovered ? colors.surfaceActive : colors.surfaceSubtle,
-            borderColor: hovered ? colors.muted : colors.line,
-          },
+          item.kind === 'kanban'
+            ? {
+                backgroundColor: hexWithAlpha(item.accentColor, hovered ? 0.2 : 0.11),
+                borderColor: hexWithAlpha(item.accentColor, hovered ? 0.55 : 0.32),
+              }
+            : {
+                backgroundColor: hovered ? colors.surfaceActive : colors.surfaceSubtle,
+                borderColor: hovered ? colors.muted : colors.line,
+              },
           item.isDone ? styles.itemDone : null,
           isDragging ? styles.dragging : null,
           Platform.OS === 'web' ? styles.draggable : null,
@@ -144,16 +149,20 @@ export function CalendarItemChip({
 
         {!compact ? (
           <View style={styles.metaRow}>
-            <View
-              style={[
-                styles.priorityDot,
-                {
-                  backgroundColor: isOverdue
-                    ? colors.danger
-                    : PRIORITY_META[item.priority].dotColor,
-                },
-              ]}
-            />
+            {item.projectName && item.projectColor ? (
+              <View
+                style={[
+                  styles.projectPill,
+                  { backgroundColor: hexWithAlpha(item.projectColor, 0.22) },
+                ]}>
+                <View style={[styles.priorityDot, { backgroundColor: item.projectColor }]} />
+                <Text style={[styles.projectPillText, { color: colors.text }]} numberOfLines={1}>
+                  {item.projectName}
+                </Text>
+              </View>
+            ) : isOverdue ? (
+              <View style={[styles.priorityDot, { backgroundColor: colors.danger }]} />
+            ) : null}
             <Text style={[styles.badgeText, { color: colors.muted }]} numberOfLines={1}>
               {item.badgeLabel}
             </Text>
@@ -350,6 +359,20 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 3,
     flexShrink: 0,
+  },
+  projectPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
+    maxWidth: 112,
+    flexShrink: 0,
+  },
+  projectPillText: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   badgeText: {
     flex: 1,

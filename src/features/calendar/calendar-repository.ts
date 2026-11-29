@@ -9,7 +9,6 @@ import {
 import { type KanbanBoardData, PRIORITY_META } from '@/features/kanban/types';
 import {
   ensureInitialTodoData,
-  listKanbanTargets,
   loadTodoWorkspace,
   updateTodo,
 } from '@/features/todos/todos-repository';
@@ -20,9 +19,8 @@ export async function loadCalendarBundle(
 ): Promise<CalendarDataBundle> {
   await ensureInitialTodoData(db, userId);
 
-  const [todoData, kanbanTargets, boards] = await Promise.all([
+  const [todoData, boards] = await Promise.all([
     loadTodoWorkspace(db, userId),
-    listKanbanTargets(db, userId),
     listBoards(db, userId),
   ]);
 
@@ -42,13 +40,9 @@ export async function loadCalendarBundle(
     listTitleById.set(l.id, l.title);
   }
 
-  const linkedCardIds = new Set<string>();
   const items: CalendarItem[] = [];
 
   for (const todo of todoData.todos) {
-    if (todo.linkedCardId) {
-      linkedCardIds.add(todo.linkedCardId);
-    }
     const listName = todo.listId ? listTitleById.get(todo.listId) : null;
     items.push({
       key: `todo:${todo.id}`,
@@ -58,21 +52,26 @@ export async function loadCalendarBundle(
       dueDate: todo.dueDate,
       priority: todo.priority,
       isDone: todo.isDone,
-      badgeLabel: todo.linkedCard?.columnTitle
-        ? todo.linkedCard.columnTitle
-        : listName ?? 'Задача',
-      accentColor: todo.linkedCard?.columnAccent ?? PRIORITY_META[todo.priority].dotColor,
+      badgeLabel: listName ?? 'Задача',
+      accentColor: PRIORITY_META[todo.priority].dotColor,
       todo,
     });
   }
 
+  const hasMultipleBoards = Object.keys(boardsById).length > 1;
+
   for (const bd of Object.values(boardsById)) {
     const colById = new Map(bd.columns.map((c) => [c.id, c]));
+    const colorById = new Map(bd.colors.map((c) => [c.id, c]));
     for (const card of bd.cards) {
-      if (linkedCardIds.has(card.id)) {
-        continue;
-      }
       const col = colById.get(card.columnId);
+      const boardColor = card.colorId ? (colorById.get(card.colorId) ?? null) : null;
+      const colTitle = col ? col.title : '';
+      const badgeLabel = hasMultipleBoards
+        ? colTitle
+          ? `${bd.board.title} · ${colTitle}`
+          : bd.board.title
+        : colTitle || bd.board.title;
       items.push({
         key: `kanban:${card.id}`,
         kind: 'kanban',
@@ -81,8 +80,11 @@ export async function loadCalendarBundle(
         dueDate: card.dueDate,
         priority: card.priority,
         isDone: Boolean(col?.isDoneColumn),
-        badgeLabel: col ? col.title : bd.board.title,
-        accentColor: col?.accent ?? PRIORITY_META[card.priority].dotColor,
+        badgeLabel,
+        accentColor: boardColor?.color ?? col?.accent ?? PRIORITY_META[card.priority].dotColor,
+        boardTitle: bd.board.title,
+        projectName: boardColor?.name.trim() || null,
+        projectColor: boardColor?.color ?? null,
         card,
         boardId: bd.board.id,
       });
@@ -92,7 +94,6 @@ export async function loadCalendarBundle(
   return {
     items,
     lists: todoData.lists,
-    kanbanTargets,
     boardsById,
   };
 }
@@ -108,10 +109,4 @@ export async function rescheduleCalendarItem(
   }
 
   await updateCard(db, item.id, { dueDate: nextDueDate });
-  // Keep any linked todo in sync if one points to this card
-  await db.runAsync(
-    'UPDATE todos SET due_date = ? WHERE linked_card_id = ?;',
-    nextDueDate,
-    item.id,
-  );
 }

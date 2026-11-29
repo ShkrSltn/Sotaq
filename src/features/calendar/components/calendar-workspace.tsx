@@ -21,7 +21,8 @@ import { AppIcon } from '@/components/app-icon';
 import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
 import { DragTrashZone } from '@/components/drag-trash-zone';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { HistoryToast, UndoRedoButtons } from '@/components/undo-redo-bar';
+import { useToast } from '@/components/toast-context';
+import { UndoRedoButtons } from '@/components/undo-redo-bar';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
@@ -35,6 +36,7 @@ import {
 } from '@/features/calendar/components/calendar-item-chip';
 import {
   buildDayView,
+  buildFiveDaysGrid,
   buildMonthGrid,
   buildWeekGrid,
   CALENDAR_WEEKDAYS,
@@ -57,18 +59,14 @@ import {
   toggleSubtask,
   updateCard,
 } from '@/features/kanban/kanban-repository';
-import type { KanbanPriority } from '@/features/kanban/types';
 import { CreateTodoModal } from '@/features/todos/components/create-todo-modal';
 import { TodoDetailModal } from '@/features/todos/components/todo-detail-modal';
 import {
   createTodo,
   deleteTodo,
-  sendTodoToKanban,
   toggleTodoDone,
-  unlinkTodoFromKanban,
   updateTodo,
 } from '@/features/todos/todos-repository';
-import type { TodoPriority } from '@/features/todos/types';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
@@ -84,11 +82,25 @@ type CalendarUndoEntry =
       nextDone: boolean;
     };
 
-const SOURCE_LABELS: Record<CalendarSourceFilter, string> = {
-  all: 'Все',
-  todo: 'Задачи',
-  kanban: 'Доска',
-};
+const MONTHS_SHORT_RU = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'май',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
+] as const;
+
+function getMonthShortFromDateKey(dateKey: string): string {
+  const idx = Number(dateKey.split('-')[1]) - 1;
+  return idx >= 0 && idx < 12 ? MONTHS_SHORT_RU[idx] : '';
+}
 
 export function CalendarWorkspace() {
   const db = useDatabase();
@@ -101,9 +113,10 @@ export function CalendarWorkspace() {
 
   const [bundle, setBundle] = useState<CalendarDataBundle | null>(null);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<CalendarViewMode>('week');
+  const [viewMode, setViewMode] = useState<CalendarViewMode>('five_days');
   const [offset, setOffset] = useState(0);
   const [sourceFilter, setSourceFilter] = useState<CalendarSourceFilter>('all');
+  const [boardFilter, setBoardFilter] = useState<'all' | string>('all');
   const [hideCompleted, setHideCompleted] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(true);
   const [mobileInboxOpen, setMobileInboxOpen] = useState(false);
@@ -147,24 +160,22 @@ export function CalendarWorkspace() {
   const pastRef = useRef<CalendarUndoEntry[]>([]);
   const futureRef = useRef<CalendarUndoEntry[]>([]);
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const globalToast = useToast();
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => setToast(null), 1900);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
+  const showToast = useCallback(
+    (msg: string) => {
+      const lower = msg.toLowerCase();
+      const tone = lower.includes('удален')
+        ? 'danger'
+        : lower.startsWith('отменено') || lower.startsWith('возвращено')
+          ? 'undo'
+          : lower.startsWith('перенесено')
+            ? 'success'
+            : 'info';
+      globalToast.show({ title: msg, tone });
+    },
+    [globalToast],
+  );
 
   const syncHistory = useCallback(() => {
     setHistoryMeta({
@@ -291,6 +302,10 @@ export function CalendarWorkspace() {
         event.preventDefault();
         setViewMode('day');
         setOffset(0);
+      } else if (event.code === 'Digit5') {
+        event.preventDefault();
+        setViewMode('five_days');
+        setOffset(0);
       } else if (event.code === 'KeyW') {
         event.preventDefault();
         setViewMode('week');
@@ -307,10 +322,18 @@ export function CalendarWorkspace() {
 
   const todayKey = getTodayDateKey();
   const dayData = useMemo(() => buildDayView(offset), [offset]);
+  const fiveDaysData = useMemo(() => buildFiveDaysGrid(offset), [offset]);
   const weekData = useMemo(() => buildWeekGrid(offset), [offset]);
   const monthData = useMemo(() => buildMonthGrid(offset), [offset]);
+  const multiDayData = viewMode === 'five_days' ? fiveDaysData : weekData;
   const periodTitle =
-    viewMode === 'day' ? dayData.title : viewMode === 'week' ? weekData.title : monthData.title;
+    viewMode === 'day'
+      ? dayData.title
+      : viewMode === 'five_days'
+        ? fiveDaysData.title
+        : viewMode === 'week'
+          ? weekData.title
+          : monthData.title;
   const defaultNewTodoDate = viewMode === 'day' ? dayData.day.dateKey : todayKey;
 
   function openDayView(dateKey: string) {
@@ -318,6 +341,11 @@ export function CalendarWorkspace() {
     setViewMode('day');
     setOffset(getDayOffsetForDateKey(dateKey));
   }
+
+  const allBoards = useMemo(
+    () => (bundle ? Object.values(bundle.boardsById).map((bd) => bd.board) : []),
+    [bundle],
+  );
 
   const filteredItems = useMemo(() => {
     if (!bundle) {
@@ -327,12 +355,15 @@ export function CalendarWorkspace() {
       if (sourceFilter !== 'all' && item.kind !== sourceFilter) {
         return false;
       }
+      if (boardFilter !== 'all' && item.kind === 'kanban' && item.boardId !== boardFilter) {
+        return false;
+      }
       if (hideCompleted && item.isDone) {
         return false;
       }
       return true;
     });
-  }, [bundle, sourceFilter, hideCompleted]);
+  }, [bundle, sourceFilter, boardFilter, hideCompleted]);
 
   const itemsByDate = useMemo(() => {
     const map = new Map<string, CalendarItem[]>();
@@ -597,15 +628,30 @@ export function CalendarWorkspace() {
   }
 
   function renderInboxContent() {
+    const todoUnscheduled = unscheduledItems.filter((i) => i.kind === 'todo');
+    const kanbanUnscheduled = unscheduledItems.filter((i) => i.kind === 'kanban');
+
     return (
       <>
+        {hoverUnscheduled ? (
+          <View
+            style={[
+              styles.inboxDropBanner,
+              { backgroundColor: colors.surface, borderColor: colors.accent },
+            ]}>
+            <Text style={[styles.inboxDropBannerText, { color: colors.text }]}>
+              Отпустите, чтобы убрать дату
+            </Text>
+          </View>
+        ) : null}
+
         {overdueItems.length > 0 ? (
-          <View style={[styles.overdueBlock, { borderBottomColor: colors.line }]}>
+          <View style={[styles.inboxSection, { borderBottomColor: colors.line }]}>
             <View style={styles.overdueHeader}>
               <View style={styles.overdueTitleRow}>
                 <View style={[styles.overdueDot, { backgroundColor: colors.danger }]} />
-                <Text style={[styles.overdueTitle, { color: colors.danger }]}>
-                  Просрочено ({overdueItems.length})
+                <Text style={[styles.inboxSectionLabel, { color: colors.danger }]}>
+                  ПРОСРОЧЕНО · {overdueItems.length}
                 </Text>
               </View>
 
@@ -625,26 +671,47 @@ export function CalendarWorkspace() {
           </View>
         ) : null}
 
-        <View style={styles.unscheduledSection}>
-          <View style={styles.unscheduledHeader}>
-            <Text style={[styles.unscheduledTitle, { color: colors.text }]}>
-              Без срока ({unscheduledItems.length})
-            </Text>
-            <Text style={[styles.unscheduledHint, { color: colors.muted }]}>
-              {hoverUnscheduled ? 'Отпустите, чтобы убрать дату' : 'Перетащите на нужный день'}
+        {unscheduledItems.length === 0 ? (
+          <View style={styles.inboxSectionLast}>
+            <Text style={[styles.emptyInboxText, { color: colors.muted }]}>
+              Все активные дела запланированы
             </Text>
           </View>
+        ) : (
+          <>
+            {todoUnscheduled.length > 0 ? (
+              <View
+                style={[
+                  kanbanUnscheduled.length > 0 ? styles.inboxSection : styles.inboxSectionLast,
+                  { borderBottomColor: colors.line },
+                ]}>
+                <View style={styles.inboxSubgroupHeader}>
+                  <AppIcon name="todos" size={11} color={colors.muted} />
+                  <Text style={[styles.inboxSectionLabel, { color: colors.muted }]}>
+                    ЗАДАЧИ · {todoUnscheduled.length}
+                  </Text>
+                </View>
+                <View style={styles.inboxList}>
+                  {todoUnscheduled.map((item) => renderChip(item))}
+                </View>
+              </View>
+            ) : null}
 
-          <View style={styles.inboxList}>
-            {unscheduledItems.length === 0 ? (
-              <Text style={[styles.emptyInboxText, { color: colors.muted }]}>
-                Все активные дела запланированы
-              </Text>
-            ) : (
-              unscheduledItems.map((item) => renderChip(item))
-            )}
-          </View>
-        </View>
+            {kanbanUnscheduled.length > 0 ? (
+              <View style={styles.inboxSectionLast}>
+                <View style={styles.inboxSubgroupHeader}>
+                  <AppIcon name="kanban" size={11} color={colors.muted} />
+                  <Text style={[styles.inboxSectionLabel, { color: colors.muted }]}>
+                    ДОСКА · {kanbanUnscheduled.length}
+                  </Text>
+                </View>
+                <View style={styles.inboxList}>
+                  {kanbanUnscheduled.map((item) => renderChip(item))}
+                </View>
+              </View>
+            ) : null}
+          </>
+        )}
       </>
     );
   }
@@ -653,7 +720,6 @@ export function CalendarWorkspace() {
     return <ScreenLoader />;
   }
 
-  const hasActiveFilter = sourceFilter !== 'all' || hideCompleted;
   const dayPopoverItems = dayPopover ? itemsByDate.get(dayPopover.dateKey) ?? [] : [];
   const currentDayItems = itemsByDate.get(dayData.day.dateKey) ?? [];
   const activeDayItems = currentDayItems.filter((item) => !item.isDone);
@@ -716,6 +782,7 @@ export function CalendarWorkspace() {
               {(
                 [
                   { key: 'day', label: 'День' },
+                  { key: 'five_days', label: '5 дней' },
                   { key: 'week', label: 'Неделя' },
                   { key: 'month', label: 'Месяц' },
                 ] as const
@@ -749,8 +816,43 @@ export function CalendarWorkspace() {
         <View style={styles.toolbarRight}>
           {isDesktop ? (
             <>
+              {/* Direct 1-click Source Filter Pills */}
+              <View
+                style={[
+                  styles.segmented,
+                  { backgroundColor: colors.surface, borderColor: colors.line },
+                ]}>
+                {(
+                  [
+                    { key: 'all', label: 'Все' },
+                    { key: 'todo', label: 'Задачи' },
+                    { key: 'kanban', label: 'Доска' },
+                  ] as const
+                ).map((opt) => {
+                  const active = sourceFilter === opt.key;
+                  return (
+                    <RipplePressable
+                      key={opt.key}
+                      onPress={() => setSourceFilter(opt.key)}
+                      style={StyleSheet.flatten([
+                        styles.segBtn,
+                        active ? { backgroundColor: colors.surfaceActive } : null,
+                      ])}>
+                      <Text
+                        style={[
+                          styles.segText,
+                          { color: active ? colors.text : colors.muted },
+                        ]}>
+                        {opt.label}
+                      </Text>
+                    </RipplePressable>
+                  );
+                })}
+              </View>
+
               <View ref={filterBtnRef} collapsable={false}>
                 <RipplePressable
+                  accessibilityLabel="Дополнительные фильтры"
                   onPress={() => {
                     measureAnchor(filterBtnRef.current, (rect) => {
                       setFilterAnchor(rect);
@@ -758,47 +860,29 @@ export function CalendarWorkspace() {
                     });
                   }}
                   style={StyleSheet.flatten([
-                    styles.filterBtn,
+                    styles.filterIconOnlyBtn,
                     {
                       backgroundColor:
-                        hasActiveFilter || filterMenuOpen ? colors.surfaceActive : colors.surface,
+                        hideCompleted || boardFilter !== 'all' || filterMenuOpen
+                          ? colors.surfaceActive
+                          : colors.surface,
                       borderColor:
-                        hasActiveFilter || filterMenuOpen ? colors.text : colors.line,
+                        hideCompleted || boardFilter !== 'all' || filterMenuOpen
+                          ? colors.text
+                          : colors.line,
                     },
                   ])}>
-                  <AppIcon name="filter" size="xs" color={colors.muted} />
-                  <Text
-                    style={[
-                      styles.filterBtnText,
-                      { color: hasActiveFilter ? colors.text : colors.muted },
-                    ]}>
-                    {sourceFilter === 'all' ? 'Фильтр' : SOURCE_LABELS[sourceFilter]}
-                    {hideCompleted ? ' · активные' : ''}
-                  </Text>
-                  <AppIcon name="chevronDown" size={11} color={colors.muted} />
+                  <AppIcon
+                    name="filter"
+                    size="xs"
+                    color={
+                      hideCompleted || boardFilter !== 'all' || filterMenuOpen
+                        ? colors.text
+                        : colors.muted
+                    }
+                  />
                 </RipplePressable>
               </View>
-
-              <RipplePressable
-                onPress={() => setInboxOpen((v) => !v)}
-                style={StyleSheet.flatten([
-                  styles.filterBtn,
-                  {
-                    backgroundColor: inboxOpen ? colors.surfaceActive : colors.surface,
-                    borderColor: inboxOpen ? colors.text : colors.line,
-                  },
-                ])}>
-                {overdueItems.length > 0 ? (
-                  <View style={[styles.overdueDot, { backgroundColor: colors.danger }]} />
-                ) : null}
-                <Text
-                  style={[
-                    styles.filterBtnText,
-                    { color: inboxOpen ? colors.text : colors.muted },
-                  ]}>
-                  Входящие ({inboxCount})
-                </Text>
-              </RipplePressable>
 
               <View style={[styles.divider, { backgroundColor: colors.line }]} />
 
@@ -869,6 +953,7 @@ export function CalendarWorkspace() {
             {(
               [
                 { key: 'day', label: 'День' },
+                { key: 'five_days', label: '5 дн.' },
                 { key: 'week', label: 'Неделя' },
                 { key: 'month', label: 'Месяц' },
               ] as const
@@ -1181,10 +1266,10 @@ export function CalendarWorkspace() {
                     </ScrollView>
                   </WebDragBox>
                 </View>
-          ) : viewMode === 'week' ? (
+          ) : viewMode === 'week' || viewMode === 'five_days' ? (
             isDesktop ? (
               <View style={styles.weekGridDesktop}>
-                {weekData.days.map((day) => {
+                {multiDayData.days.map((day) => {
                   const dayItems = itemsByDate.get(day.dateKey) ?? [];
                   const isHover = hoverDateKey === day.dateKey;
                   const isAddingHere = inlineAddDateKey === day.dateKey;
@@ -1236,58 +1321,81 @@ export function CalendarWorkspace() {
                           accessibilityLabel={`Открыть день ${day.dateKey}`}
                           onPress={() => openDayView(day.dateKey)}
                           style={styles.weekColTitleGroup}>
-                          <Text
-                            style={[
-                              styles.weekdayLabel,
-                              {
-                                color: day.isToday
-                                  ? colors.text
-                                  : day.isWeekend
-                                    ? colors.muted
-                                    : colors.muted,
-                                opacity: day.isWeekend && !day.isToday ? 0.65 : 1,
-                              },
-                            ]}>
-                            {day.weekdayShort}
-                          </Text>
                           <View
                             style={[
-                              styles.dayNumCircle,
-                              day.isToday ? { backgroundColor: colors.accent } : null,
+                              styles.dayNumBox,
+                              {
+                                backgroundColor: day.isToday
+                                  ? colors.accent
+                                  : colors.surfaceSubtle,
+                              },
                             ]}>
                             <Text
                               style={[
-                                styles.dayNumLabel,
+                                styles.dayNumBoxText,
                                 { color: day.isToday ? colors.accentText : colors.text },
                               ]}>
                               {day.dayNum}
                             </Text>
                           </View>
-                          {dayItems.length > 0 ? (
-                            <Text style={[styles.colCountMeta, { color: colors.muted }]}>
-                              {dayItems.length}
+
+                          <View style={styles.dayMetaCol}>
+                            <Text
+                              style={[
+                                styles.dayMetaWeekday,
+                                {
+                                  color: day.isToday ? colors.text : colors.text,
+                                  opacity: day.isWeekend && !day.isToday ? 0.72 : 1,
+                                },
+                              ]}
+                              numberOfLines={1}>
+                              {day.isToday ? 'Сегодня' : day.weekdayShort}
                             </Text>
-                          ) : null}
+                            <Text style={[styles.dayMetaMonth, { color: colors.muted }]}>
+                              {day.isToday
+                                ? `${day.weekdayShort.toLowerCase()} · ${getMonthShortFromDateKey(day.dateKey)}`
+                                : getMonthShortFromDateKey(day.dateKey)}
+                            </Text>
+                          </View>
                         </Pressable>
 
-                        <RipplePressable
-                          accessibilityLabel={`Быстро добавить на ${day.dateKey}`}
-                          onPress={() => {
-                            if (isAddingHere) {
-                              setInlineAddDateKey(null);
-                              setInlineAddDraft('');
-                            } else {
-                              setInlineAddDateKey(day.dateKey);
-                              setInlineAddDraft('');
-                            }
-                          }}
-                          style={styles.colAddBtn}>
-                          <AppIcon
-                            name={isAddingHere ? 'close' : 'plus'}
-                            size="xs"
-                            color={colors.muted}
-                          />
-                        </RipplePressable>
+                        <View style={styles.weekColHeaderRight}>
+                          {dayItems.length > 0 ? (
+                            <View
+                              style={[
+                                styles.colCountPill,
+                                {
+                                  backgroundColor: day.isToday
+                                    ? colors.surface
+                                    : colors.surfaceSubtle,
+                                  borderColor: colors.line,
+                                },
+                              ]}>
+                              <Text style={[styles.colCountPillText, { color: colors.muted }]}>
+                                {dayItems.length}
+                              </Text>
+                            </View>
+                          ) : null}
+
+                          <RipplePressable
+                            accessibilityLabel={`Быстро добавить на ${day.dateKey}`}
+                            onPress={() => {
+                              if (isAddingHere) {
+                                setInlineAddDateKey(null);
+                                setInlineAddDraft('');
+                              } else {
+                                setInlineAddDateKey(day.dateKey);
+                                setInlineAddDraft('');
+                              }
+                            }}
+                            style={styles.colAddBtn}>
+                            <AppIcon
+                              name={isAddingHere ? 'close' : 'plus'}
+                              size="xs"
+                              color={colors.muted}
+                            />
+                          </RipplePressable>
+                        </View>
                       </View>
 
                       <ScrollView
@@ -1366,7 +1474,7 @@ export function CalendarWorkspace() {
                 style={styles.mobileScroll}
                 contentContainerStyle={styles.mobileDaysList}
                 keyboardShouldPersistTaps="handled">
-                {weekData.days.map((day) => {
+                {multiDayData.days.map((day) => {
                   const dayItems = itemsByDate.get(day.dateKey) ?? [];
                   return (
                     <View
@@ -1663,62 +1771,150 @@ export function CalendarWorkspace() {
           )}
         </View>
 
-        {/* Desktop Right Panel: Overdue + Unscheduled */}
-        {isDesktop && inboxOpen ? (
-          <WebDragBox
-            onDragOver={(event) => {
-              if (!draggingKey) {
-                return;
-              }
-              event.preventDefault();
-              event.stopPropagation();
-              if (event.dataTransfer) {
-                event.dataTransfer.dropEffect = 'move';
-              }
-              if (!hoverUnscheduled) {
-                setHoverUnscheduled(true);
-              }
-            }}
-            onDragLeave={() => setHoverUnscheduled(false)}
-            onDrop={(event) => handleDropOnDate(event, null)}
-            style={[
-              styles.inboxPane,
-              {
-                backgroundColor: hoverUnscheduled ? colors.surfaceActive : colors.surface,
-                borderColor: hoverUnscheduled ? colors.accent : colors.line,
-              },
-            ]}>
-            <ScrollView
-              style={styles.weekColScroll}
-              contentContainerStyle={styles.inboxScrollContent}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled">
-              {renderInboxContent()}
-            </ScrollView>
+        {/* Desktop Right Panel: Collapsible Inbox Rail (Expanded vs Compact Rail) */}
+        {isDesktop ? (
+          inboxOpen ? (
+            <WebDragBox
+              onDragOver={(event) => {
+                if (!draggingKey) {
+                  return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.dataTransfer) {
+                  event.dataTransfer.dropEffect = 'move';
+                }
+                if (!hoverUnscheduled) {
+                  setHoverUnscheduled(true);
+                }
+              }}
+              onDragLeave={() => setHoverUnscheduled(false)}
+              onDrop={(event) => handleDropOnDate(event, null)}
+              style={[
+                styles.inboxPane,
+                {
+                  backgroundColor: hoverUnscheduled ? colors.surfaceActive : colors.surfaceSubtle,
+                  borderColor: hoverUnscheduled ? colors.accent : colors.line,
+                },
+              ]}>
+              {/* Distinct Panel Header with Explicit Collapse Button */}
+              <View
+                style={[
+                  styles.inboxPaneHeader,
+                  { borderBottomColor: colors.line, backgroundColor: colors.surface },
+                ]}>
+                <View style={styles.inboxPaneHeaderLeft}>
+                  <AppIcon name="list" size="xs" color={colors.muted} />
+                  <Text style={[styles.inboxPaneHeaderTitle, { color: colors.text }]}>
+                    Входящие
+                  </Text>
+                  <View style={[styles.inboxCountBadge, { backgroundColor: colors.surfaceSubtle }]}>
+                    <Text style={[styles.inboxCountBadgeText, { color: colors.muted }]}>
+                      {inboxCount}
+                    </Text>
+                  </View>
+                </View>
 
-            {/* Minimalist Quick-Add into Unscheduled */}
-            <View style={[styles.inboxQuickAdd, { borderTopColor: colors.line }]}>
-              <TextInput
-                value={unscheduledDraft}
-                onChangeText={setUnscheduledDraft}
-                onSubmitEditing={handleUnscheduledQuickAdd}
-                placeholder="Без срока…"
-                placeholderTextColor={colors.muted}
-                style={[styles.inboxQuickInput, { color: colors.text }]}
-              />
+                <RipplePressable
+                  accessibilityLabel="Свернуть панель входящих"
+                  onPress={() => setInboxOpen(false)}
+                  style={StyleSheet.flatten([
+                    styles.inboxCloseBtn,
+                    { backgroundColor: colors.surfaceSubtle },
+                  ])}>
+                  <AppIcon name="chevronRight" size={13} color={colors.muted} />
+                </RipplePressable>
+              </View>
+
+              <ScrollView
+                style={styles.weekColScroll}
+                contentContainerStyle={styles.inboxScrollContent}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled">
+                {renderInboxContent()}
+              </ScrollView>
+
+              {/* Minimalist Quick-Add into Unscheduled */}
+              <View style={[styles.inboxQuickAdd, { borderTopColor: colors.line }]}>
+                <TextInput
+                  value={unscheduledDraft}
+                  onChangeText={setUnscheduledDraft}
+                  onSubmitEditing={handleUnscheduledQuickAdd}
+                  placeholder="Без срока…"
+                  placeholderTextColor={colors.muted}
+                  style={[styles.inboxQuickInput, { color: colors.text }]}
+                />
+                <RipplePressable
+                  accessibilityLabel="Добавить задачу без срока"
+                  disabled={unscheduledDraft.trim().length === 0}
+                  onPress={handleUnscheduledQuickAdd}
+                  style={StyleSheet.flatten([
+                    styles.inboxQuickBtn,
+                    { backgroundColor: colors.surfaceSubtle },
+                    unscheduledDraft.trim().length === 0 ? styles.disabled : null,
+                  ])}>
+                  <AppIcon name="plus" size="xs" color={colors.text} />
+                </RipplePressable>
+              </View>
+            </WebDragBox>
+          ) : (
+            <WebDragBox
+              onDragOver={(event) => {
+                if (!draggingKey) {
+                  return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.dataTransfer) {
+                  event.dataTransfer.dropEffect = 'move';
+                }
+                if (!hoverUnscheduled) {
+                  setHoverUnscheduled(true);
+                }
+              }}
+              onDragLeave={() => setHoverUnscheduled(false)}
+              onDrop={(event) => handleDropOnDate(event, null)}
+              style={[
+                styles.inboxCollapsedRail,
+                {
+                  backgroundColor: hoverUnscheduled ? colors.surfaceActive : colors.surfaceSubtle,
+                  borderColor: hoverUnscheduled ? colors.accent : colors.line,
+                },
+              ]}>
               <RipplePressable
-                accessibilityLabel="Добавить задачу без срока"
-                disabled={unscheduledDraft.trim().length === 0}
-                onPress={handleUnscheduledQuickAdd}
-                style={StyleSheet.flatten([
-                  styles.inboxQuickBtn,
-                  { backgroundColor: colors.surfaceSubtle },
-                  unscheduledDraft.trim().length === 0 ? styles.disabled : null,
-                ])}>
-                <AppIcon name="plus" size="xs" color={colors.text} />
+                accessibilityLabel="Развернуть панель входящих"
+                onPress={() => setInboxOpen(true)}
+                style={styles.inboxCollapsedHit}>
+                <View
+                  style={[
+                    styles.inboxCloseBtn,
+                    { backgroundColor: colors.surface },
+                  ]}>
+                  <AppIcon name="chevronLeft" size={13} color={colors.text} />
+                </View>
+
+                <View style={styles.inboxCollapsedCenter}>
+                  <AppIcon name="list" size="sm" color={colors.muted} />
+                  <View
+                    style={[
+                      styles.inboxCollapsedBadge,
+                      {
+                        backgroundColor:
+                          overdueItems.length > 0 ? colors.dangerBg : colors.surface,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.inboxCollapsedBadgeText,
+                        { color: overdueItems.length > 0 ? colors.danger : colors.text },
+                      ]}>
+                      {inboxCount}
+                    </Text>
+                  </View>
+                </View>
               </RipplePressable>
-            </View>
-          </WebDragBox>
+            </WebDragBox>
+          )
         ) : null}
       </View>
 
@@ -1760,6 +1956,43 @@ export function CalendarWorkspace() {
             <Text style={[styles.menuRowText, { color: colors.text }]}>Скрывать выполненные</Text>
             {hideCompleted ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
           </RipplePressable>
+
+          {allBoards.length > 1 ? (
+            <>
+              <View style={[styles.popoverDivider, { backgroundColor: colors.line }]} />
+              <RipplePressable
+                onPress={() => setBoardFilter('all')}
+                style={StyleSheet.flatten([
+                  styles.menuRow,
+                  boardFilter === 'all' ? { backgroundColor: colors.surfaceActive } : null,
+                ])}>
+                <Text style={[styles.menuRowText, { color: colors.text }]}>Все доски</Text>
+                {boardFilter === 'all' ? (
+                  <AppIcon name="check" size="xs" color={colors.text} />
+                ) : null}
+              </RipplePressable>
+              {allBoards.map((board) => {
+                const active = boardFilter === board.id;
+                return (
+                  <RipplePressable
+                    key={board.id}
+                    onPress={() => setBoardFilter(board.id)}
+                    style={StyleSheet.flatten([
+                      styles.menuRow,
+                      active ? { backgroundColor: colors.surfaceActive } : null,
+                    ])}>
+                    <AppIcon name="kanban" size={12} color={colors.muted} />
+                    <Text
+                      style={[styles.menuRowText, { color: colors.text }]}
+                      numberOfLines={1}>
+                      {board.title}
+                    </Text>
+                    {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
+                  </RipplePressable>
+                );
+              })}
+            </>
+          ) : null}
         </View>
       </AnchoredPopover>
 
@@ -1894,7 +2127,6 @@ export function CalendarWorkspace() {
           title: string;
           notes: string;
           listId: string | null;
-          priority: TodoPriority;
           dueDate: string | null;
         }) => {
           if (!userId) {
@@ -1909,7 +2141,6 @@ export function CalendarWorkspace() {
       <TodoDetailModal
         todo={selectedTodo}
         lists={bundle.lists}
-        kanbanTargets={bundle.kanbanTargets}
         onClose={() => setSelectedTodoId(null)}
         onSave={async (todoId, patch) => {
           await updateTodo(db, todoId, patch);
@@ -1924,20 +2155,17 @@ export function CalendarWorkspace() {
           setSelectedTodoId(null);
           await refresh();
         }}
-        onSendToKanban={async (todoId, boardId, columnId) => {
-          await sendTodoToKanban(db, todoId, boardId, columnId);
-          await refresh();
-        }}
-        onUnlinkKanban={async (todoId) => {
-          await unlinkTodoFromKanban(db, todoId);
-          await refresh();
-        }}
       />
 
       {/* Kanban Card Detail Modal */}
       <CardDetailModal
         card={selectedCardContext?.card ?? null}
         columns={selectedCardContext?.columns ?? []}
+        boardColors={
+          selectedCardRef?.boardId
+            ? (bundle?.boardsById[selectedCardRef.boardId]?.colors ?? [])
+            : []
+        }
         cardIndex={selectedCardContext?.cardIndex ?? 0}
         columnCardCount={selectedCardContext?.columnCardCount ?? 0}
         onClose={() => setSelectedCardRef(null)}
@@ -1946,8 +2174,7 @@ export function CalendarWorkspace() {
           patch: {
             title: string;
             description: string;
-            priority: KanbanPriority;
-            dueDate: string | null;
+            colorId?: string | null;
           },
         ) => {
           await updateCard(db, cardId, patch);
@@ -1990,7 +2217,7 @@ export function CalendarWorkspace() {
         onDropDelete={handleDropTrash}
       />
 
-      <HistoryToast message={toast} colors={colors} />
+
     </View>
     </ContentFade>
   );
@@ -2106,6 +2333,14 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  filterIconOnlyBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   filterBtnText: {
     fontSize: 12,
     fontWeight: '600',
@@ -2209,6 +2444,53 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
+  dayNumBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayNumBoxText: {
+    fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  dayMetaCol: {
+    gap: 0,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  dayMetaWeekday: {
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 14,
+  },
+  dayMetaMonth: {
+    fontSize: 10,
+    fontWeight: '600',
+    lineHeight: 13,
+  },
+  weekColHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexShrink: 0,
+  },
+  colCountPill: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  colCountPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
   colCountMeta: {
     fontSize: 11,
     fontWeight: '600',
@@ -2273,7 +2555,35 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   inboxScrollContent: {
-    paddingBottom: 8,
+    paddingBottom: 10,
+  },
+  inboxDropBanner: {
+    margin: 10,
+    marginBottom: 2,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+  },
+  inboxDropBannerText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  inboxSection: {
+    padding: 10,
+    gap: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  inboxSectionLast: {
+    padding: 10,
+    gap: 8,
+  },
+  inboxSectionLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.6,
   },
   overdueBlock: {
     padding: 9,
@@ -2322,6 +2632,85 @@ const styles = StyleSheet.create({
   },
   unscheduledHint: {
     fontSize: 11,
+  },
+  inboxPaneHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  inboxPaneHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  inboxPaneHeaderTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  inboxCountBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 999,
+  },
+  inboxCountBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  inboxCloseBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inboxCollapsedRail: {
+    width: 44,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  inboxCollapsedHit: {
+    flex: 1,
+    alignItems: 'center',
+    paddingTop: 10,
+    gap: 14,
+  },
+  inboxCollapsedCenter: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  inboxCollapsedBadge: {
+    minWidth: 22,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 999,
+    alignItems: 'center',
+  },
+  inboxCollapsedBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  inboxSplitWrap: {
+    gap: 12,
+  },
+  inboxSubgroup: {
+    gap: 6,
+  },
+  inboxSubgroupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 2,
+  },
+  inboxSubgroupLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   inboxList: {
     gap: 6,

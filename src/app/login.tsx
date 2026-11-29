@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,6 +19,7 @@ export default function LoginScreen() {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +30,7 @@ export default function LoginScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(username, password);
+      await login(username.trim(), password);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка входа');
     } finally {
@@ -51,7 +53,7 @@ export default function LoginScreen() {
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.text }]}>Sotaq</Text>
             <Text style={[styles.subtitle, { color: colors.muted }]}>
-              Войдите под своим локальным аккаунтом
+              Войдите в свой аккаунт
             </Text>
           </View>
 
@@ -63,6 +65,7 @@ export default function LoginScreen() {
                 onChangeText={setUsername}
                 autoCapitalize="none"
                 autoCorrect={false}
+                autoComplete="username"
                 placeholder="Логин"
                 placeholderTextColor={colors.muted}
                 style={[
@@ -77,12 +80,22 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.field}>
-              <Text style={[styles.label, { color: colors.muted }]}>Пароль</Text>
+              <View style={styles.labelRow}>
+                <Text style={[styles.label, { color: colors.muted }]}>Пароль</Text>
+                <Pressable
+                  hitSlop={8}
+                  onPress={() => setShowPassword((prev) => !prev)}>
+                  <Text style={[styles.togglePwdText, { color: colors.muted }]}>
+                    {showPassword ? 'Скрыть' : 'Показать'}
+                  </Text>
+                </Pressable>
+              </View>
               <TextInput
                 value={password}
                 onChangeText={setPassword}
                 onSubmitEditing={handleSubmit}
-                secureTextEntry
+                secureTextEntry={!showPassword}
+                autoComplete="password"
                 placeholder="Пароль"
                 placeholderTextColor={colors.muted}
                 returnKeyType="done"
@@ -160,11 +173,20 @@ const styles = StyleSheet.create({
   field: {
     gap: 6,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   label: {
     fontSize: 12,
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
+  },
+  togglePwdText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
   input: {
     borderRadius: 12,

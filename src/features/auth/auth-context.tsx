@@ -12,12 +12,11 @@ import { useDatabaseState } from '@/db/provider';
 import {
   authenticateUser,
   buildDefaultUserPagePrefs,
+  changeMyPassword,
   computeEffectiveFeatures,
-  createFirstAdmin,
-  ensureRoleFeatureDefaults,
   getCurrentSessionUser,
-  getUserCount,
   getUserPagePrefs,
+  logoutAllSessions,
   logoutCurrentSession,
   resetUserPagePrefs,
   saveUserPagePrefs,
@@ -32,7 +31,7 @@ import {
 import type { FeatureKey } from '@/features/registry';
 import { setApiUnauthorizedListener } from '@/services/api-client';
 
-export type AuthStatus = 'loading' | 'needs_setup' | 'unauthenticated' | 'authenticated';
+export type AuthStatus = 'loading' | 'unauthenticated' | 'authenticated';
 
 const EMPTY_FEATURES: FeatureAccessMap = {
   home: true,
@@ -69,13 +68,10 @@ type AuthContextValue = {
   moveMyPage: (key: ControllableFeatureKey, delta: -1 | 1) => Promise<void>;
   applyMyPagePreset: (enabledKeys: readonly ControllableFeatureKey[]) => Promise<void>;
   resetMyPagePrefs: () => Promise<void>;
-  setupAdmin: (input: {
-    username: string;
-    displayName: string;
-    password: string;
-  }) => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   refreshAuth: () => Promise<void>;
 };
 
@@ -93,33 +89,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!db) {
       return;
     }
-    await ensureRoleFeatureDefaults(db);
-    const totalUsers = await getUserCount(db);
-    if (totalUsers === 0) {
-      setUser(null);
-      setAllowedFeatures(EMPTY_FEATURES);
-      setPagePrefs(buildDefaultUserPagePrefs());
-      setStatus('needs_setup');
-      return;
-    }
+    try {
+      const sessionUser = await getCurrentSessionUser(db);
+      if (!sessionUser) {
+        setUser(null);
+        setAllowedFeatures(EMPTY_FEATURES);
+        setPagePrefs(buildDefaultUserPagePrefs());
+        setStatus('unauthenticated');
+        return;
+      }
 
-    const sessionUser = await getCurrentSessionUser(db);
-    if (!sessionUser) {
+      const [allowed, prefs] = await Promise.all([
+        computeEffectiveFeatures(db, sessionUser),
+        getUserPagePrefs(db, sessionUser.id),
+      ]);
+      setUser(sessionUser);
+      setAllowedFeatures(allowed);
+      setPagePrefs(prefs);
+      setStatus('authenticated');
+    } catch {
       setUser(null);
       setAllowedFeatures(EMPTY_FEATURES);
       setPagePrefs(buildDefaultUserPagePrefs());
       setStatus('unauthenticated');
-      return;
     }
-
-    const [allowed, prefs] = await Promise.all([
-      computeEffectiveFeatures(db, sessionUser),
-      getUserPagePrefs(db, sessionUser.id),
-    ]);
-    setUser(sessionUser);
-    setAllowedFeatures(allowed);
-    setPagePrefs(prefs);
-    setStatus('authenticated');
   }, [db]);
 
   useEffect(() => {
@@ -141,19 +134,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function boot() {
       try {
-        await ensureRoleFeatureDefaults(database);
-        const totalUsers = await getUserCount(database);
-        if (cancelled) {
-          return;
-        }
-        if (totalUsers === 0) {
-          setUser(null);
-          setAllowedFeatures(EMPTY_FEATURES);
-          setPagePrefs(buildDefaultUserPagePrefs());
-          setStatus('needs_setup');
-          return;
-        }
-
         const sessionUser = await getCurrentSessionUser(database);
         if (cancelled) {
           return;
@@ -194,24 +174,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [db, dbStatus]);
 
-  const setupAdmin = useCallback(
-    async (input: { username: string; displayName: string; password: string }) => {
-      if (!db) {
-        return;
-      }
-      const created = await createFirstAdmin(db, input);
-      const [allowed, prefs] = await Promise.all([
-        computeEffectiveFeatures(db, created),
-        getUserPagePrefs(db, created.id),
-      ]);
-      setUser(created);
-      setAllowedFeatures(allowed);
-      setPagePrefs(prefs);
-      setStatus('authenticated');
-    },
-    [db],
-  );
-
   const login = useCallback(
     async (username: string, password: string) => {
       if (!db) {
@@ -240,6 +202,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPagePrefs(buildDefaultUserPagePrefs());
     setStatus('unauthenticated');
   }, [db]);
+
+  const logoutAll = useCallback(async () => {
+    await logoutAllSessions();
+    setUser(null);
+    setAllowedFeatures(EMPTY_FEATURES);
+    setPagePrefs(buildDefaultUserPagePrefs());
+    setStatus('unauthenticated');
+  }, []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    await changeMyPassword(currentPassword, newPassword);
+  }, []);
 
   const orderedControllableKeys = useMemo(() => {
     return [...CONTROLLABLE_FEATURE_KEYS].sort(
@@ -308,45 +282,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [db, pagePrefs, user],
   );
 
-  const resetMyPagePrefsAction = useCallback(async () => {
+  const resetMyPagePrefs = useCallback(async () => {
     if (!user || !db) return;
-    const defaults = buildDefaultUserPagePrefs();
-    setPagePrefs(defaults);
     await resetUserPagePrefs(db, user.id);
+    setPagePrefs(buildDefaultUserPagePrefs());
   }, [db, user]);
 
-  const canAccess = useCallback(
-    (key: FeatureKey) => {
-      if (status !== 'authenticated' || !user) {
-        return false;
-      }
-      return Boolean(features[key]);
-    },
-    [features, status, user],
+  const canAccess = useCallback((key: FeatureKey) => Boolean(features[key]), [features]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      status,
+      user,
+      allowedFeatures,
+      pagePrefs,
+      features,
+      orderedControllableKeys,
+      canAccess,
+      setMyPageEnabled,
+      moveMyPage,
+      applyMyPagePreset,
+      resetMyPagePrefs,
+      login,
+      logout,
+      logoutAll,
+      changePassword,
+      refreshAuth: loadState,
+    }),
+    [
+      status,
+      user,
+      allowedFeatures,
+      pagePrefs,
+      features,
+      orderedControllableKeys,
+      canAccess,
+      setMyPageEnabled,
+      moveMyPage,
+      applyMyPagePreset,
+      resetMyPagePrefs,
+      login,
+      logout,
+      logoutAll,
+      changePassword,
+      loadState,
+    ],
   );
 
-  return (
-    <AuthContext.Provider
-      value={{
-        status,
-        user,
-        allowedFeatures,
-        pagePrefs,
-        features,
-        orderedControllableKeys,
-        canAccess,
-        setMyPageEnabled,
-        moveMyPage,
-        applyMyPagePreset,
-        resetMyPagePrefs: resetMyPagePrefsAction,
-        setupAdmin,
-        login,
-        logout,
-        refreshAuth: loadState,
-      }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {
@@ -355,9 +338,4 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth must be used inside AuthProvider');
   }
   return ctx;
-}
-
-export function useFeatureAccess(key: FeatureKey): boolean {
-  const { canAccess } = useAuth();
-  return canAccess(key);
 }

@@ -26,34 +26,10 @@ export function validateUsername(raw: string): string | null {
 }
 
 export function validatePassword(password: string): string | null {
-  if (password.length < 4) {
-    return 'Пароль должен быть не короче 4 символов.';
+  if (password.length < 8) {
+    return 'Пароль должен быть не короче 8 символов.';
   }
   return null;
-}
-
-export async function ensureRoleFeatureDefaults(_db?: DbHandle): Promise<void> {
-  // Managed automatically by the server on /auth/status
-}
-
-export async function getUserCount(_db?: DbHandle): Promise<number> {
-  const res = await apiClient.get<{ userCount: number; needsSetup: boolean }>('/auth/status', {
-    skipAuth: true,
-  });
-  return res.userCount;
-}
-
-export async function createFirstAdmin(
-  _db: DbHandle,
-  input: { username: string; displayName: string; password: string },
-): Promise<UserRecord> {
-  const res = await apiClient.post<{
-    user: UserRecord;
-    accessToken: string;
-    refreshToken: string;
-  }>('/auth/setup', input, { skipAuth: true });
-  await tokenStorage.setTokens(res.accessToken, res.refreshToken);
-  return res.user;
 }
 
 export async function authenticateUser(
@@ -68,6 +44,21 @@ export async function authenticateUser(
   }>('/auth/login', { username, password }, { skipAuth: true });
   await tokenStorage.setTokens(res.accessToken, res.refreshToken);
   return res.user;
+}
+
+export async function changeMyPassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await apiClient.post('/auth/change-password', { currentPassword, newPassword });
+}
+
+export async function logoutAllSessions(): Promise<void> {
+  try {
+    await apiClient.post('/auth/logout-all');
+  } finally {
+    await tokenStorage.clearTokens();
+  }
 }
 
 export async function getCurrentSessionUser(_db?: DbHandle): Promise<UserRecord | null> {

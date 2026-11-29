@@ -263,7 +263,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                 onChangeText={setPassword}
                 secureTextEntry
                 placeholder={
-                  props.mode === 'create' ? 'Минимум 4 символа' : 'Оставьте пустым, чтобы не менять'
+                  props.mode === 'create' ? 'Минимум 8 символов' : 'Оставьте пустым, чтобы не менять'
                 }
                 placeholderTextColor={colors.muted}
                 style={[

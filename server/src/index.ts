@@ -10,6 +10,8 @@ import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 
 import { db, sql } from './db/index.js';
+import { ensureInitialAdmin } from './lib/bootstrap-admin.js';
+import { assertJwtSecretValid } from './lib/jwt.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { calendarRouter } from './routes/calendar.js';
@@ -67,7 +69,9 @@ const migrationsFolder = path.resolve(
 );
 
 async function main() {
+  assertJwtSecretValid();
   await migrate(db, { migrationsFolder });
+  await ensureInitialAdmin();
   serve({ fetch: app.fetch, port }, (info) => {
     console.log(`Sotaq API listening on http://localhost:${info.port}`);
   });

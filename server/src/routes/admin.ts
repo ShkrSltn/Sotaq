@@ -62,7 +62,7 @@ adminRouter.post(
         .max(32)
         .regex(/^[a-zA-Z0-9_.-]+$/),
       displayName: z.string().trim().min(1).max(80),
-      password: z.string().min(4),
+      password: z.string().min(8, 'Пароль должен быть не короче 8 символов').max(128),
       role: z.enum(['admin', 'user']).default('user'),
     }),
   ),
@@ -104,7 +104,7 @@ adminRouter.patch(
       displayName: z.string().trim().min(1).max(80).optional(),
       role: z.enum(['admin', 'user']).optional(),
       isActive: z.boolean().optional(),
-      newPassword: z.string().min(4).optional(),
+      newPassword: z.string().min(8, 'Пароль должен быть не короче 8 символов').max(128).optional(),
     }),
   ),
   async (c) => {

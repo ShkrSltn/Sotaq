@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { count, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -17,23 +17,31 @@ import {
   buildDefaultPagePrefs,
   computeEffectiveFeatures,
   CONTROLLABLE_FEATURE_KEYS,
-  ensureRoleFeatureDefaults,
   getUserPagePrefsMap,
   saveUserPagePrefsMap,
   type UserPagePrefsMap,
 } from '../lib/rbac.js';
 import { type AppEnv, requireAuth } from '../middleware/auth.js';
+import { createRateLimiter } from '../middleware/rate-limit.js';
 
 const authRouter = new Hono<AppEnv>();
 
-const usernameSchema = z
-  .string()
-  .trim()
-  .min(3, 'Логин должен быть от 3 до 32 символов')
-  .max(32, 'Логин должен быть от 3 до 32 символов')
-  .regex(/^[a-zA-Z0-9_.-]+$/, 'Логин может содержать только латиницу, цифры и _ . -');
+const loginRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  keyPrefix: 'auth-login',
+});
 
-const passwordSchema = z.string().min(4, 'Пароль должен быть не короче 4 символов');
+const refreshRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  keyPrefix: 'auth-refresh',
+});
+
+const strongPasswordSchema = z
+  .string()
+  .min(8, 'Пароль должен быть не короче 8 символов')
+  .max(128, 'Пароль слишком длинный');
 
 function formatUser(row: typeof users.$inferSelect) {
   return {
@@ -66,73 +74,9 @@ async function issueSessionTokens(userId: string, role: 'admin' | 'user') {
   return { accessToken, refreshToken, sessionId };
 }
 
-authRouter.get('/status', async (c) => {
-  await ensureRoleFeatureDefaults();
-  const [{ value }] = await db.select({ value: count() }).from(users);
-  return c.json({
-    userCount: Number(value),
-    needsSetup: Number(value) === 0,
-  });
-});
-
-authRouter.post(
-  '/setup',
-  zValidator(
-    'json',
-    z.object({
-      username: usernameSchema,
-      displayName: z.string().trim().min(1, 'Укажите имя').max(80),
-      password: passwordSchema,
-    }),
-  ),
-  async (c) => {
-    const [{ value }] = await db.select({ value: count() }).from(users);
-    if (Number(value) > 0) {
-      return c.json({ error: 'Администратор уже создан. Войдите в аккаунт.' }, 409);
-    }
-
-    const { username, displayName, password } = c.req.valid('json');
-    const normalized = username.toLowerCase();
-    const { hash, salt } = await hashPassword(password);
-    const id = createId();
-    const ts = nowIso();
-
-    await ensureRoleFeatureDefaults();
-
-    const [created] = await db
-      .insert(users)
-      .values({
-        id,
-        username: normalized,
-        displayName,
-        passwordHash: hash,
-        passwordSalt: salt,
-        role: 'admin',
-        isActive: true,
-        createdAt: ts,
-        updatedAt: ts,
-      })
-      .returning();
-
-    const tokens = await issueSessionTokens(created.id, 'admin');
-    const allowedFeatures = await computeEffectiveFeatures(created.id, 'admin');
-    const pagePrefs = await getUserPagePrefsMap(created.id);
-
-    return c.json(
-      {
-        user: formatUser(created),
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        allowedFeatures,
-        pagePrefs,
-      },
-      201,
-    );
-  },
-);
-
 authRouter.post(
   '/login',
+  loginRateLimit,
   zValidator(
     'json',
     z.object({
@@ -175,6 +119,7 @@ authRouter.post(
 
 authRouter.post(
   '/refresh',
+  refreshRateLimit,
   zValidator('json', z.object({ refreshToken: z.string().min(10) })),
   async (c) => {
     const { refreshToken } = c.req.valid('json');
@@ -234,6 +179,51 @@ authRouter.post(
         .delete(sessions)
         .where(eq(sessions.refreshTokenHash, hashToken(body.refreshToken)));
     }
+    return c.json({ ok: true });
+  },
+);
+
+authRouter.post('/logout-all', requireAuth, async (c) => {
+  const user = c.get('user');
+  await db.delete(sessions).where(eq(sessions.userId, user.id));
+  return c.json({ ok: true });
+});
+
+authRouter.post(
+  '/change-password',
+  requireAuth,
+  zValidator(
+    'json',
+    z.object({
+      currentPassword: z.string().min(1),
+      newPassword: strongPasswordSchema,
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const { currentPassword, newPassword } = c.req.valid('json');
+
+    const [row] = await db.select().from(users).where(eq(users.id, user.id)).limit(1);
+    if (!row) {
+      return c.json({ error: 'Пользователь не найден' }, 404);
+    }
+
+    const valid = await verifyPassword(currentPassword, row.passwordHash, row.passwordSalt);
+    if (!valid) {
+      return c.json({ error: 'Текущий пароль указан неверно' }, 400);
+    }
+
+    const { hash, salt } = await hashPassword(newPassword);
+    await db
+      .update(users)
+      .set({ passwordHash: hash, passwordSalt: salt, updatedAt: nowIso() })
+      .where(eq(users.id, user.id));
+
+    // Revoke all other active sessions on password change
+    await db
+      .delete(sessions)
+      .where(and(eq(sessions.userId, user.id), ne(sessions.id, user.sessionId)));
+
     return c.json({ ok: true });
   },
 );

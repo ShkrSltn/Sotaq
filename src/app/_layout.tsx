@@ -86,10 +86,6 @@ function ProtectedNavigator() {
           animation: 'fade',
           contentStyle: { backgroundColor: colors.background },
         }}>
-        <Stack.Protected guard={status === 'needs_setup'}>
-          <Stack.Screen name="setup" />
-        </Stack.Protected>
-
         <Stack.Protected guard={status === 'unauthenticated'}>
           <Stack.Screen name="login" />
         </Stack.Protected>

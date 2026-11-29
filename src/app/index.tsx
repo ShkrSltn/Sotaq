@@ -24,7 +24,7 @@ import { getActiveFeatures } from '@/features/registry';
 import { createTodo, deleteTodo, toggleTodoDone } from '@/features/todos/todos-repository';
 import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 import { formatDateKeyRu, todayKey } from '@/utils/date-key';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 const WEEKDAYS_FULL_RU = [
   'Воскресенье',
@@ -387,7 +387,7 @@ export default function HomeScreen() {
                     style={[styles.priorityDot, { backgroundColor: item.projectColor }]}
                   />
                   <Text style={[styles.projectBadgeText, { color: colors.text }]}>
-                    {item.projectName}
+                    {item.projectName ? tStored(item.projectName) : null}
                   </Text>
                 </View>
               ) : null}
@@ -829,7 +829,7 @@ export default function HomeScreen() {
             </View>
             <View style={styles.cardHeaderTitles}>
               <Text style={[styles.cardTitle, { color: colors.text }]}>
-                {data.languageSummary.languageName}
+                {tStored(data.languageSummary.languageName)}
               </Text>
               <Text style={[styles.cardCaption, { color: colors.muted }]}>
                 {t('{n} слов в словаре', { n: data.languageSummary.totalWords })}
@@ -961,7 +961,7 @@ export default function HomeScreen() {
                 ])}>
                 <AppIcon name={resolveNotePageIcon(note.icon)} size="xs" color={colors.muted} />
                 <Text style={[styles.noteTitle, { color: colors.text }]} numberOfLines={1}>
-                  {note.title.trim() || t('Без названия')}
+                  {tStored(note.title.trim()) || t('Без названия')}
                 </Text>
                 {note.isFavorite ? (
                   <AppIcon name="star" size={11} color={colors.warning} fill={colors.warning} />

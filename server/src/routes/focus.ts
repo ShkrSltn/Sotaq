@@ -14,7 +14,7 @@ import {
   todos,
 } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
-import { resolveLocale, t as translate } from '../i18n/index.js';
+import { resolveLocale, t as translate, tStored } from '../i18n/index.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const focusRouter = new Hono<AppEnv>();
@@ -189,7 +189,9 @@ focusRouter.get('/linkable-targets', async (c) => {
       id: t.id,
       title: t.title,
       subtitle: t.listId
-        ? translate(locale, 'Задачи · {name}', { name: listMap.get(t.listId) ?? '' })
+        ? translate(locale, 'Задачи · {name}', {
+            name: tStored(locale, listMap.get(t.listId) ?? ''),
+          })
         : translate(locale, 'Задачи'),
     });
   }
@@ -215,8 +217,8 @@ focusRouter.get('/linkable-targets', async (c) => {
         id: card.id,
         title: card.title,
         subtitle: translate(locale, '{board} · {column}', {
-          board: boardMap.get(card.boardId) ?? translate(locale, 'Доска'),
-          column: col?.title ?? '',
+          board: tStored(locale, boardMap.get(card.boardId) ?? translate(locale, 'Доска')),
+          column: tStored(locale, col?.title ?? ''),
         }),
       });
     }

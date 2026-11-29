@@ -25,7 +25,7 @@ import {
 } from '@/features/language/types';
 import type { GeneratedExample, WordAnalysisResult } from '@/services/ai/language-ai';
 import { useThemeColors, useViewport } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 type CreateWordInput = {
   term: string;
@@ -169,7 +169,7 @@ function CreateWordModalContent({
               <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Новое слово')}</Text>
               <View style={[styles.langTag, { backgroundColor: colors.surfaceSubtle }]}>
                 <Text style={[styles.langTagText, { color: colors.muted }]}>
-                  {language.code.toUpperCase()} · {language.name}
+                  {language.code.toUpperCase()} · {tStored(language.name)}
                 </Text>
               </View>
             </View>
@@ -197,7 +197,7 @@ function CreateWordModalContent({
                   value={term}
                   onChangeText={setTerm}
                   onSubmitEditing={handleSubmit}
-                  placeholder={t('Например, на языке «{name}»…', { name: language.name })}
+                  placeholder={t('Например, на языке «{name}»…', { name: tStored(language.name) })}
                   placeholderTextColor={colors.muted}
                   style={[
                     styles.input,

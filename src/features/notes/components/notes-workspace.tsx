@@ -69,7 +69,7 @@ import {
 import { useResolvedColorScheme } from "@/hooks/use-resolved-color-scheme";
 import { useUndoRedoHotkeys } from "@/hooks/use-undo-redo";
 import { useThemeColors, useViewport } from "@/theme/colors";
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 const COVER_KEYS: readonly PageCoverKey[] = [
   "slate",
@@ -1228,7 +1228,7 @@ export function NotesWorkspace() {
                             ]}
                             numberOfLines={1}
                           >
-                            {crumb.title.trim() || t('Без названия')}
+                            {tStored(crumb.title.trim()) || t('Без названия')}
                           </Text>
                         </RipplePressable>
                       </View>
@@ -1516,7 +1516,7 @@ export function NotesWorkspace() {
                   </View>
 
                   <TextInput
-                    value={activePage.title}
+                    value={tStored(activePage.title)}
                     onChangeText={(nextTitle) =>
                       handleUpdatePageMeta(activePage.id, { title: nextTitle })
                     }
@@ -1771,7 +1771,7 @@ export function NotesWorkspace() {
                               { color: colors.text },
                             ]}
                           >
-                            {child.title.trim() || t('Без названия')}
+                            {tStored(child.title.trim()) || t('Без названия')}
                           </Text>
                           <AppIcon
                             name="arrowRight"

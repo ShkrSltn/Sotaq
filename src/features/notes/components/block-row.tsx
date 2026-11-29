@@ -29,7 +29,7 @@ import {
 } from '@/features/notes/types';
 import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
 import type { ThemeColors } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 export type BlockDropPosition = 'before' | 'after' | 'nest';
 
@@ -534,7 +534,7 @@ export function BlockRow({
           localInputRef.current = ref;
           registerInputRef(block.id, ref);
         }}
-        value={block.content}
+        value={tStored(block.content)}
         onChangeText={handleTextChange}
         onKeyPress={handleKeyPress}
         onSelectionChange={(event) => {

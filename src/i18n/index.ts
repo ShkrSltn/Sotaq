@@ -55,6 +55,38 @@ export function t(source: string, params?: Record<string, string | number>): str
   return translate(current, source, params);
 }
 
+// Titles created by the app itself. Custom names stay as the user wrote them.
+const STORED_DEFAULTS = new Set([
+  'Основная',
+  'Бэклог',
+  'В работе',
+  'Готово',
+  'Проект 1',
+  'Проект 2',
+  'Проект 3',
+  'Другое',
+  'Личное',
+  'Добро пожаловать в Заметки',
+  'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.',
+  'Копия',
+  'Английский',
+  'Немецкий',
+  'Испанский',
+  'Французский',
+  'Японский',
+  'Корейский',
+  'Польский',
+  'Итальянский',
+]);
+
+export function tStored(value: string): string {
+  const trimmed = value.trim();
+  if (!STORED_DEFAULTS.has(trimmed)) {
+    return value;
+  }
+  return t(trimmed);
+}
+
 export function setLocale(locale: AppLocale, explicit = true): void {
   current = locale;
   if (explicit) {

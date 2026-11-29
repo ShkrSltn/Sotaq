@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/app-icon';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 export type KanbanPriority = 'low' | 'medium' | 'high';
 
@@ -158,7 +158,7 @@ export function hexWithAlpha(hex: string, alpha: number): string {
 
 export function getBoardColorDisplayName(item: Pick<KanbanBoardColorRecord, 'name'>): string {
   const trimmed = item.name.trim();
-  return trimmed.length > 0 ? trimmed : t('Без названия');
+  return trimmed.length > 0 ? tStored(trimmed) : t('Без названия');
 }
 
 export function formatCompletedTimeOnly(iso: string | null): string | null {

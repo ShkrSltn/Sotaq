@@ -80,7 +80,7 @@ import type { GeneratedExample, SentenceToken, WordAnalysisResult } from '@/serv
 import { getLanguageAIProvider } from '@/services/ai/mock-language-ai';
 import { useSpeech } from '@/services/speech';
 import { useThemeColors, useViewport } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 type LabTab = 'vocab' | 'sentences';
 type StatusFilter = 'all' | VocabStatus;
@@ -994,7 +994,7 @@ export function LanguageWorkspace() {
                     {activeLanguage.code.toUpperCase()}
                   </Text>
                   <Text style={[styles.langSwitcherName, { color: colors.text }]} numberOfLines={1}>
-                    {activeLanguage.name}
+                    {tStored(activeLanguage.name)}
                   </Text>
                   <AppIcon name="chevronDown" size="xs" color={colors.muted} />
                 </RipplePressable>
@@ -1628,7 +1628,7 @@ export function LanguageWorkspace() {
                   value={sentenceDraft}
                   onChangeText={setSentenceDraft}
                   multiline
-                  placeholder={`${t('Предложение на языке «{name}» для разбора…', { name: activeLanguage.name })}`}
+                  placeholder={`${t('Предложение на языке «{name}» для разбора…', { name: tStored(activeLanguage.name) })}`}
                   placeholderTextColor={colors.muted}
                   textAlignVertical="top"
                   onKeyPress={(event) => {
@@ -1780,7 +1780,7 @@ export function LanguageWorkspace() {
                   <Text
                     style={[styles.langPopoverName, { color: colors.text }]}
                     numberOfLines={1}>
-                    {lang.name}
+                    {tStored(lang.name)}
                   </Text>
                   <Text style={[styles.langPopoverCount, { color: colors.muted }]}>
                     {wordCount}
@@ -1789,7 +1789,7 @@ export function LanguageWorkspace() {
                 </RipplePressable>
 
                 <RipplePressable
-                  accessibilityLabel={`${t('Настроить язык {name}', { name: lang.name })}`}
+                  accessibilityLabel={`${t('Настроить язык {name}', { name: tStored(lang.name) })}`}
                   onPress={() => {
                     setLangMenuOpen(false);
                     setLangDialog({ open: true, mode: 'edit', language: lang });

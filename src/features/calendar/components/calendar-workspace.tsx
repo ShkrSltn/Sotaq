@@ -70,7 +70,7 @@ import {
 } from '@/features/todos/todos-repository';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { useThemeColors, useViewport } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 type CalendarUndoEntry =
   | {
@@ -2029,7 +2029,7 @@ export function CalendarWorkspace() {
                 <Text
                   style={[styles.menuRowText, { color: colors.text }]}
                   numberOfLines={1}>
-                  {board.title}
+                  {tStored(board.title)}
                 </Text>
                 {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
               </RipplePressable>

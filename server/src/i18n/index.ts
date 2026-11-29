@@ -161,6 +161,37 @@ export function normalizeLocale(value: string | null | undefined): AppLocale {
   return 'ru';
 }
 
+const STORED_DEFAULTS = new Set([
+  'Основная',
+  'Бэклог',
+  'В работе',
+  'Готово',
+  'Проект 1',
+  'Проект 2',
+  'Проект 3',
+  'Другое',
+  'Личное',
+  'Добро пожаловать в Заметки',
+  'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.',
+  'Копия',
+  'Английский',
+  'Немецкий',
+  'Испанский',
+  'Французский',
+  'Японский',
+  'Корейский',
+  'Польский',
+  'Итальянский',
+]);
+
+export function tStored(locale: AppLocale, value: string): string {
+  const trimmed = value.trim();
+  if (!STORED_DEFAULTS.has(trimmed)) {
+    return value;
+  }
+  return t(locale, trimmed);
+}
+
 export function t(
   locale: AppLocale,
   source: string,

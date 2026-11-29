@@ -75,7 +75,7 @@ import {
 } from '@/features/kanban/types';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { type ThemeColors, useThemeColors, useViewport } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 type CardDropTarget = {
   columnId: string;
@@ -676,7 +676,7 @@ export function KanbanWorkspace() {
     if (!activeBoardId || !columnDialog.column || columns.length <= 1) {
       return;
     }
-    const deletedTitle = columnDialog.column.title;
+    const deletedTitle = tStored(columnDialog.column.title);
     pushBoardHistory(t('Удаление колонки'));
     await deleteColumn(db, columnDialog.column.id);
     setActiveColumnIndex((prev) => Math.max(0, Math.min(prev, columns.length - 2)));
@@ -891,7 +891,7 @@ export function KanbanWorkspace() {
                 <Text
                   style={[styles.boardSwitcherTitle, { color: colors.text }]}
                   numberOfLines={1}>
-                  {boardData.board.title}
+                  {tStored(boardData.board.title)}
                 </Text>
                 <AppIcon name="chevronDown" size="xs" color={colors.muted} />
               </RipplePressable>
@@ -1000,7 +1000,7 @@ export function KanbanWorkspace() {
                       <Text
                         style={[styles.mobileBoardTitle, { color: colors.text }]}
                         numberOfLines={1}>
-                        {boardData.board.title}
+                        {tStored(boardData.board.title)}
                       </Text>
                       <AppIcon name="chevronDown" size="xs" color={colors.muted} />
                     </RipplePressable>
@@ -1090,7 +1090,7 @@ export function KanbanWorkspace() {
                           { color: active ? colors.text : colors.muted },
                           active ? styles.mobileColTabTitleActive : null,
                         ]}>
-                        {column.title}
+                        {tStored(column.title)}
                       </Text>
                       <View
                         style={[
@@ -1338,7 +1338,7 @@ export function KanbanWorkspace() {
                   <Text
                     style={[styles.popoverLabel, { color: colors.text }]}
                     numberOfLines={1}>
-                    {board.title}
+                    {tStored(board.title)}
                   </Text>
                   {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
                 </Pressable>
@@ -1696,7 +1696,7 @@ function KanbanColumnView({
               ) : null}
               <View style={[styles.colAccentDot, { backgroundColor: column.accent }]} />
               <Text style={[styles.columnTitle, { color: colors.text }]} numberOfLines={1}>
-                {column.title}
+                {tStored(column.title)}
               </Text>
               <View style={[styles.countPill, { backgroundColor: colors.surfaceSubtle }]}>
                 <Text style={[styles.countText, { color: colors.muted }]}>
@@ -1707,14 +1707,14 @@ function KanbanColumnView({
 
             <View style={styles.colHeaderActions}>
               <RipplePressable
-                accessibilityLabel={t('Создать карточку в «{title}»', { title: column.title })}
+                accessibilityLabel={t('Создать карточку в «{title}»', { title: tStored(column.title) })}
                 hitSlop={4}
                 onPress={onOpenCreateModal}
                 style={styles.colMenuBtn}>
                 <AppIcon name="plus" size="sm" color={colors.muted} />
               </RipplePressable>
               <RipplePressable
-                accessibilityLabel={t('Настроить колонку «{title}»', { title: column.title })}
+                accessibilityLabel={t('Настроить колонку «{title}»', { title: tStored(column.title) })}
                 hitSlop={4}
                 onPress={onEditColumn}
                 style={styles.colMenuBtn}>
@@ -1887,7 +1887,7 @@ function KanbanColumnView({
             style={[styles.composerInput, { color: colors.text }]}
           />
           <RipplePressable
-            accessibilityLabel={t('Быстро добавить в «{title}»', { title: column.title })}
+            accessibilityLabel={t('Быстро добавить в «{title}»', { title: tStored(column.title) })}
             disabled={draft.trim().length === 0}
             onPress={submitQuickAdd}
             style={StyleSheet.flatten([

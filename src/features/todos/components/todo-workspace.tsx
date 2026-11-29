@@ -53,7 +53,7 @@ import type {
 } from '@/features/todos/types';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { useThemeColors, useViewport } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 const STATUS_FILTERS: readonly {
 
@@ -878,14 +878,14 @@ export function TodoWorkspace() {
                               { color: active || isTodoDropHere || isHovered ? colors.text : colors.muted },
                             ]}
                             numberOfLines={1}>
-                            {list.title}
+                            {tStored(list.title)}
                           </Text>
                         </Pressable>
 
                         {isHovered ? (
                           <View style={styles.railListHoverActions}>
                             <RipplePressable
-                              accessibilityLabel={t('Добавить задачу в «{title}»', { title: list.title })}
+                              accessibilityLabel={t('Добавить задачу в «{title}»', { title: tStored(list.title) })}
                               hitSlop={4}
                               onPress={() =>
                                 setCreateModal({ open: true, listId: list.id })
@@ -894,7 +894,7 @@ export function TodoWorkspace() {
                               <AppIcon name="plus" size="xs" color={colors.muted} />
                             </RipplePressable>
                             <RipplePressable
-                              accessibilityLabel={t('Настроить список «{title}»', { title: list.title })}
+                              accessibilityLabel={t('Настроить список «{title}»', { title: tStored(list.title) })}
                               hitSlop={4}
                               onPress={() => setListDialog({ open: true, mode: 'edit', list })}
                               style={styles.railListEditBtn}>
@@ -1592,7 +1592,7 @@ export function TodoWorkspace() {
                         color={active ? colors.text : colors.muted}
                       />
                       <Text style={[styles.sheetRowTitle, { color: colors.text }]} numberOfLines={1}>
-                        {list.title}
+                        {tStored(list.title)}
                       </Text>
                       {count > 0 ? (
                         <Text style={[styles.sheetRowCount, { color: colors.muted }]}>{count}</Text>
@@ -1601,7 +1601,7 @@ export function TodoWorkspace() {
                     </RipplePressable>
 
                     <RipplePressable
-                      accessibilityLabel={t('Настроить список {title}', { title: list.title })}
+                      accessibilityLabel={t('Настроить список {title}', { title: tStored(list.title) })}
                       onPress={() => {
                         setMobileNavOpen(false);
                         setListDialog({ open: true, mode: 'edit', list });

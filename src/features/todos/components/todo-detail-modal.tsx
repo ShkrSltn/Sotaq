@@ -17,7 +17,7 @@ import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-
 import { RipplePressable } from '@/components/ripple-pressable';
 import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 type Props = {
   todo: TodoItemRecord | null;
@@ -221,7 +221,7 @@ function TodoDetailModalContent({
                           styles.pillText,
                           { color: selected ? colors.accentText : colors.text },
                         ]}>
-                        {list.title}
+                        {tStored(list.title)}
                       </Text>
                     </RipplePressable>
                   );

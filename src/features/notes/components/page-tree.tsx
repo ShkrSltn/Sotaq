@@ -18,7 +18,7 @@ import {
 } from '@/features/notes/types';
 import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
 import type { ThemeColors } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 export type PageDropMode = 'before' | 'inside' | 'after';
 
@@ -296,7 +296,7 @@ export function PageTree({
                       { color: isActive || isHovered ? colors.text : colors.muted },
                     ]}
                     numberOfLines={1}>
-                    {page.title.trim() || t('Без названия')}
+                    {tStored(page.title.trim()) || t('Без названия')}
                   </Text>
                 </Pressable>
               </WebDragBox>
@@ -491,7 +491,7 @@ export function PageTree({
                           { color: colors.text },
                         ]}
                         numberOfLines={1}>
-                        {page.title.trim() || t('Без названия')}
+                        {tStored(page.title.trim()) || t('Без названия')}
                       </Text>
                     </Pressable>
                     <Pressable
@@ -531,7 +531,7 @@ export function PageTree({
                           { color: isActive ? colors.text : colors.muted },
                         ]}
                         numberOfLines={1}>
-                        {page.title.trim() || t('Без названия')}
+                        {tStored(page.title.trim()) || t('Без названия')}
                       </Text>
                     </RipplePressable>
                   );

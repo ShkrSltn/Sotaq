@@ -22,7 +22,7 @@ import {
 } from '@/features/language/types';
 import { useSpeech } from '@/services/speech';
 import { useThemeColors, useViewport } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
+import { t, tStored, useLocale } from '@/i18n';
 
 type StudyDeckMode = 'due' | 'learning' | 'all';
 
@@ -210,7 +210,7 @@ function FlashcardStudyModalContent({
               <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Тренировка')}</Text>
               <View style={[styles.langTag, { backgroundColor: colors.surfaceSubtle }]}>
                 <Text style={[styles.langTagText, { color: colors.muted }]}>
-                  {language.code.toUpperCase()} · {language.name}
+                  {language.code.toUpperCase()} · {tStored(language.name)}
                 </Text>
               </View>
             </View>

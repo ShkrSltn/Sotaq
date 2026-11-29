@@ -4,8 +4,15 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://sotaq-api-production.up.railway.app"
       }
     },
-    "production": {}
+    "production": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://sotaq-api-production.up.railway.app"
+      }
+    }
   }
 }

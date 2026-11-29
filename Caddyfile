@@ -1,0 +1,14 @@
+# Replace with your actual domain (Caddy provisions HTTPS automatically via Let's Encrypt)
+sotaq.yourdomain.com {
+    encode gzip zstd
+
+    handle /api/* {
+        reverse_proxy api:4000
+    }
+
+    handle {
+        root * /srv/web
+        try_files {path} /index.html
+        file_server
+    }
+}

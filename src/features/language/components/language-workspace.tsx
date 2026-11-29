@@ -77,7 +77,7 @@ import {
 } from '@/features/language/types';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import type { GeneratedExample, SentenceToken, WordAnalysisResult } from '@/services/ai/language-ai';
-import { getLanguageAIProvider } from '@/services/ai/mock-language-ai';
+import { getLanguageAIProvider } from '@/services/ai/openai-language-ai';
 import { useSpeech } from '@/services/speech';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, tStored, useLocale } from '@/i18n';

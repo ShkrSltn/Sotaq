@@ -87,6 +87,17 @@ export const userPagePrefs = pgTable(
   ],
 );
 
+export const userAiSettings = pgTable('user_ai_settings', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  provider: text('provider').notNull().default('openai'),
+  model: text('model').notNull().default('gpt-6-luna'),
+  apiKeyEncrypted: text('api_key_encrypted'),
+  apiKeyLast4: text('api_key_last4'),
+  updatedAt: text('updated_at').notNull(),
+});
+
 // ============================================================================
 // 2. KANBAN
 // ============================================================================

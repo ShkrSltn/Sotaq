@@ -2,6 +2,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 're
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AiSettingsSection } from '@/components/ai-settings-section';
 import { AppIcon } from '@/components/app-icon';
 import { LanguagePicker } from '@/components/language-picker';
 import { RipplePressable } from '@/components/ripple-pressable';
@@ -217,6 +218,8 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
               </Text>
               <LanguagePicker />
             </View>
+
+            <AiSettingsSection />
           </ScrollView>
         </Animated.View>
       </View>

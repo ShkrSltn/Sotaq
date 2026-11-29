@@ -15,6 +15,7 @@ import { db, sql } from './db/index.js';
 import { ensureInitialAdmin } from './lib/bootstrap-admin.js';
 import { assertJwtSecretValid } from './lib/jwt.js';
 import { adminRouter } from './routes/admin.js';
+import { aiRouter } from './routes/ai.js';
 import { authRouter } from './routes/auth.js';
 import { calendarRouter } from './routes/calendar.js';
 import { focusRouter } from './routes/focus.js';
@@ -59,6 +60,7 @@ app.get('/api/v1/health', async (c) => {
 
 app.route('/api/v1/auth', authRouter);
 app.route('/api/v1/admin', adminRouter);
+app.route('/api/v1/ai', aiRouter);
 app.route('/api/v1/home', homeRouter);
 app.route('/api/v1/calendar', calendarRouter);
 app.route('/api/v1/todos', todosRouter);

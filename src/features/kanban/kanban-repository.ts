@@ -54,10 +54,12 @@ export async function createBoard(
   _userId: string,
   title: string,
   icon: IconName = 'kanban',
+  accentColor: string | null = null,
 ): Promise<KanbanBoardRecord> {
   const res = await apiClient.post<{ board: KanbanBoardRecord }>('/kanban/boards', {
     title: title.trim(),
     icon,
+    accentColor,
   });
   return normalizeBoard(res.board);
 }
@@ -65,7 +67,7 @@ export async function createBoard(
 export async function updateBoard(
   _db: DbHandle,
   boardId: string,
-  patch: { title?: string; icon?: IconName },
+  patch: { title?: string; icon?: IconName; accentColor?: string | null },
 ): Promise<void> {
   await apiClient.patch(`/kanban/boards/${encodeURIComponent(boardId)}`, patch);
 }

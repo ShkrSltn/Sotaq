@@ -111,6 +111,7 @@ export const kanbanBoards = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
     icon: text('icon').notNull().default('kanban'),
+    accentColor: text('accent_color'),
     position: integer('position').notNull().default(0),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),

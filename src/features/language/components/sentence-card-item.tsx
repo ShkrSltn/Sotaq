@@ -309,6 +309,7 @@ export function SentenceCardItem({
                         onPress={() => onAddTokenToVocab(sentence.id, token)}
                         style={StyleSheet.flatten([
                           styles.tokenCard,
+                          compact ? styles.tokenCardCompact : null,
                           {
                             backgroundColor: colors.surfaceSubtle,
                             borderColor: savedWord
@@ -504,6 +505,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: 15,
     gap: 13,
+    overflow: 'hidden',
     ...(Platform.OS === 'web'
       ? ({ transition: 'border-color 120ms ease' } as object)
       : null),
@@ -580,6 +582,7 @@ const styles = StyleSheet.create({
   },
   subBlock: {
     gap: 8,
+    minWidth: 0,
   },
   subBlockHeader: {
     flexDirection: 'row',
@@ -614,6 +617,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+    minWidth: 0,
   },
   tokenCard: {
     borderRadius: 11,
@@ -622,21 +626,30 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 3,
     minWidth: 140,
+    maxWidth: '100%',
+    flexShrink: 1,
+  },
+  tokenCardCompact: {
+    width: '100%',
+    minWidth: 0,
   },
   tokenTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+    minWidth: 0,
   },
   tokenSurface: {
     fontSize: 14,
     fontWeight: '700',
+    flexShrink: 1,
   },
   tokenBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
+    flexShrink: 0,
   },
   tokenBadgeText: {
     fontSize: 10,
@@ -645,13 +658,17 @@ const styles = StyleSheet.create({
   tokenPlus: {
     fontSize: 10,
     fontWeight: '600',
+    flexShrink: 0,
   },
   tokenMeta: {
     fontSize: 12,
+    flexShrink: 1,
   },
   tokenRole: {
     fontSize: 11,
+    lineHeight: 16,
     opacity: 0.8,
+    flexShrink: 1,
   },
   rulesList: {
     gap: 8,

@@ -11,7 +11,7 @@ import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import {
-  formatCompletedAtLabel,
+  formatCompletedTimeOnly,
   getBoardColorDisplayName,
   hexWithAlpha,
   type KanbanBoardColorRecord,
@@ -85,12 +85,12 @@ export function KanbanCardItem({
   const totalSubtasks = card.subtasks.length;
   const doneSubtasks = card.subtasks.filter((item) => item.isDone).length;
   const hasDescription = card.description.trim().length > 0;
-  const completedLabel = isDoneColumn ? formatCompletedAtLabel(card.completedAt) : null;
+  const completedTime = isDoneColumn ? formatCompletedTimeOnly(card.completedAt) : null;
   const cardColor = card.colorId
     ? (boardColors.find((item) => item.id === card.colorId) ?? null)
     : null;
   const showDesktopHoverBar = isDesktop && (hovered || actionsMenuOpen) && !isDragging;
-  const showFooter = totalSubtasks > 0 || hasDescription || Boolean(completedLabel) || !isDesktop;
+  const showFooter = totalSubtasks > 0 || hasDescription || !isDesktop;
 
   function resolveVerticalPosition(event: WebDomDragEvent): CardDropPosition {
     const target = event.currentTarget as HTMLElement | null;
@@ -186,30 +186,26 @@ export function KanbanCardItem({
                 borderColor: hovered || actionsMenuOpen ? colors.line : 'transparent',
               },
         ]}>
-        {/* Clean compact title */}
+        {/* Clean compact title (+ subtle completion time in Done column) */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={card.title}
           onPress={onPress}
           style={styles.titleHit}>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={3}>
+          <Text style={[styles.title, styles.titleFlex, { color: colors.text }]} numberOfLines={3}>
             {card.title}
           </Text>
+          {completedTime ? (
+            <Text style={[styles.completedTimeText, { color: colors.muted }]}>
+              {completedTime}
+            </Text>
+          ) : null}
         </Pressable>
 
         {/* Minimal Footer — only when subtasks/description exist or on Mobile */}
         {showFooter ? (
           <View style={styles.footerRow}>
             <View style={styles.metaRow}>
-              {completedLabel ? (
-                <Pressable onPress={onPress} style={styles.subtleMeta}>
-                  <AppIcon name="checkCircle" size={11} color={colors.success} />
-                  <Text style={[styles.metaText, { color: colors.muted }]}>
-                    {completedLabel}
-                  </Text>
-                </Pressable>
-              ) : null}
-
               {totalSubtasks > 0 ? (
                 <Pressable onPress={onPress} style={styles.subtleMeta}>
                   <AppIcon
@@ -574,7 +570,22 @@ const styles = StyleSheet.create({
       : null),
   },
   titleHit: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  titleFlex: {
+    flex: 1,
+  },
+  completedTimeText: {
+    fontSize: 10.5,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+    opacity: 0.72,
+    marginTop: 2,
+    flexShrink: 0,
   },
   title: {
     fontSize: 13.5,

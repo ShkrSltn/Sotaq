@@ -62,7 +62,9 @@ import {
 } from '@/features/kanban/kanban-repository';
 import {
   COLUMN_ACCENTS,
+  formatDoneGroupHeading,
   getBoardColorDisplayName,
+  getCompletedDateKey,
   hexWithAlpha,
   type KanbanBoardColorDraft,
   type KanbanBoardColorRecord,
@@ -1746,40 +1748,119 @@ function KanbanColumnView({
             </View>
           ) : (
             <>
-              {cards.map((card, cardIdx) => (
-                <KanbanCardItem
-                  key={card.id}
-                  card={card}
-                  columns={allColumns}
-                  boardColors={boardColors}
-                  colors={colors}
-                  isDesktop={isDesktop}
-                  isDoneColumn={column.isDoneColumn}
-                  canMoveLeft={columnIndex > 0}
-                  canMoveRight={columnIndex < totalColumns - 1}
-                  canMoveUp={!hasActiveFilters && cardIdx > 0}
-                  canMoveDown={!hasActiveFilters && cardIdx < cards.length - 1}
-                  isDragging={draggingCardId === card.id}
-                  isCardDragActive={draggingCardId !== null}
-                  dropIndicator={
-                    cardDropTarget?.cardId === card.id && cardDropTarget.position !== 'end'
-                      ? cardDropTarget.position
-                      : null
+              {column.isDoneColumn ? (
+                (() => {
+                  const sortedDone = [...cards].sort((a, b) =>
+                    (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt),
+                  );
+                  const groups: { dateKey: string; label: string; items: KanbanCardRecord[] }[] = [];
+                  const byDate = new Map<string, KanbanCardRecord[]>();
+                  for (const card of sortedDone) {
+                    const dk = getCompletedDateKey(card.completedAt, card.updatedAt);
+                    const list = byDate.get(dk);
+                    if (list) {
+                      list.push(card);
+                    } else {
+                      const next = [card];
+                      byDate.set(dk, next);
+                      groups.push({
+                        dateKey: dk,
+                        label: formatDoneGroupHeading(dk),
+                        items: next,
+                      });
+                    }
                   }
-                  onPress={() => onOpenCard(card.id)}
-                  onMoveColumnStep={(direction) => onMoveCardStep(card.id, direction)}
-                  onMoveToColumn={(colId) => onMoveCardToColumn(card.id, colId)}
-                  onReorderStep={(direction) => onReorderCard(card.id, direction)}
-                  onQuickUpdate={(patch) => onQuickUpdateCard(card.id, patch)}
-                  onDelete={() => onDeleteCard(card.id)}
-                  onDragStart={onCardDragStart}
-                  onDragEnd={onCardDragEnd}
-                  onDragOverCard={onCardDragOver}
-                  onDropOnCard={(draggedId, targetId, position) =>
-                    onDropCardAt(draggedId, targetId, position)
-                  }
-                />
-              ))}
+                  return groups.map((group, groupIdx) => (
+                    <View
+                      key={group.dateKey}
+                      style={[
+                        styles.doneDateGroup,
+                        groupIdx > 0 ? styles.doneDateGroupSpaced : null,
+                      ]}>
+                      <View
+                        style={[
+                          styles.doneDateHeader,
+                          { borderBottomColor: colors.line },
+                        ]}>
+                        <Text style={[styles.doneDateLabel, { color: colors.text }]}>
+                          {group.label}
+                        </Text>
+                      </View>
+                      <View style={styles.doneDateCards}>
+                        {group.items.map((card) => (
+                          <KanbanCardItem
+                            key={card.id}
+                            card={card}
+                            columns={allColumns}
+                            boardColors={boardColors}
+                            colors={colors}
+                            isDesktop={isDesktop}
+                            isDoneColumn
+                            canMoveLeft={columnIndex > 0}
+                            canMoveRight={columnIndex < totalColumns - 1}
+                            canMoveUp={false}
+                            canMoveDown={false}
+                            isDragging={draggingCardId === card.id}
+                            isCardDragActive={draggingCardId !== null}
+                            dropIndicator={
+                              cardDropTarget?.cardId === card.id && cardDropTarget.position !== 'end'
+                                ? cardDropTarget.position
+                                : null
+                            }
+                            onPress={() => onOpenCard(card.id)}
+                            onMoveColumnStep={(direction) => onMoveCardStep(card.id, direction)}
+                            onMoveToColumn={(colId) => onMoveCardToColumn(card.id, colId)}
+                            onReorderStep={(direction) => onReorderCard(card.id, direction)}
+                            onQuickUpdate={(patch) => onQuickUpdateCard(card.id, patch)}
+                            onDelete={() => onDeleteCard(card.id)}
+                            onDragStart={onCardDragStart}
+                            onDragEnd={onCardDragEnd}
+                            onDragOverCard={onCardDragOver}
+                            onDropOnCard={(draggedId, targetId, position) =>
+                              onDropCardAt(draggedId, targetId, position)
+                            }
+                          />
+                        ))}
+                      </View>
+                    </View>
+                  ));
+                })()
+              ) : (
+                cards.map((card, cardIdx) => (
+                  <KanbanCardItem
+                    key={card.id}
+                    card={card}
+                    columns={allColumns}
+                    boardColors={boardColors}
+                    colors={colors}
+                    isDesktop={isDesktop}
+                    isDoneColumn={false}
+                    canMoveLeft={columnIndex > 0}
+                    canMoveRight={columnIndex < totalColumns - 1}
+                    canMoveUp={!hasActiveFilters && cardIdx > 0}
+                    canMoveDown={!hasActiveFilters && cardIdx < cards.length - 1}
+                    isDragging={draggingCardId === card.id}
+                    isCardDragActive={draggingCardId !== null}
+                    dropIndicator={
+                      cardDropTarget?.cardId === card.id && cardDropTarget.position !== 'end'
+                        ? cardDropTarget.position
+                        : null
+                    }
+                    onPress={() => onOpenCard(card.id)}
+                    onMoveColumnStep={(direction) => onMoveCardStep(card.id, direction)}
+                    onMoveToColumn={(colId) => onMoveCardToColumn(card.id, colId)}
+                    onReorderStep={(direction) => onReorderCard(card.id, direction)}
+                    onQuickUpdate={(patch) => onQuickUpdateCard(card.id, patch)}
+                    onDelete={() => onDeleteCard(card.id)}
+                    onDragStart={onCardDragStart}
+                    onDragEnd={onCardDragEnd}
+                    onDragOverCard={onCardDragOver}
+                    onDropOnCard={(draggedId, targetId, position) =>
+                      onDropCardAt(draggedId, targetId, position)
+                    }
+                  />
+                ))
+              )}
 
               {isEndDropHere ? (
                 <View pointerEvents="none" style={styles.endDropLineWrap}>
@@ -2426,5 +2507,24 @@ const styles = StyleSheet.create({
   colorLegendSetupText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  doneDateGroup: {
+    gap: 6,
+  },
+  doneDateGroupSpaced: {
+    marginTop: 10,
+  },
+  doneDateHeader: {
+    paddingBottom: 5,
+    paddingHorizontal: 2,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  doneDateLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    opacity: 0.82,
+  },
+  doneDateCards: {
+    gap: 6,
   },
 });

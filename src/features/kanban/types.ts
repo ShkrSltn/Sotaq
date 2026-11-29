@@ -160,6 +160,70 @@ export function getBoardColorDisplayName(item: Pick<KanbanBoardColorRecord, 'nam
   return trimmed.length > 0 ? trimmed : 'Без названия';
 }
 
+export function formatCompletedTimeOnly(iso: string | null): string | null {
+  if (!iso) {
+    return null;
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+export function getCompletedDateKey(iso: string | null, fallbackIso: string): string {
+  const raw = iso ?? fallbackIso;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) {
+    return addDaysDateKey(0);
+  }
+  return toDateKey(date);
+}
+
+export function formatDoneGroupHeading(dateKey: string): string {
+  const today = addDaysDateKey(0);
+  const yesterday = addDaysDateKey(-1);
+  if (dateKey === today) {
+    return 'Сегодня';
+  }
+  if (dateKey === yesterday) {
+    return 'Вчера';
+  }
+  const parts = dateKey.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return dateKey;
+  }
+  const date = new Date(parts[0], parts[1] - 1, parts[2]);
+  const weekdays = [
+    'Воскресенье',
+    'Понедельник',
+    'Вторник',
+    'Среда',
+    'Четверг',
+    'Пятница',
+    'Суббота',
+  ];
+  const months = [
+    'января',
+    'февраля',
+    'марта',
+    'апреля',
+    'мая',
+    'июня',
+    'июля',
+    'августа',
+    'сентября',
+    'октября',
+    'ноября',
+    'декабря',
+  ];
+  const currentYear = new Date().getFullYear();
+  const base = `${weekdays[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]}`;
+  return date.getFullYear() !== currentYear ? `${base} ${date.getFullYear()}` : base;
+}
+
 export function formatCompletedAtLabel(iso: string | null): string | null {
   if (!iso) {
     return null;

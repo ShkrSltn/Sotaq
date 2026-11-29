@@ -27,7 +27,9 @@ function tokenizeSentence(sentence: string): string[] {
  */
 export const mockLanguageAIProvider: LanguageAIProvider = {
   id: 'mock-local',
-  label: t('Mock AI (Этап 6)'),
+  get label() {
+    return t('Mock AI (Этап 6)');
+  },
   isMock: true,
 
   async analyzeWord(input: AnalyzeWordInput): Promise<WordAnalysisResult> {

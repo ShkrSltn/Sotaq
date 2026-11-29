@@ -75,7 +75,7 @@ function AddLanguageDialogContent({
   }
 
   async function handlePreset(preset: { code: string; name: string }) {
-    await onCreate(preset);
+    await onCreate({ ...preset, name: t(preset.name) });
     onClose();
   }
 
@@ -132,7 +132,7 @@ function AddLanguageDialogContent({
                         {preset.code.toUpperCase()}
                       </Text>
                       <Text style={[styles.presetName, { color: colors.text }]}>
-                        {preset.name}
+                        {t(preset.name)}
                       </Text>
                     </RipplePressable>
                   );

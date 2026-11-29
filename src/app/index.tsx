@@ -762,7 +762,7 @@ export default function HomeScreen() {
               <View style={styles.inlineIconMeta}>
                 <AppIcon name={focus.analytics.stateMeta.icon} size={12} color={colors.muted} />
                 <Text style={[styles.focusSubMeta, { color: colors.muted }]} numberOfLines={1}>
-                  {focus.analytics.stateMeta.label}
+                  {t(focus.analytics.stateMeta.label)}
                 </Text>
               </View>
             )}

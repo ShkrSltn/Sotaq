@@ -149,7 +149,7 @@ export function FocusWorkspace() {
                     styles.modeBtnText,
                     { color: active ? colors.text : colors.muted },
                   ]}>
-                  {FOCUS_MODE_META[m].shortLabel}
+                  {t(FOCUS_MODE_META[m].shortLabel)}
                 </Text>
               </RipplePressable>
             );

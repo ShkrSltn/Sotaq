@@ -247,7 +247,7 @@ export function LanguageWorkspace() {
       await restoreLanguageSnapshot(db, userId, activeLangId, previous);
       await refreshLanguageData(activeLangId);
       syncHistoryMeta(activeLangId);
-      showToast('Отменено');
+      showToast(t('Отменено'));
     } finally {
       historyBusyRef.current = false;
     }
@@ -272,7 +272,7 @@ export function LanguageWorkspace() {
       await restoreLanguageSnapshot(db, userId, activeLangId, next);
       await refreshLanguageData(activeLangId);
       syncHistoryMeta(activeLangId);
-      showToast('Возвращено');
+      showToast(t('Возвращено'));
     } finally {
       historyBusyRef.current = false;
     }
@@ -529,7 +529,7 @@ export function LanguageWorkspace() {
     if (existing) {
       setQuickWordDraft('');
       setSelectedWordId(existing.id);
-      showToast('Уже есть в словаре');
+      showToast(t('Уже есть в словаре'));
       return;
     }
 
@@ -612,7 +612,7 @@ export function LanguageWorkspace() {
       setSelectedWordId(null);
     }
     await refreshLanguageData(activeLangId);
-    showToast('Слово удалено');
+    showToast(t('Слово удалено'));
   }
 
   async function handleGenerateExamples(word: VocabWordRecord) {
@@ -632,7 +632,7 @@ export function LanguageWorkspace() {
       });
       await addVocabExamples(db, word.id, generated, 'ai');
       await refreshLanguageData(activeLanguage.id);
-      showToast('Примеры добавлены');
+      showToast(t('Примеры добавлены'));
     } finally {
       setAiBusy(null);
     }
@@ -857,7 +857,7 @@ export function LanguageWorkspace() {
     await pushUndoSnapshot(activeLangId);
     await deleteAnalyzedSentence(db, sentenceId);
     await refreshLanguageData(activeLangId);
-    showToast('Предложение удалено');
+    showToast(t('Предложение удалено'));
   }
 
   async function handleMoveSentenceByOffset(sentenceId: string, delta: -1 | 1) {
@@ -904,7 +904,7 @@ export function LanguageWorkspace() {
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(text);
-        showToast('Скопировано');
+        showToast(t('Скопировано'));
       } catch {
         // Ignore clipboard denial
       }
@@ -1099,7 +1099,7 @@ export function LanguageWorkspace() {
                               styles.sortTriggerText,
                               { color: sortMode !== 'manual' ? colors.text : colors.muted },
                             ]}>
-                            {VOCAB_SORT_META[sortMode].label}
+                            {t(VOCAB_SORT_META[sortMode].label)}
                           </Text>
                           <AppIcon name="chevronDown" size={11} color={colors.muted} />
                         </RipplePressable>
@@ -1342,7 +1342,7 @@ export function LanguageWorkspace() {
                                     : colors.muted,
                               },
                             ]}>
-                            {meta.pluralLabel} ({count})
+                            {t(meta.pluralLabel)} ({count})
                           </Text>
                         </RipplePressable>
                       </WebDragBox>
@@ -1851,7 +1851,7 @@ export function LanguageWorkspace() {
                   active ? { backgroundColor: colors.surfaceActive } : null,
                 ])}>
                 <Text style={[styles.popoverActionText, { color: colors.text }]}>
-                  {VOCAB_SORT_META[mode].label}
+                  {t(VOCAB_SORT_META[mode].label)}
                 </Text>
                 {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
               </RipplePressable>

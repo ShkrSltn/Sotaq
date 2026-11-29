@@ -582,7 +582,7 @@ export function HabitsWorkspace() {
               <AppIcon name={activeStyleMeta.icon} size="xs" color={colors.text} />
               {isDesktop ? (
                 <Text style={[styles.styleTriggerText, { color: colors.text }]} numberOfLines={1}>
-                  {activeStyleMeta.label}
+                  {t(activeStyleMeta.label)}
                 </Text>
               ) : null}
               <AppIcon name="chevronDown" size={11} color={colors.muted} />

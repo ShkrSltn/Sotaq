@@ -269,7 +269,7 @@ export function FocusSidebarWidget() {
               ]}
             />
             <Text style={[styles.modeLabel, { color: colors.muted }]}>
-              {FOCUS_MODE_META[focus.mode].shortLabel}
+              {t(FOCUS_MODE_META[focus.mode].shortLabel)}
             </Text>
             <View style={styles.disciplineMiniRow}>
               <AppIcon
@@ -458,7 +458,7 @@ export function FocusSidebarWidget() {
                       styles.modeTabText,
                       { color: active ? colors.text : colors.muted },
                     ]}>
-                    {FOCUS_MODE_META[m].shortLabel}
+                    {t(FOCUS_MODE_META[m].shortLabel)}
                   </Text>
                 </RipplePressable>
               );
@@ -603,7 +603,7 @@ export function FocusMobileTrigger() {
                           styles.modeTabText,
                           { color: active ? colors.text : colors.muted },
                         ]}>
-                        {FOCUS_MODE_META[m].shortLabel}
+                        {t(FOCUS_MODE_META[m].shortLabel)}
                       </Text>
                     </RipplePressable>
                   );

@@ -343,8 +343,8 @@ export function TodoWorkspace() {
   const headerTitle = activeList ? activeList.title : t('Все списки');
   const headerSubtitle =
     statusFilter === 'done'
-      ? `${activeFilterMeta.subtitle} · ${completedTodos.length}`
-      : `${activeFilterMeta.subtitle} · ${activeTodos.length}${
+      ? `${t(activeFilterMeta.subtitle)} · ${completedTodos.length}`
+      : `${t(activeFilterMeta.subtitle)} · ${activeTodos.length}${
           completedTodos.length > 0 ? t(' · выполнено {n}', { n: completedTodos.length }) : ''
         }`;
 

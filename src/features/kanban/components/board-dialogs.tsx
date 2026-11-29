@@ -103,7 +103,7 @@ function BoardDialogContent({
     setColorRows(
       DEFAULT_BOARD_COLOR_PRESETS.map((preset, idx) => ({
         localKey: `preset-${Date.now()}-${idx}`,
-        name: preset.name,
+        name: t(preset.name),
         color: preset.color,
       })),
     );

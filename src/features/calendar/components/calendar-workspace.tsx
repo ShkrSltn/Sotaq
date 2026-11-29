@@ -240,7 +240,7 @@ export function CalendarWorkspace() {
     }
     await refresh();
     syncHistory();
-    showToast('Отменено');
+    showToast(t('Отменено'));
   }, [db, refresh, syncHistory, showToast]);
 
   const handleRedo = useCallback(async () => {
@@ -258,7 +258,7 @@ export function CalendarWorkspace() {
     }
     await refresh();
     syncHistory();
-    showToast('Возвращено');
+    showToast(t('Возвращено'));
   }, [db, refresh, syncHistory, showToast]);
 
   const anyModalOpen = Boolean(
@@ -540,13 +540,13 @@ export function CalendarWorkspace() {
       if (selectedTodoId === item.id) {
         setSelectedTodoId(null);
       }
-      showToast('Задача удалена');
+      showToast(t('Задача удалена'));
     } else {
       await deleteCard(db, item.id);
       if (selectedCardRef?.cardId === item.id) {
         setSelectedCardRef(null);
       }
-      showToast('Карточка удалена');
+      showToast(t('Карточка удалена'));
     }
     await refresh();
   }

@@ -617,7 +617,7 @@ export function NotesWorkspace() {
       canUndo: entry.past.length > 0,
       canRedo: entry.future.length > 0,
     });
-    showHistoryToast("Отменено");
+    showHistoryToast(t('Отменено'));
   }, [activePageId, scheduleBlocksSave, showHistoryToast]);
 
   const handleRedoBlocks = useCallback(() => {
@@ -637,7 +637,7 @@ export function NotesWorkspace() {
       canUndo: entry.past.length > 0,
       canRedo: entry.future.length > 0,
     });
-    showHistoryToast("Возвращено");
+    showHistoryToast(t('Возвращено'));
   }, [activePageId, scheduleBlocksSave, showHistoryToast]);
 
   useUndoRedoHotkeys({

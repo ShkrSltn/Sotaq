@@ -1,0 +1,79 @@
+import 'dotenv/config';
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { serve } from '@hono/node-server';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { logger } from 'hono/logger';
+
+import { db, sql } from './db/index.js';
+import { adminRouter } from './routes/admin.js';
+import { authRouter } from './routes/auth.js';
+import { calendarRouter } from './routes/calendar.js';
+import { focusRouter } from './routes/focus.js';
+import { habitsRouter } from './routes/habits.js';
+import { homeRouter } from './routes/home.js';
+import { kanbanRouter } from './routes/kanban.js';
+import { languageRouter } from './routes/language.js';
+import { notesRouter } from './routes/notes.js';
+import { todosRouter } from './routes/todos.js';
+
+const app = new Hono();
+
+const corsOrigin = process.env.CORS_ORIGIN ?? '*';
+
+app.use('*', logger());
+app.use(
+  '/api/*',
+  cors({
+    origin: corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()),
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type', 'Authorization'],
+  }),
+);
+
+app.get('/api/v1/health', async (c) => {
+  try {
+    await sql`SELECT 1`;
+    return c.json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() });
+  } catch {
+    return c.json({ status: 'error', database: 'disconnected' }, 503);
+  }
+});
+
+app.route('/api/v1/auth', authRouter);
+app.route('/api/v1/admin', adminRouter);
+app.route('/api/v1/home', homeRouter);
+app.route('/api/v1/calendar', calendarRouter);
+app.route('/api/v1/todos', todosRouter);
+app.route('/api/v1/kanban', kanbanRouter);
+app.route('/api/v1/habits', habitsRouter);
+app.route('/api/v1/focus', focusRouter);
+app.route('/api/v1/notes', notesRouter);
+app.route('/api/v1/language', languageRouter);
+
+app.onError((err, c) => {
+  console.error('[Sotaq API Error]', err);
+  return c.json({ error: 'Внутренняя ошибка сервера' }, 500);
+});
+
+const port = Number(process.env.PORT ?? 4000);
+const migrationsFolder = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../drizzle',
+);
+
+async function main() {
+  await migrate(db, { migrationsFolder });
+  serve({ fetch: app.fetch, port }, (info) => {
+    console.log(`Sotaq API listening on http://localhost:${info.port}`);
+  });
+}
+
+main().catch((error) => {
+  console.error('[Sotaq API] failed to start', error);
+  process.exit(1);
+});

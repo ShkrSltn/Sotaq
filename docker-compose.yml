@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sotaq-postgres
+    restart: unless-stopped
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_DB: sotaq
+      POSTGRES_USER: sotaq
+      POSTGRES_PASSWORD: sotaq_dev_password
+    volumes:
+      - sotaq_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sotaq -d sotaq']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sotaq_pgdata:

@@ -1,0 +1,695 @@
+import { zValidator } from '@hono/zod-validator';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { Hono } from 'hono';
+import { z } from 'zod';
+
+import { db } from '../db/index.js';
+import {
+  analyzedSentences,
+  languages,
+  sentenceWordLinks,
+  vocabExamples,
+  vocabWords,
+} from '../db/schema.js';
+import { createId, nowIso } from '../lib/id.js';
+import { type AppEnv, requireAuth } from '../middleware/auth.js';
+
+const languageRouter = new Hono<AppEnv>();
+languageRouter.use('*', requireAuth);
+
+async function ensureDefaultLang(userId: string) {
+  const existing = await db
+    .select()
+    .from(languages)
+    .where(eq(languages.userId, userId))
+    .orderBy(asc(languages.position), asc(languages.createdAt));
+
+  if (existing.length > 0) return existing;
+
+  const [created] = await db
+    .insert(languages)
+    .values({
+      id: createId(),
+      userId,
+      code: 'en',
+      name: 'Английский',
+      nativeLang: 'ru',
+      isDefault: true,
+      position: 0,
+      createdAt: nowIso(),
+    })
+    .returning();
+
+  return [created];
+}
+
+languageRouter.get('/languages', async (c) => {
+  const user = c.get('user');
+  const rows = await ensureDefaultLang(user.id);
+  return c.json({ languages: rows });
+});
+
+languageRouter.post(
+  '/languages',
+  zValidator(
+    'json',
+    z.object({
+      code: z.string().trim().min(1).max(16),
+      name: z.string().trim().min(1).max(60),
+      nativeLang: z.string().trim().min(1).max(16).optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const body = c.req.valid('json');
+    const existing = await db.select().from(languages).where(eq(languages.userId, user.id));
+    const maxPos = existing.reduce((acc, l) => Math.max(acc, l.position), -1);
+
+    const [created] = await db
+      .insert(languages)
+      .values({
+        id: createId(),
+        userId: user.id,
+        code: body.code.toLowerCase(),
+        name: body.name,
+        nativeLang: body.nativeLang ?? 'ru',
+        isDefault: existing.length === 0,
+        position: maxPos + 1,
+        createdAt: nowIso(),
+      })
+      .returning();
+
+    return c.json({ language: created }, 201);
+  },
+);
+
+languageRouter.patch(
+  '/languages/:id',
+  zValidator(
+    'json',
+    z.object({
+      name: z.string().trim().min(1).max(60).optional(),
+      code: z.string().trim().min(1).max(16).optional(),
+      nativeLang: z.string().trim().min(1).max(16).optional(),
+      isDefault: z.boolean().optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const id = c.req.param('id');
+    const body = c.req.valid('json');
+
+    if (body.isDefault) {
+      await db
+        .update(languages)
+        .set({ isDefault: false })
+        .where(eq(languages.userId, user.id));
+    }
+
+    const patch: Partial<typeof languages.$inferInsert> = {};
+    if (body.name !== undefined) patch.name = body.name;
+    if (body.code !== undefined) patch.code = body.code.toLowerCase();
+    if (body.nativeLang !== undefined) patch.nativeLang = body.nativeLang;
+    if (body.isDefault !== undefined) patch.isDefault = body.isDefault;
+
+    const [updated] = await db
+      .update(languages)
+      .set(patch)
+      .where(and(eq(languages.id, id), eq(languages.userId, user.id)))
+      .returning();
+
+    if (!updated) return c.json({ error: 'Язык не найден' }, 404);
+    return c.json({ language: updated });
+  },
+);
+
+languageRouter.delete('/languages/:id', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  await db.delete(languages).where(and(eq(languages.id, id), eq(languages.userId, user.id)));
+  return c.json({ ok: true });
+});
+
+languageRouter.put(
+  '/languages/reorder',
+  zValidator('json', z.object({ orderedIds: z.array(z.string().min(1)) })),
+  async (c) => {
+    const user = c.get('user');
+    const { orderedIds } = c.req.valid('json');
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < orderedIds.length; i += 1) {
+        await tx
+          .update(languages)
+          .set({ position: i })
+          .where(and(eq(languages.id, orderedIds[i]), eq(languages.userId, user.id)));
+      }
+    });
+    return c.json({ ok: true });
+  },
+);
+
+// --- Words ---
+languageRouter.get('/languages/:languageId/words', async (c) => {
+  const user = c.get('user');
+  const languageId = c.req.param('languageId');
+
+  const words = await db
+    .select()
+    .from(vocabWords)
+    .where(and(eq(vocabWords.userId, user.id), eq(vocabWords.languageId, languageId)))
+    .orderBy(asc(vocabWords.position), desc(vocabWords.updatedAt));
+
+  const wordIds = words.map((w) => w.id);
+  const examples =
+    wordIds.length > 0
+      ? await db
+          .select()
+          .from(vocabExamples)
+          .where(inArray(vocabExamples.wordId, wordIds))
+          .orderBy(asc(vocabExamples.position), asc(vocabExamples.createdAt))
+      : [];
+
+  const exByWord = new Map<string, (typeof examples)[number][]>();
+  for (const ex of examples) {
+    const arr = exByWord.get(ex.wordId) ?? [];
+    arr.push(ex);
+    exByWord.set(ex.wordId, arr);
+  }
+
+  return c.json({
+    words: words.map((w) => ({
+      ...w,
+      examples: exByWord.get(w.id) ?? [],
+    })),
+  });
+});
+
+languageRouter.post(
+  '/languages/:languageId/words',
+  zValidator(
+    'json',
+    z.object({
+      term: z.string().trim().min(1).max(200),
+      reading: z.string().optional(),
+      partOfSpeech: z.string().optional(),
+      translation: z.string().optional(),
+      explanation: z.string().optional(),
+      status: z.enum(['new', 'learning', 'known']).optional(),
+      aiPayloadJson: z.string().nullable().optional(),
+      examples: z
+        .array(
+          z.object({
+            sentence: z.string().min(1),
+            translation: z.string().optional(),
+            note: z.string().optional(),
+            source: z.string().optional(),
+          }),
+        )
+        .optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const languageId = c.req.param('languageId');
+    const body = c.req.valid('json');
+    const existing = await db
+      .select()
+      .from(vocabWords)
+      .where(and(eq(vocabWords.userId, user.id), eq(vocabWords.languageId, languageId)));
+    const maxPos = existing.reduce((acc, w) => Math.max(acc, w.position), -1);
+    const ts = nowIso();
+    const id = createId();
+
+    const [created] = await db
+      .insert(vocabWords)
+      .values({
+        id,
+        userId: user.id,
+        languageId,
+        term: body.term,
+        reading: body.reading ?? '',
+        partOfSpeech: body.partOfSpeech ?? '',
+        translation: body.translation ?? '',
+        explanation: body.explanation ?? '',
+        status: body.status ?? 'new',
+        reviewCount: 0,
+        nextReviewAt: null,
+        intervalDays: 0,
+        easeFactor: 2.5,
+        lastReviewedAt: null,
+        aiPayloadJson: body.aiPayloadJson ?? null,
+        position: maxPos + 1,
+        createdAt: ts,
+        updatedAt: ts,
+      })
+      .returning();
+
+    const createdExamples: (typeof vocabExamples.$inferSelect)[] = [];
+    if (body.examples && body.examples.length > 0) {
+      const inserted = await db
+        .insert(vocabExamples)
+        .values(
+          body.examples.map((ex, idx) => ({
+            id: createId(),
+            wordId: id,
+            sentence: ex.sentence,
+            translation: ex.translation ?? '',
+            note: ex.note ?? '',
+            source: ex.source ?? 'manual',
+            position: idx,
+            createdAt: ts,
+          })),
+        )
+        .returning();
+      createdExamples.push(...inserted);
+    }
+
+    return c.json({ word: { ...created, examples: createdExamples } }, 201);
+  },
+);
+
+languageRouter.patch(
+  '/words/:id',
+  zValidator(
+    'json',
+    z.object({
+      term: z.string().trim().min(1).max(200).optional(),
+      reading: z.string().optional(),
+      partOfSpeech: z.string().optional(),
+      translation: z.string().optional(),
+      explanation: z.string().optional(),
+      status: z.enum(['new', 'learning', 'known']).optional(),
+      reviewCount: z.number().int().min(0).optional(),
+      nextReviewAt: z.string().nullable().optional(),
+      intervalDays: z.number().optional(),
+      easeFactor: z.number().optional(),
+      lastReviewedAt: z.string().nullable().optional(),
+      aiPayloadJson: z.string().nullable().optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const id = c.req.param('id');
+    const body = c.req.valid('json');
+
+    const patch: Partial<typeof vocabWords.$inferInsert> = { updatedAt: nowIso() };
+    if (body.term !== undefined) patch.term = body.term;
+    if (body.reading !== undefined) patch.reading = body.reading;
+    if (body.partOfSpeech !== undefined) patch.partOfSpeech = body.partOfSpeech;
+    if (body.translation !== undefined) patch.translation = body.translation;
+    if (body.explanation !== undefined) patch.explanation = body.explanation;
+    if (body.status !== undefined) patch.status = body.status;
+    if (body.reviewCount !== undefined) patch.reviewCount = body.reviewCount;
+    if (body.nextReviewAt !== undefined) patch.nextReviewAt = body.nextReviewAt;
+    if (body.intervalDays !== undefined) patch.intervalDays = body.intervalDays;
+    if (body.easeFactor !== undefined) patch.easeFactor = body.easeFactor;
+    if (body.lastReviewedAt !== undefined) patch.lastReviewedAt = body.lastReviewedAt;
+    if (body.aiPayloadJson !== undefined) patch.aiPayloadJson = body.aiPayloadJson;
+
+    const [updated] = await db
+      .update(vocabWords)
+      .set(patch)
+      .where(and(eq(vocabWords.id, id), eq(vocabWords.userId, user.id)))
+      .returning();
+
+    if (!updated) return c.json({ error: 'Слово не найдено' }, 404);
+    return c.json({ word: updated });
+  },
+);
+
+languageRouter.delete('/words/:id', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  await db.delete(vocabWords).where(and(eq(vocabWords.id, id), eq(vocabWords.userId, user.id)));
+  return c.json({ ok: true });
+});
+
+languageRouter.put(
+  '/words/reorder',
+  zValidator('json', z.object({ orderedIds: z.array(z.string().min(1)) })),
+  async (c) => {
+    const user = c.get('user');
+    const { orderedIds } = c.req.valid('json');
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < orderedIds.length; i += 1) {
+        await tx
+          .update(vocabWords)
+          .set({ position: i })
+          .where(and(eq(vocabWords.id, orderedIds[i]), eq(vocabWords.userId, user.id)));
+      }
+    });
+    return c.json({ ok: true });
+  },
+);
+
+// --- Examples ---
+languageRouter.post(
+  '/words/:wordId/examples',
+  zValidator(
+    'json',
+    z.object({
+      examples: z.array(
+        z.object({
+          sentence: z.string().min(1),
+          translation: z.string().optional(),
+          note: z.string().optional(),
+          source: z.string().optional(),
+        }),
+      ),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const wordId = c.req.param('wordId');
+    const [word] = await db
+      .select()
+      .from(vocabWords)
+      .where(and(eq(vocabWords.id, wordId), eq(vocabWords.userId, user.id)))
+      .limit(1);
+    if (!word) return c.json({ error: 'Слово не найдено' }, 404);
+
+    const existing = await db.select().from(vocabExamples).where(eq(vocabExamples.wordId, wordId));
+    const maxPos = existing.reduce((acc, e) => Math.max(acc, e.position), -1);
+    const { examples } = c.req.valid('json');
+    const ts = nowIso();
+
+    const created =
+      examples.length > 0
+        ? await db
+            .insert(vocabExamples)
+            .values(
+              examples.map((ex, idx) => ({
+                id: createId(),
+                wordId,
+                sentence: ex.sentence,
+                translation: ex.translation ?? '',
+                note: ex.note ?? '',
+                source: ex.source ?? 'manual',
+                position: maxPos + 1 + idx,
+                createdAt: ts,
+              })),
+            )
+            .returning()
+        : [];
+
+    return c.json({ examples: created }, 201);
+  },
+);
+
+languageRouter.put(
+  '/words/:wordId/examples/reorder',
+  zValidator('json', z.object({ orderedIds: z.array(z.string().min(1)) })),
+  async (c) => {
+    const user = c.get('user');
+    const wordId = c.req.param('wordId');
+    const [word] = await db
+      .select()
+      .from(vocabWords)
+      .where(and(eq(vocabWords.id, wordId), eq(vocabWords.userId, user.id)))
+      .limit(1);
+    if (!word) return c.json({ error: 'Слово не найдено' }, 404);
+    const { orderedIds } = c.req.valid('json');
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < orderedIds.length; i += 1) {
+        await tx
+          .update(vocabExamples)
+          .set({ position: i })
+          .where(and(eq(vocabExamples.id, orderedIds[i]), eq(vocabExamples.wordId, wordId)));
+      }
+    });
+    return c.json({ ok: true });
+  },
+);
+
+languageRouter.delete('/examples/:id', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  const [ex] = await db.select().from(vocabExamples).where(eq(vocabExamples.id, id)).limit(1);
+  if (!ex) return c.json({ ok: true });
+  const [word] = await db
+    .select()
+    .from(vocabWords)
+    .where(and(eq(vocabWords.id, ex.wordId), eq(vocabWords.userId, user.id)))
+    .limit(1);
+  if (!word) return c.json({ error: 'Нет доступа' }, 404);
+  await db.delete(vocabExamples).where(eq(vocabExamples.id, id));
+  return c.json({ ok: true });
+});
+
+// --- Sentences ---
+languageRouter.get('/languages/:languageId/sentences', async (c) => {
+  const user = c.get('user');
+  const languageId = c.req.param('languageId');
+  const rows = await db
+    .select()
+    .from(analyzedSentences)
+    .where(
+      and(eq(analyzedSentences.userId, user.id), eq(analyzedSentences.languageId, languageId)),
+    )
+    .orderBy(asc(analyzedSentences.position), desc(analyzedSentences.createdAt));
+
+  const sentenceIds = rows.map((s) => s.id);
+  const links =
+    sentenceIds.length > 0
+      ? await db
+          .select()
+          .from(sentenceWordLinks)
+          .where(inArray(sentenceWordLinks.sentenceId, sentenceIds))
+      : [];
+
+  const linksBySentence = new Map<string, (typeof links)[number][]>();
+  for (const l of links) {
+    const arr = linksBySentence.get(l.sentenceId) ?? [];
+    arr.push(l);
+    linksBySentence.set(l.sentenceId, arr);
+  }
+
+  return c.json({
+    sentences: rows.map((s) => ({
+      ...s,
+      links: linksBySentence.get(s.id) ?? [],
+    })),
+  });
+});
+
+languageRouter.post(
+  '/languages/:languageId/sentences',
+  zValidator(
+    'json',
+    z.object({
+      originalText: z.string().min(1),
+      translation: z.string().optional(),
+      grammarSummary: z.string().optional(),
+      rulesJson: z.string().optional(),
+      tokensJson: z.string().optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const languageId = c.req.param('languageId');
+    const body = c.req.valid('json');
+    const existing = await db
+      .select()
+      .from(analyzedSentences)
+      .where(
+        and(eq(analyzedSentences.userId, user.id), eq(analyzedSentences.languageId, languageId)),
+      );
+    const maxPos = existing.reduce((acc, s) => Math.max(acc, s.position), -1);
+
+    const [created] = await db
+      .insert(analyzedSentences)
+      .values({
+        id: createId(),
+        userId: user.id,
+        languageId,
+        originalText: body.originalText,
+        translation: body.translation ?? '',
+        grammarSummary: body.grammarSummary ?? '',
+        rulesJson: body.rulesJson ?? '[]',
+        tokensJson: body.tokensJson ?? '[]',
+        position: maxPos + 1,
+        createdAt: nowIso(),
+      })
+      .returning();
+
+    return c.json({ sentence: { ...created, links: [] } }, 201);
+  },
+);
+
+languageRouter.put(
+  '/sentences/reorder',
+  zValidator('json', z.object({ orderedIds: z.array(z.string().min(1)) })),
+  async (c) => {
+    const user = c.get('user');
+    const { orderedIds } = c.req.valid('json');
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < orderedIds.length; i += 1) {
+        await tx
+          .update(analyzedSentences)
+          .set({ position: i })
+          .where(and(eq(analyzedSentences.id, orderedIds[i]), eq(analyzedSentences.userId, user.id)));
+      }
+    });
+    return c.json({ ok: true });
+  },
+);
+
+languageRouter.post(
+  '/sentences/:sentenceId/links',
+  zValidator('json', z.object({ wordId: z.string().min(1), surfaceForm: z.string().min(1) })),
+  async (c) => {
+    const user = c.get('user');
+    const sentenceId = c.req.param('sentenceId');
+    const [s] = await db
+      .select()
+      .from(analyzedSentences)
+      .where(and(eq(analyzedSentences.id, sentenceId), eq(analyzedSentences.userId, user.id)))
+      .limit(1);
+    if (!s) return c.json({ error: 'Предложение не найдено' }, 404);
+
+    const { wordId, surfaceForm } = c.req.valid('json');
+    const [created] = await db
+      .insert(sentenceWordLinks)
+      .values({
+        id: createId(),
+        sentenceId,
+        wordId,
+        surfaceForm,
+      })
+      .returning();
+
+    return c.json({ link: created }, 201);
+  },
+);
+
+languageRouter.delete('/sentences/:id', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  await db
+    .delete(analyzedSentences)
+    .where(and(eq(analyzedSentences.id, id), eq(analyzedSentences.userId, user.id)));
+  return c.json({ ok: true });
+});
+
+languageRouter.get('/stats', async (c) => {
+  const user = c.get('user');
+  const [words, sentences] = await Promise.all([
+    db
+      .select({ languageId: vocabWords.languageId })
+      .from(vocabWords)
+      .where(eq(vocabWords.userId, user.id)),
+    db
+      .select({ languageId: analyzedSentences.languageId })
+      .from(analyzedSentences)
+      .where(eq(analyzedSentences.userId, user.id)),
+  ]);
+  const stats: Record<string, { wordCount: number; sentenceCount: number }> = {};
+  for (const w of words) {
+    const cur = stats[w.languageId] ?? { wordCount: 0, sentenceCount: 0 };
+    cur.wordCount += 1;
+    stats[w.languageId] = cur;
+  }
+  for (const s of sentences) {
+    const cur = stats[s.languageId] ?? { wordCount: 0, sentenceCount: 0 };
+    cur.sentenceCount += 1;
+    stats[s.languageId] = cur;
+  }
+  return c.json({ stats });
+});
+
+languageRouter.post(
+  '/languages/:languageId/restore-snapshot',
+  zValidator(
+    'json',
+    z.object({
+      words: z.array(z.any()),
+      sentences: z.array(z.any()),
+      links: z.array(z.any()),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const languageId = c.req.param('languageId');
+    const snap = c.req.valid('json');
+
+    await db.transaction(async (tx) => {
+      await tx
+        .delete(vocabWords)
+        .where(and(eq(vocabWords.userId, user.id), eq(vocabWords.languageId, languageId)));
+      await tx
+        .delete(analyzedSentences)
+        .where(
+          and(eq(analyzedSentences.userId, user.id), eq(analyzedSentences.languageId, languageId)),
+        );
+
+      for (let i = 0; i < snap.words.length; i += 1) {
+        const w = snap.words[i];
+        await tx.insert(vocabWords).values({
+          id: w.id,
+          userId: user.id,
+          languageId,
+          term: w.term,
+          reading: w.reading ?? '',
+          partOfSpeech: w.partOfSpeech ?? '',
+          translation: w.translation ?? '',
+          explanation: w.explanation ?? '',
+          status: w.status ?? 'new',
+          reviewCount: w.reviewCount ?? 0,
+          nextReviewAt: w.nextReviewAt ?? null,
+          intervalDays: w.intervalDays ?? 0,
+          easeFactor: w.easeFactor ?? 2.5,
+          lastReviewedAt: w.lastReviewedAt ?? null,
+          aiPayloadJson: w.aiPayload ? JSON.stringify(w.aiPayload) : null,
+          position: i,
+          createdAt: w.createdAt ?? nowIso(),
+          updatedAt: w.updatedAt ?? nowIso(),
+        });
+        if (Array.isArray(w.examples) && w.examples.length > 0) {
+          await tx.insert(vocabExamples).values(
+            w.examples.map((ex: Record<string, unknown>, idx: number) => ({
+              id: String(ex.id ?? createId()),
+              wordId: w.id,
+              sentence: String(ex.sentence ?? ''),
+              translation: String(ex.translation ?? ''),
+              note: String(ex.note ?? ''),
+              source: String(ex.source ?? 'manual'),
+              position: idx,
+              createdAt: String(ex.createdAt ?? nowIso()),
+            })),
+          );
+        }
+      }
+
+      for (let i = 0; i < snap.sentences.length; i += 1) {
+        const s = snap.sentences[i];
+        await tx.insert(analyzedSentences).values({
+          id: s.id,
+          userId: user.id,
+          languageId,
+          originalText: s.originalText,
+          translation: s.translation ?? '',
+          grammarSummary: s.grammarSummary ?? '',
+          rulesJson: JSON.stringify(s.rules ?? []),
+          tokensJson: JSON.stringify(s.tokens ?? []),
+          position: i,
+          createdAt: s.createdAt ?? nowIso(),
+        });
+      }
+
+      if (snap.links.length > 0) {
+        await tx.insert(sentenceWordLinks).values(
+          snap.links.map((l: Record<string, unknown>) => ({
+            id: String(l.id ?? createId()),
+            sentenceId: String(l.sentenceId),
+            wordId: String(l.wordId),
+            surfaceForm: String(l.surfaceForm ?? ''),
+          })),
+        );
+      }
+    });
+
+    return c.json({ ok: true });
+  },
+);
+
+export { languageRouter };

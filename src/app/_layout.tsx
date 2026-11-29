@@ -7,6 +7,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppShell } from '@/components/app-shell';
 import { BootScreen } from '@/components/boot-screen';
+import { ToastProvider } from '@/components/toast-context';
 import { DatabaseProvider, useDatabaseState } from '@/db/provider';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { FocusProvider } from '@/features/focus/focus-context';
@@ -134,9 +135,11 @@ export default function RootLayout() {
       <DatabaseProvider>
         <AuthProvider>
           <BootGate>
-            <FocusProvider>
-              <ProtectedNavigator />
-            </FocusProvider>
+            <ToastProvider>
+              <FocusProvider>
+                <ProtectedNavigator />
+              </FocusProvider>
+            </ToastProvider>
           </BootGate>
         </AuthProvider>
       </DatabaseProvider>

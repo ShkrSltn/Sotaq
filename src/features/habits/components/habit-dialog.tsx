@@ -33,6 +33,7 @@ type Props = {
   onClose: () => void;
   onSave: (input: {
     title: string;
+    description: string;
     color: string;
     icon: IconName;
     targetPerWeek: number;
@@ -63,6 +64,9 @@ function HabitDialogContent({
   const insets = useSafeAreaInsets();
 
   const [title, setTitle] = useState(mode === 'edit' && habit ? habit.title : '');
+  const [description, setDescription] = useState(
+    mode === 'edit' && habit ? habit.description : '',
+  );
   const [color, setColor] = useState(
     mode === 'edit' && habit ? habit.color : defaultColor ?? HABIT_COLORS[0],
   );
@@ -89,6 +93,7 @@ function HabitDialogContent({
     }
     await onSave({
       title: clean,
+      description: description.trim(),
       color,
       icon,
       targetPerWeek: mode === 'edit' && habit ? habit.targetPerWeek : 7,
@@ -161,6 +166,25 @@ function HabitDialogContent({
               placeholderTextColor={colors.muted}
               style={[
                 styles.input,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.surfaceSubtle,
+                  borderColor: colors.line,
+                },
+              ]}
+            />
+
+            <Text style={[styles.label, { color: colors.muted }]}>Описание</Text>
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              textAlignVertical="top"
+              placeholder="Что и как делать, критерий выполнения (необязательно)…"
+              placeholderTextColor={colors.muted}
+              style={[
+                styles.input,
+                styles.descInput,
                 {
                   color: colors.text,
                   backgroundColor: colors.surfaceSubtle,
@@ -382,6 +406,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 14,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+  },
+  descInput: {
+    minHeight: 72,
+    lineHeight: 20,
   },
   paletteRow: {
     flexDirection: 'row',

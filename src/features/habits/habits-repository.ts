@@ -15,6 +15,7 @@ type HabitRow = {
   id: string;
   user_id: string;
   title: string;
+  description: string | null;
   color: string;
   icon: string;
   target_per_week: number;
@@ -37,6 +38,7 @@ function mapHabit(row: HabitRow): HabitRecord {
     id: row.id,
     userId: row.user_id,
     title: row.title,
+    description: row.description ?? '',
     color: row.color || '#3B82F6',
     icon: (row.icon as IconName) || 'checkCircle',
     targetPerWeek: row.target_per_week || 7,
@@ -213,6 +215,7 @@ export async function createHabit(
   userId: string,
   input: {
     title: string;
+    description?: string;
     color?: string;
     icon?: IconName;
     targetPerWeek?: number;
@@ -221,6 +224,7 @@ export async function createHabit(
   const id = createId();
   const now = nowIso();
   const title = input.title.trim();
+  const description = input.description?.trim() ?? '';
   const color = input.color ?? '#3B82F6';
   const icon = input.icon ?? 'flame';
   const targetPerWeek = Math.max(1, Math.min(7, input.targetPerWeek ?? 7));
@@ -232,11 +236,12 @@ export async function createHabit(
   const position = (maxRow?.max_pos ?? -1) + 1;
 
   await db.runAsync(
-    `INSERT INTO habits (id, user_id, title, color, icon, target_per_week, position, archived, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
+    `INSERT INTO habits (id, user_id, title, description, color, icon, target_per_week, position, archived, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
     id,
     userId,
     title,
+    description,
     color,
     icon,
     targetPerWeek,
@@ -249,6 +254,7 @@ export async function createHabit(
     id,
     userId,
     title,
+    description,
     color,
     icon,
     targetPerWeek,
@@ -264,6 +270,7 @@ export async function updateHabit(
   habitId: string,
   patch: {
     title?: string;
+    description?: string;
     color?: string;
     icon?: IconName;
     targetPerWeek?: number;
@@ -275,9 +282,10 @@ export async function updateHabit(
   }
   await db.runAsync(
     `UPDATE habits
-     SET title = ?, color = ?, icon = ?, target_per_week = ?, updated_at = ?
+     SET title = ?, description = ?, color = ?, icon = ?, target_per_week = ?, updated_at = ?
      WHERE id = ?;`,
     patch.title !== undefined ? patch.title.trim() || existing.title : existing.title,
+    patch.description !== undefined ? patch.description.trim() : (existing.description ?? ''),
     patch.color ?? existing.color,
     patch.icon ?? existing.icon,
     patch.targetPerWeek !== undefined
@@ -408,11 +416,12 @@ export async function restoreHabitsSnapshot(
     for (let i = 0; i < snapshot.habits.length; i += 1) {
       const h = snapshot.habits[i];
       await db.runAsync(
-        `INSERT INTO habits (id, user_id, title, color, icon, target_per_week, position, archived, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        `INSERT INTO habits (id, user_id, title, description, color, icon, target_per_week, position, archived, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         h.id,
         userId,
         h.title,
+        h.description ?? '',
         h.color,
         h.icon,
         h.targetPerWeek,

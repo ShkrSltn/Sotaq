@@ -16,6 +16,7 @@ import { migration012KanbanBoardColors } from '@/db/migrations/012_kanban_board_
 import { migration013TodoListIcons } from '@/db/migrations/013_todo_list_icons';
 import { migration014KanbanBoardIcons } from '@/db/migrations/014_kanban_board_icons';
 import { migration015KanbanCompletedAt } from '@/db/migrations/015_kanban_completed_at';
+import { migration016HabitDescription } from '@/db/migrations/016_habit_description';
 
 export const MIGRATIONS: readonly Migration[] = [
   migration001Initial,
@@ -33,6 +34,7 @@ export const MIGRATIONS: readonly Migration[] = [
   migration013TodoListIcons,
   migration014KanbanBoardIcons,
   migration015KanbanCompletedAt,
+  migration016HabitDescription,
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

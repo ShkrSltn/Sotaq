@@ -4,6 +4,7 @@ export type HabitRecord = {
   id: string;
   userId: string;
   title: string;
+  description: string;
   color: string;
   icon: IconName;
   targetPerWeek: number;

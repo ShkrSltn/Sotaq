@@ -120,18 +120,30 @@ export function HabitTodayList({
                     <AppIcon name={habit.icon} size="xs" color={habit.color} />
                   </View>
 
-                  <Text
-                    style={[
-                      styles.habitTitle,
-                      {
-                        color: colors.text,
-                        textDecorationLine: done ? 'line-through' : 'none',
-                        opacity: done ? 0.68 : 1,
-                      },
-                    ]}
-                    numberOfLines={1}>
-                    {habit.title}
-                  </Text>
+                  <View style={styles.habitTextCol}>
+                    <Text
+                      style={[
+                        styles.habitTitle,
+                        {
+                          color: colors.text,
+                          textDecorationLine: done ? 'line-through' : 'none',
+                          opacity: done ? 0.68 : 1,
+                        },
+                      ]}
+                      numberOfLines={1}>
+                      {habit.title}
+                    </Text>
+                    {habit.description.trim().length > 0 ? (
+                      <Text
+                        style={[
+                          styles.habitDesc,
+                          { color: colors.muted, opacity: done ? 0.6 : 0.9 },
+                        ]}
+                        numberOfLines={2}>
+                        {habit.description}
+                      </Text>
+                    ) : null}
+                  </View>
 
                   {habit.currentStreak > 0 ? (
                     <View style={[styles.streakPill, { backgroundColor: colors.surface }]}>
@@ -261,10 +273,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
-  habitTitle: {
+  habitTextCol: {
     flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  habitTitle: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  habitDesc: {
+    fontSize: 11.5,
+    lineHeight: 15,
   },
   streakPill: {
     flexDirection: 'row',

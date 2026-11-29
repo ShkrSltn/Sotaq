@@ -372,6 +372,7 @@ export function HabitsWorkspace() {
 
   async function handleDialogSave(input: {
     title: string;
+    description: string;
     color: string;
     icon: HabitRecord['icon'];
     targetPerWeek: number;
@@ -700,6 +701,22 @@ export function HabitsWorkspace() {
                             <AppIcon name="arrowRight" size={11} color={colors.muted} />
                           </RipplePressable>
                         </View>
+
+                        {/* Selected habit description banner */}
+                        {selectedHabit && selectedHabit.description.trim().length > 0 ? (
+                          <View
+                            style={[
+                              styles.selectedHabitDescBox,
+                              {
+                                backgroundColor: colors.surfaceSubtle,
+                                borderColor: colors.line,
+                              },
+                            ]}>
+                            <Text style={[styles.selectedHabitDescText, { color: colors.muted }]}>
+                              {selectedHabit.description}
+                            </Text>
+                          </View>
+                        ) : null}
 
                         {/* Month KPI Tiles */}
                         <View style={styles.footerStatsRow}>
@@ -1053,6 +1070,13 @@ export function HabitsWorkspace() {
                                   numberOfLines={1}>
                                   {habit.title}
                                 </Text>
+                                {habit.description.trim().length > 0 ? (
+                                  <Text
+                                    style={[styles.dayModalRowDesc, { color: colors.muted }]}
+                                    numberOfLines={2}>
+                                    {habit.description}
+                                  </Text>
+                                ) : null}
                               </View>
                               <View
                                 style={[
@@ -1602,6 +1626,21 @@ const styles = StyleSheet.create({
   dayModalRowTitle: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  dayModalRowDesc: {
+    fontSize: 11.5,
+    lineHeight: 15,
+    marginTop: 2,
+  },
+  selectedHabitDescBox: {
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  selectedHabitDescText: {
+    fontSize: 12.5,
+    lineHeight: 17,
   },
   dayModalStatusPill: {
     paddingHorizontal: 8,

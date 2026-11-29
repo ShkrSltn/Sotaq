@@ -236,15 +236,15 @@ export function FocusSidebarWidget() {
       : 0;
 
   const accentColor =
-    focus.mode !== 'focus'
-      ? colors.success
-      : focus.analytics.state === 'broken'
-        ? colors.danger
-        : focus.analytics.state === 'drifting'
-          ? colors.warning
-          : focus.analytics.state === 'flow'
-            ? colors.success
-            : colors.accent;
+    focus.mode === 'short_break'
+      ? colors.info
+      : focus.mode === 'long_break'
+        ? colors.modules.kanban
+        : focus.analytics.state === 'broken'
+          ? colors.danger
+          : focus.analytics.state === 'drifting'
+            ? colors.warning
+            : colors.modules.focus;
 
   return (
     <View style={[styles.sidebarWrap, { borderTopColor: colors.line }]}>

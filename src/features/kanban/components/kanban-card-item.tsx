@@ -22,7 +22,7 @@ import { type ThemeColors } from '@/theme/colors';
 
 export type CardDropPosition = 'before' | 'after';
 
-const DROP_BLUE = '#2383E2';
+const DROP_BLUE = '#3B82F6';
 
 type Props = {
   card: KanbanCardRecord;

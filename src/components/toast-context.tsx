@@ -60,7 +60,7 @@ function resolveToneMeta(
       return { icon: 'undo', color: colors.text, bg: colors.surfaceSubtle };
     case 'info':
     default:
-      return { icon: 'sparkles', color: colors.text, bg: colors.surfaceSubtle };
+      return { icon: 'sparkles', color: colors.info, bg: colors.infoBg };
   }
 }
 

@@ -59,7 +59,7 @@ const STATUS_FILTERS: readonly {
   label: string;
   subtitle: string;
   icon: IconName;
-  accent?: string;
+  tone?: 'warning' | 'info' | 'success';
 }[] = [
   {
     key: 'all',
@@ -72,21 +72,21 @@ const STATUS_FILTERS: readonly {
     label: 'Сегодня',
     subtitle: 'На сегодня и просроченные',
     icon: 'sun',
-    accent: '#E6A23C',
+    tone: 'warning',
   },
   {
     key: 'upcoming',
     label: 'Предстоящие',
     subtitle: 'С назначенной датой',
     icon: 'clock',
-    accent: '#4E86F0',
+    tone: 'info',
   },
   {
     key: 'done',
     label: 'Выполненные',
     subtitle: 'Завершённые задачи',
     icon: 'checkCircle',
-    accent: '#4CC38A',
+    tone: 'success',
   },
 ];
 
@@ -96,7 +96,7 @@ type TodoHistoryEntry = {
   todos: TodoItemRecord[];
 };
 
-const DROP_BLUE = '#2383E2';
+const DROP_BLUE = '#3B82F6';
 
 export function TodoWorkspace() {
   const db = useDatabase();
@@ -1044,7 +1044,7 @@ export function TodoWorkspace() {
                       <AppIcon
                         name={item.icon}
                         size={12}
-                        color={active ? item.accent ?? colors.text : colors.muted}
+                        color={active ? (item.tone ? colors[item.tone] : colors.text) : colors.muted}
                       />
                       <Text
                         style={[
@@ -1230,7 +1230,7 @@ export function TodoWorkspace() {
                                   ? colors.surfaceSubtle
                                   : 'transparent',
                               borderColor: isDropHere
-                                ? DROP_BLUE
+                                ? colors.dropIndicator
                                 : active
                                   ? colors.line
                                   : 'transparent',
@@ -1241,7 +1241,9 @@ export function TodoWorkspace() {
                             size={12}
                             color={
                               active || isDropHere
-                                ? item.accent ?? colors.text
+                                ? item.tone
+                                  ? colors[item.tone]
+                                  : colors.text
                                 : colors.muted
                             }
                           />

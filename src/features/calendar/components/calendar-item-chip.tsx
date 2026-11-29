@@ -16,7 +16,7 @@ import {
   getTomorrowDateKey,
 } from '@/features/calendar/types';
 import { hexWithAlpha } from '@/features/kanban/types';
-import type { ThemeColors } from '@/theme/colors';
+import { type ThemeColors, withAlpha } from '@/theme/colors';
 
 export const CALENDAR_DRAG_MIME = 'application/x-sotaq-calendar-item';
 
@@ -87,8 +87,14 @@ export function CalendarItemChip({
           compact ? styles.monthChip : styles.weekChip,
           item.kind === 'kanban' && item.projectColor
             ? {
-                backgroundColor: hexWithAlpha(item.projectColor, hovered ? 0.2 : 0.11),
-                borderColor: hexWithAlpha(item.projectColor, hovered ? 0.55 : 0.32),
+                backgroundColor: withAlpha(
+                  item.projectColor,
+                  hovered ? (colors.isDark ? 0.15 : 0.12) : colors.isDark ? 0.08 : 0.07,
+                ),
+                borderColor: withAlpha(
+                  item.projectColor,
+                  hovered ? 0.45 : colors.isDark ? 0.24 : 0.22,
+                ),
               }
             : {
                 backgroundColor: hovered ? colors.surfaceActive : colors.surfaceSubtle,

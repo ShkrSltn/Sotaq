@@ -107,7 +107,7 @@ function cloneBoardState(
   };
 }
 
-const DROP_BLUE = '#2383E2';
+const DROP_BLUE = '#3B82F6';
 
 export function KanbanWorkspace() {
   const db = useDatabase();

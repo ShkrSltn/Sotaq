@@ -353,7 +353,7 @@ export function resolveNotePageIcon(raw: string | null | undefined): IconName {
   return LEGACY_EMOJI_TO_ICON[raw] ?? 'notes';
 }
 
-export const NOTION_DROP_BLUE = '#2383E2';
+export const NOTION_DROP_BLUE = '#3B82F6';
 
 export function detectMarkdownShortcut(
   rawText: string,

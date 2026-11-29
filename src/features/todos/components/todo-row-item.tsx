@@ -24,7 +24,7 @@ import type { ThemeColors } from '@/theme/colors';
 
 export type TodoDropPosition = 'before' | 'after';
 
-const DROP_BLUE = '#2383E2';
+const DROP_BLUE = '#3B82F6';
 
 type Props = {
   todo: TodoItemRecord;

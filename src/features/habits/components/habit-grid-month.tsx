@@ -5,7 +5,7 @@ import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { GRID_WEEKDAYS_RU } from '@/features/habits/habit-map-styles';
 import { type HabitWithStats, MONTH_NAMES_RU } from '@/features/habits/types';
-import type { ThemeColors } from '@/theme/colors';
+import { type ThemeColors, withAlpha } from '@/theme/colors';
 import { daysInMonth } from '@/utils/date-key';
 
 type Props = {
@@ -46,20 +46,6 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-export function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) {
-    return hex;
-  }
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
-    return hex;
-  }
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 export function getGitHubTilePalette(
   level: 0 | 1 | 2 | 3 | 4,
   baseColor: string,
@@ -79,32 +65,32 @@ export function getGitHubTilePalette(
 
   if (level === 1) {
     return {
-      bg: hexToRgba(baseColor, isDark ? 0.28 : 0.22),
-      border: hexToRgba(baseColor, isDark ? 0.44 : 0.36),
+      bg: withAlpha(baseColor, isDark ? 0.28 : 0.22),
+      border: withAlpha(baseColor, isDark ? 0.44 : 0.36),
       text: isDark ? '#F3F4F6' : '#16181D',
     };
   }
   if (level === 2) {
     return {
-      bg: hexToRgba(baseColor, isDark ? 0.5 : 0.45),
-      border: hexToRgba(baseColor, isDark ? 0.66 : 0.58),
+      bg: withAlpha(baseColor, isDark ? 0.5 : 0.45),
+      border: withAlpha(baseColor, isDark ? 0.66 : 0.58),
       text: isDark ? '#FFFFFF' : '#16181D',
     };
   }
   if (level === 3) {
     return {
-      bg: hexToRgba(baseColor, isDark ? 0.76 : 0.74),
-      border: hexToRgba(baseColor, isDark ? 0.9 : 0.86),
+      bg: withAlpha(baseColor, isDark ? 0.76 : 0.74),
+      border: withAlpha(baseColor, isDark ? 0.9 : 0.86),
       text: '#FFFFFF',
-      glow: hexToRgba(baseColor, isDark ? 0.22 : 0.16),
+      glow: withAlpha(baseColor, isDark ? 0.22 : 0.16),
     };
   }
 
   return {
     bg: baseColor,
-    border: isDark ? 'rgba(255, 255, 255, 0.24)' : hexToRgba(baseColor, 0.92),
+    border: isDark ? 'rgba(255, 255, 255, 0.24)' : withAlpha(baseColor, 0.92),
     text: '#FFFFFF',
-    glow: hexToRgba(baseColor, isDark ? 0.34 : 0.24),
+    glow: withAlpha(baseColor, isDark ? 0.34 : 0.24),
   };
 }
 
@@ -139,7 +125,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
 }: Props) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
-  const isDark = colors.background === '#111214';
+  const isDark = colors.isDark;
   const isExpanded = large || zoomMode;
   const dayCount = daysInMonth(year, monthIndex);
   const monthPrefix = `${year}-${pad2(monthIndex + 1)}-`;
@@ -158,7 +144,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
     const prevMonthIdx = monthIndex === 0 ? 11 : monthIndex - 1;
     const prevMonthDays = daysInMonth(prevMonthYear, prevMonthIdx);
 
-    const totalCells = Math.ceil((leading + dayCount) / 7) * 7;
+    const totalCells = isExpanded ? Math.ceil((leading + dayCount) / 7) * 7 : 42;
     const flat: GridSlot[] = [];
     let markedDays = 0;
 
@@ -258,7 +244,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
     }
 
     return { weeks: rows, activeCount: markedDays };
-  }, [year, monthIndex, dayCount, monthPrefix, todayKey, selectedHabit, totalHabits, habits, accentBaseColor]);
+  }, [year, monthIndex, dayCount, monthPrefix, todayKey, selectedHabit, totalHabits, habits, accentBaseColor, isExpanded]);
 
   const progressPct = Math.min(100, Math.round((activeCount / dayCount) * 100));
   const innerPadding = zoomMode ? 14 : isExpanded ? 16 : 10;

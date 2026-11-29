@@ -97,15 +97,15 @@ export function FocusWorkspace() {
   const dashOffset = ringCircumference * (1 - progressFraction);
 
   const ringColor =
-    focus.mode !== 'focus'
-      ? colors.success
-      : analytics.state === 'broken'
-        ? colors.danger
-        : analytics.state === 'drifting'
-          ? colors.warning
-          : analytics.state === 'flow'
-            ? colors.success
-            : colors.accent;
+    focus.mode === 'short_break'
+      ? colors.info
+      : focus.mode === 'long_break'
+        ? colors.modules.kanban
+        : analytics.state === 'broken'
+          ? colors.danger
+          : analytics.state === 'drifting'
+            ? colors.warning
+            : colors.modules.focus;
 
   // Discipline mini gauge math
   const gaugeSize = 78;

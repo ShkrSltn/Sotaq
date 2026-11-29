@@ -10,7 +10,7 @@ import {
   type ControllableFeatureKey,
 } from '@/features/auth/types';
 import { FEATURES } from '@/features/registry';
-import { useThemeColors, useViewport } from '@/theme/colors';
+import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 
 type PresetDef = {
   id: string;
@@ -124,6 +124,7 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                 const feature = FEATURES.find((f) => f.key === key);
                 if (!feature) return null;
                 const enabled = pagePrefs[key]?.enabled !== false;
+                const modColor = colors.modules[feature.key];
 
                 return (
                   <View
@@ -138,11 +139,17 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                       style={[
                         styles.iconBox,
                         {
-                          backgroundColor: enabled ? colors.surfaceActive : colors.surfaceSubtle,
+                          backgroundColor: enabled
+                            ? withAlpha(modColor, colors.isDark ? 0.16 : 0.12)
+                            : colors.surfaceSubtle,
                           opacity: enabled ? 1 : 0.5,
                         },
                       ]}>
-                      <AppIcon name={feature.icon} size="sm" color={colors.text} />
+                      <AppIcon
+                        name={feature.icon}
+                        size="sm"
+                        color={enabled ? modColor : colors.muted}
+                      />
                     </View>
 
                     <View style={styles.rowTexts}>

@@ -22,7 +22,7 @@ import { createNotePage } from '@/features/notes/notes-repository';
 import { resolveNotePageIcon } from '@/features/notes/types';
 import { getActiveFeatures } from '@/features/registry';
 import { createTodo, deleteTodo, toggleTodoDone } from '@/features/todos/todos-repository';
-import { useThemeColors, useViewport } from '@/theme/colors';
+import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 import { formatDateKeyRu, todayKey } from '@/utils/date-key';
 
 const WEEKDAYS_FULL_RU = [
@@ -300,15 +300,15 @@ export default function HomeScreen() {
       : 0;
   const focusDashOffset = focusRingCirc * (1 - focusProgress);
   const focusRingColor =
-    focus.mode !== 'focus'
-      ? colors.success
-      : focus.analytics.state === 'broken'
-        ? colors.danger
-        : focus.analytics.state === 'drifting'
-          ? colors.warning
-          : focus.analytics.state === 'flow'
-            ? colors.success
-            : colors.accent;
+    focus.mode === 'short_break'
+      ? colors.info
+      : focus.mode === 'long_break'
+        ? colors.modules.kanban
+        : focus.analytics.state === 'broken'
+          ? colors.danger
+          : focus.analytics.state === 'drifting'
+            ? colors.warning
+            : colors.modules.focus;
 
   const quickNavOrder = new Map<string, number>();
   orderedControllableKeys.forEach((k, i) => quickNavOrder.set(k, i));
@@ -432,8 +432,12 @@ export default function HomeScreen() {
           <RipplePressable
             onPress={() => router.navigate((canCalendar ? '/calendar' : '/todos') as never)}
             style={styles.cardHeaderLeft}>
-            <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
-              <AppIcon name="todos" size="xs" color={colors.text} />
+            <View
+              style={[
+                styles.cardHeaderIcon,
+                { backgroundColor: withAlpha(colors.modules.todos, colors.isDark ? 0.16 : 0.12) },
+              ]}>
+              <AppIcon name="todos" size="xs" color={colors.modules.todos} />
             </View>
             <View style={styles.cardHeaderTitles}>
               <Text style={[styles.cardTitle, { color: colors.text }]}>План на сегодня</Text>
@@ -573,8 +577,12 @@ export default function HomeScreen() {
         <RipplePressable
           onPress={() => router.navigate('/habits' as never)}
           style={styles.cardHeaderLeft}>
-          <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
-            <AppIcon name="flame" size="xs" color={colors.warning} />
+          <View
+            style={[
+              styles.cardHeaderIcon,
+              { backgroundColor: withAlpha(colors.modules.habits, colors.isDark ? 0.16 : 0.12) },
+            ]}>
+            <AppIcon name="flame" size="xs" color={colors.modules.habits} />
           </View>
           <View style={styles.cardHeaderTitles}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Привычки на сегодня</Text>
@@ -675,8 +683,12 @@ export default function HomeScreen() {
         <RipplePressable
           onPress={() => router.navigate('/focus' as never)}
           style={styles.cardHeaderLeft}>
-          <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
-            <AppIcon name="timer" size="xs" color={colors.text} />
+          <View
+            style={[
+              styles.cardHeaderIcon,
+              { backgroundColor: withAlpha(colors.modules.focus, colors.isDark ? 0.16 : 0.12) },
+            ]}>
+            <AppIcon name="timer" size="xs" color={colors.modules.focus} />
           </View>
           <View style={styles.cardHeaderTitles}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Фокус</Text>
@@ -799,8 +811,12 @@ export default function HomeScreen() {
           <RipplePressable
             onPress={() => router.navigate('/language' as never)}
             style={styles.cardHeaderLeft}>
-            <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
-              <AppIcon name="language" size="xs" color={colors.text} />
+            <View
+              style={[
+                styles.cardHeaderIcon,
+                { backgroundColor: withAlpha(colors.modules.language, colors.isDark ? 0.16 : 0.12) },
+              ]}>
+              <AppIcon name="language" size="xs" color={colors.modules.language} />
             </View>
             <View style={styles.cardHeaderTitles}>
               <Text style={[styles.cardTitle, { color: colors.text }]}>
@@ -879,8 +895,12 @@ export default function HomeScreen() {
         <RipplePressable
           onPress={() => router.navigate('/notes' as never)}
           style={styles.cardHeaderLeft}>
-          <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
-            <AppIcon name="notes" size="xs" color={colors.text} />
+          <View
+            style={[
+              styles.cardHeaderIcon,
+              { backgroundColor: withAlpha(colors.modules.notes, colors.isDark ? 0.16 : 0.12) },
+            ]}>
+            <AppIcon name="notes" size="xs" color={colors.modules.notes} />
           </View>
           <View style={styles.cardHeaderTitles}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>Заметки</Text>
@@ -1120,7 +1140,7 @@ export default function HomeScreen() {
                         styles.quickNavChip,
                         { backgroundColor: colors.surface, borderColor: colors.line },
                       ])}>
-                      <AppIcon name={mod.icon} size="xs" color={colors.text} />
+                      <AppIcon name={mod.icon} size="xs" color={colors.modules[mod.key]} />
                       <Text style={[styles.quickNavLabel, { color: colors.text }]}>
                         {mod.shortTitle}
                       </Text>

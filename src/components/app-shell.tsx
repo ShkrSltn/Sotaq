@@ -20,7 +20,7 @@ import {
   getActiveFeatures,
   getPlannedFeatures,
 } from '@/features/registry';
-import { useThemeColors, useViewport } from '@/theme/colors';
+import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 
 const MAX_MOBILE_BAR_ITEMS = 5;
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sotaq_sidebar_collapsed';
@@ -170,6 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {activeFeatures.map((feature) => {
               const active = isActiveRoute(feature);
+              const modColor = colors.modules[feature.key];
               return (
                 <RipplePressable
                   key={feature.key}
@@ -177,12 +178,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onPress={() => navigateTo(feature)}
                   style={StyleSheet.flatten([
                     sidebarCollapsed ? styles.navItemCollapsed : styles.navItem,
-                    { backgroundColor: active ? colors.surfaceActive : 'transparent' },
+                    {
+                      backgroundColor: active
+                        ? withAlpha(modColor, colors.isDark ? 0.14 : 0.1)
+                        : 'transparent',
+                    },
                   ])}>
                   <AppIcon
                     name={feature.icon}
                     size="md"
-                    color={active ? colors.text : colors.muted}
+                    color={active ? modColor : withAlpha(modColor, colors.isDark ? 0.78 : 0.8)}
                   />
                   {!sidebarCollapsed ? (
                     <Text
@@ -242,13 +247,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                     styles.navItemCollapsed,
                     {
                       backgroundColor:
-                        pathname === '/focus' ? colors.surfaceActive : colors.surfaceSubtle,
+                        pathname === '/focus'
+                          ? withAlpha(colors.modules.focus, colors.isDark ? 0.16 : 0.12)
+                          : colors.surfaceSubtle,
                     },
                   ])}>
                   <AppIcon
                     name="timer"
                     size="md"
-                    color={pathname === '/focus' ? colors.text : colors.muted}
+                    color={
+                      pathname === '/focus'
+                        ? colors.modules.focus
+                        : withAlpha(colors.modules.focus, 0.82)
+                    }
                   />
                 </RipplePressable>
               </View>
@@ -361,6 +372,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ]}>
         {visibleMobileTabs.map((feature) => {
           const active = isActiveRoute(feature);
+          const modColor = colors.modules[feature.key];
           return (
             <RipplePressable
               key={feature.key}
@@ -369,12 +381,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               onPress={() => navigateTo(feature)}
               style={StyleSheet.flatten([
                 styles.mobileTab,
-                { backgroundColor: active ? colors.surfaceActive : 'transparent' },
+                {
+                  backgroundColor: active
+                    ? withAlpha(modColor, colors.isDark ? 0.14 : 0.1)
+                    : 'transparent',
+                },
               ])}>
               <AppIcon
                 name={feature.icon}
                 size="md"
-                color={active ? colors.text : colors.muted}
+                color={active ? modColor : colors.muted}
               />
               <Text
                 style={[styles.mobileTabLabel, { color: active ? colors.text : colors.muted }]}
@@ -419,19 +435,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Text style={[styles.moreTitle, { color: colors.text }]}>Ещё разделы</Text>
             {overflowTabs.map((feature) => {
               const active = isActiveRoute(feature);
+              const modColor = colors.modules[feature.key];
               return (
                 <RipplePressable
                   key={feature.key}
                   onPress={() => navigateTo(feature)}
                   style={StyleSheet.flatten([
                     styles.navItem,
-                    active ? { backgroundColor: colors.surfaceActive } : null,
+                    active
+                      ? { backgroundColor: withAlpha(modColor, colors.isDark ? 0.14 : 0.1) }
+                      : null,
                   ])}>
-                  <AppIcon
-                    name={feature.icon}
-                    size="md"
-                    color={active ? colors.text : colors.muted}
-                  />
+                  <View
+                    style={[
+                      styles.moreIconBadge,
+                      { backgroundColor: withAlpha(modColor, colors.isDark ? 0.16 : 0.12) },
+                    ]}>
+                    <AppIcon name={feature.icon} size="sm" color={modColor} />
+                  </View>
                   <Text
                     style={[
                       styles.navLabel,
@@ -439,7 +460,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     ]}>
                     {feature.title}
                   </Text>
-                  {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
+                  {active ? <AppIcon name="check" size="xs" color={modColor} /> : null}
                 </RipplePressable>
               );
             })}
@@ -592,11 +613,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 9,
     borderRadius: 10,
+    position: 'relative',
   },
   navItemCollapsed: {
     width: 40,
     height: 40,
     borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreIconBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },

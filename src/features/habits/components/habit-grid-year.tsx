@@ -71,7 +71,7 @@ export const HabitGridYear = memo(function HabitGridYear({
   const [innerWidth, setInnerWidth] = useState(isDesktop ? 820 : 320);
   const [hovered, setHovered] = useState<HoverInfo | null>(null);
 
-  const isDark = colors.background === '#111214';
+  const isDark = colors.isDark;
   const totalHabits = habits.length;
   const accentBaseColor = selectedHabit
     ? selectedHabit.color

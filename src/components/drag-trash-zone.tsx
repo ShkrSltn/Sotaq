@@ -29,8 +29,9 @@ function DragTrashZoneInner({
 
   return (
     <Animated.View
-      entering={FadeInUp.duration(140)}
-      exiting={FadeOutDown.duration(120)}
+      pointerEvents="box-none"
+      entering={FadeInUp.duration(130)}
+      exiting={FadeOutDown.duration(110)}
       style={styles.anchor}>
       <WebDragBox
         onDragOver={(event) => {
@@ -69,20 +70,18 @@ function DragTrashZoneInner({
                 : 'rgba(240, 106, 96, 0.16)',
             },
           ]}>
-          <AppIcon name="trash" size="md" color={isOver ? '#FFFFFF' : colors.danger} />
+          <AppIcon name="trash" size="sm" color={isOver ? '#FFFFFF' : colors.danger} />
         </View>
-        <View style={styles.textCol}>
-          <Text style={[styles.title, { color: isOver ? '#FFFFFF' : colors.danger }]}>
-            {isOver ? 'Отпустите для удаления' : label}
+        <Text
+          style={[styles.title, { color: isOver ? '#FFFFFF' : colors.danger }]}
+          numberOfLines={1}>
+          {isOver ? 'Отпустите для удаления' : label}
+        </Text>
+        {!isOver ? (
+          <Text style={[styles.hint, { color: colors.muted }]} numberOfLines={1}>
+            · перетащите сюда
           </Text>
-          <Text
-            style={[
-              styles.hint,
-              { color: isOver ? 'rgba(255, 255, 255, 0.85)' : colors.muted },
-            ]}>
-            Перетащите сюда
-          </Text>
-        </View>
+        ) : null}
       </WebDragBox>
     </Animated.View>
   );
@@ -90,57 +89,50 @@ function DragTrashZoneInner({
 
 const styles = StyleSheet.create({
   anchor: {
-    ...(Platform.OS === 'web'
-      ? ({
-          position: 'fixed',
-          right: 24,
-          bottom: 24,
-          zIndex: 9999,
-        } as object)
-      : {
-          position: 'absolute',
-          right: 20,
-          bottom: 20,
-          zIndex: 999,
-        }),
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 12,
+    alignItems: 'center',
+    zIndex: 999,
   },
   zone: {
+    width: '100%',
+    maxWidth: 960,
+    height: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 16,
-    borderWidth: 1.75,
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    borderRadius: 13,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    minWidth: 196,
     ...(Platform.OS === 'web'
       ? ({
-          boxShadow: '0 12px 32px rgba(0, 0, 0, 0.34)',
+          backdropFilter: 'blur(12px)',
+          boxShadow: '0 10px 28px rgba(0, 0, 0, 0.32)',
           transition: 'background-color 120ms ease, transform 120ms ease, border-style 120ms ease',
         } as object)
       : null),
   },
   zoneActive: {
     borderStyle: 'solid',
-    transform: [{ scale: 1.06 }],
+    transform: [{ scale: 1.015 }],
   },
   iconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 28,
+    height: 28,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  textCol: {
-    gap: 1,
   },
   title: {
     fontSize: 13,
     fontWeight: '700',
   },
   hint: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
   },
 });

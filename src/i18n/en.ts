@@ -1060,4 +1060,8 @@ export const en: Record<string, string> = {
   "дней ({n}%)": "days ({n}%)",
   "дней в {year}": "days in {year}",
   "за месяц ({n}%)": "this month ({n}%)",
+  "Все активные задачи · {n}": "All active tasks · {n}",
+  "На сегодня и просроченные · {n}": "Due today and overdue · {n}",
+  "С назначенной датой · {n}": "With a due date · {n}",
+  "Завершённые задачи · {n}": "Completed tasks · {n}",
 };

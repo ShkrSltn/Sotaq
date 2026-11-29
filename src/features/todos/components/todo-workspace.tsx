@@ -59,34 +59,29 @@ const STATUS_FILTERS: readonly {
 
   key: TodoSmartFilter;
   label: string;
-  subtitle: string;
   icon: IconName;
   tone?: 'warning' | 'info' | 'success';
 }[] = [
   {
     key: 'all',
     label: 'Все',
-    subtitle: 'Все активные задачи',
     icon: 'circle',
   },
   {
     key: 'today',
     label: 'Сегодня',
-    subtitle: 'На сегодня и просроченные',
     icon: 'sun',
     tone: 'warning',
   },
   {
     key: 'upcoming',
     label: 'Предстоящие',
-    subtitle: 'С назначенной датой',
     icon: 'clock',
     tone: 'info',
   },
   {
     key: 'done',
     label: 'Выполненные',
-    subtitle: 'Завершённые задачи',
     icon: 'checkCircle',
     tone: 'success',
   },
@@ -330,23 +325,24 @@ export function TodoWorkspace() {
     [lists, selectedListId],
   );
 
-  const activeFilterMeta = useMemo(
-    () => STATUS_FILTERS.find((item) => item.key === statusFilter) ?? STATUS_FILTERS[0],
-    [statusFilter],
-  );
-
   const targetListForNewTask = activeList ?? lists[0] ?? null;
   const isDoneOnlyView = statusFilter === 'done';
   const showQuickAdd = statusFilter !== 'done';
   const showListBadges = selectedListId === 'all';
 
-  const headerTitle = activeList ? activeList.title : t('Все списки');
+  const headerTitle = activeList ? tStored(activeList.title) : t('Все списки');
+  const headerCount = statusFilter === 'done' ? completedTodos.length : activeTodos.length;
   const headerSubtitle =
-    statusFilter === 'done'
-      ? `${t(activeFilterMeta.subtitle)} · ${completedTodos.length}`
-      : `${t(activeFilterMeta.subtitle)} · ${activeTodos.length}${
-          completedTodos.length > 0 ? t(' · выполнено {n}', { n: completedTodos.length }) : ''
-        }`;
+    (statusFilter === 'done'
+      ? t('Завершённые задачи · {n}', { n: headerCount })
+      : statusFilter === 'today'
+        ? t('На сегодня и просроченные · {n}', { n: headerCount })
+        : statusFilter === 'upcoming'
+          ? t('С назначенной датой · {n}', { n: headerCount })
+          : t('Все активные задачи · {n}', { n: headerCount })) +
+    (statusFilter !== 'done' && completedTodos.length > 0
+      ? t(' · выполнено {n}', { n: completedTodos.length })
+      : '');
 
   const handleUndoTodo = useCallback(async () => {
     if (!userId || restoringRef.current || historyRef.current.past.length === 0) {

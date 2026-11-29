@@ -1060,4 +1060,8 @@ export const tr: Record<string, string> = {
   "дней ({n}%)": "gün (%{n})",
   "дней в {year}": "{year} içinde gün",
   "за месяц ({n}%)": "bu ay (%{n})",
+  "Все активные задачи · {n}": "Tüm aktif görevler · {n}",
+  "На сегодня и просроченные · {n}": "Bugün ve gecikmiş · {n}",
+  "С назначенной датой · {n}": "Tarihi olanlar · {n}",
+  "Завершённые задачи · {n}": "Tamamlanan görevler · {n}",
 };

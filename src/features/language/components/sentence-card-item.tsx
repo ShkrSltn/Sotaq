@@ -17,18 +17,18 @@ import {
   type VocabWordRecord,
 } from '@/features/language/types';
 import type { SentenceToken } from '@/services/ai/language-ai';
-import type { ThemeColors } from '@/theme/colors';
+import { type ThemeColors, withAlpha } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
 const DROP_BLUE = '#3B82F6';
 export const SENTENCE_DRAG_MIME = 'application/x-sotaq-sentence';
 
 type Props = {
-
   sentence: AnalyzedSentenceRecord;
   languageCode: string;
   speakingId: string | null;
   colors: ThemeColors;
+  compact?: boolean;
   vocabByNormalizedTerm: Map<string, VocabWordRecord>;
   canDrag: boolean;
   canMoveUp: boolean;
@@ -57,6 +57,7 @@ export function SentenceCardItem({
   languageCode,
   speakingId,
   colors,
+  compact = false,
   vocabByNormalizedTerm,
   canDrag,
   canMoveUp,
@@ -176,6 +177,7 @@ export function SentenceCardItem({
         }}
         style={[
           styles.card,
+          compact ? styles.cardCompact : null,
           {
             backgroundColor: colors.surface,
             borderColor: hovered ? colors.muted : colors.line,
@@ -193,7 +195,24 @@ export function SentenceCardItem({
                   <AppIcon name="grip" size="xs" color={colors.muted} />
                 </View>
               ) : null}
-              <Text style={[styles.original, { color: colors.text }]}>
+              <View
+                style={[
+                  styles.phraseBadge,
+                  {
+                    backgroundColor: withAlpha(
+                      colors.modules.language,
+                      colors.isDark ? 0.16 : 0.12,
+                    ),
+                  },
+                ]}>
+                <AppIcon name="quote" size={11} color={colors.modules.language} />
+              </View>
+              <Text
+                style={[
+                  styles.original,
+                  compact ? styles.originalCompact : null,
+                  { color: colors.text },
+                ]}>
                 {sentence.originalText}
               </Text>
             </View>
@@ -292,7 +311,9 @@ export function SentenceCardItem({
                           styles.tokenCard,
                           {
                             backgroundColor: colors.surfaceSubtle,
-                            borderColor: savedWord ? colors.success : colors.line,
+                            borderColor: savedWord
+                              ? withAlpha(VOCAB_STATUS_META[savedWord.status].dotColor, 0.55)
+                              : colors.line,
                           },
                         ])}>
                         <View style={styles.tokenTop}>
@@ -487,6 +508,11 @@ const styles = StyleSheet.create({
       ? ({ transition: 'border-color 120ms ease' } as object)
       : null),
   },
+  cardCompact: {
+    borderRadius: 13,
+    padding: 12,
+    gap: 10,
+  },
   cardWebDraggable: {
     ...(Platform.OS === 'web'
       ? ({
@@ -510,7 +536,16 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 6,
+    gap: 8,
+  },
+  phraseBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+    flexShrink: 0,
   },
   gripWrap: {
     marginLeft: -4,
@@ -521,6 +556,10 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
     lineHeight: 24,
+  },
+  originalCompact: {
+    fontSize: 15,
+    lineHeight: 21,
   },
   trans: {
     fontSize: 14,

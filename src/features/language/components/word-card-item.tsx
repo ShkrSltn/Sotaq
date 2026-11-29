@@ -11,24 +11,25 @@ import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import {
+  isWordDueForReview,
   VOCAB_STATUS_META,
   VOCAB_STATUS_ORDER,
   type VocabStatus,
   type VocabWordRecord,
 } from '@/features/language/types';
-import type { ThemeColors } from '@/theme/colors';
+import { type ThemeColors, withAlpha } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
 const DROP_BLUE = '#3B82F6';
 export const WORD_DRAG_MIME = 'application/x-sotaq-vocab-word';
 
 type Props = {
-
   word: VocabWordRecord;
   languageCode: string;
   speakingId: string | null;
   colors: ThemeColors;
   isDesktop: boolean;
+  layoutMode?: 'grid' | 'column';
   canDrag: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
@@ -53,6 +54,7 @@ export function WordCardItem({
   speakingId,
   colors,
   isDesktop,
+  layoutMode = 'column',
   canDrag,
   canMoveUp,
   canMoveDown,
@@ -126,6 +128,10 @@ export function WordCardItem({
   }
 
   const showControls = !isDesktop || hovered || actionsMenuOpen || statusMenuOpen;
+  const isColumn = layoutMode === 'column';
+  const isDue = word.status === 'learning' && isWordDueForReview(word);
+  const nextStatus = VOCAB_STATUS_META[word.status].next;
+  const canQuickAdvance = word.status !== 'known';
 
   return (
     <Animated.View
@@ -133,7 +139,7 @@ export function WordCardItem({
       layout={LinearTransition.springify().damping(24).stiffness(260)}
       style={[
         styles.wrap,
-        isDesktop ? styles.wrapDesktop : styles.wrapMobile,
+        !isColumn && isDesktop ? styles.wrapDesktop : styles.wrapMobile,
         isDragging ? styles.dragging : null,
       ]}>
       {dropIndicator === 'before' ? (
@@ -162,13 +168,14 @@ export function WordCardItem({
         onDrop={handleWebDrop}
         style={[
           styles.card,
+          isColumn ? styles.cardColumn : null,
           {
             backgroundColor: hovered ? colors.surfaceSubtle : colors.surface,
             borderColor: hovered ? colors.muted : colors.line,
           },
           Platform.OS === 'web' && canDrag ? styles.cardWebDraggable : null,
         ]}>
-        {/* Top Row: non-nested sibling clickable title + status/menu controls */}
+        {/* Top Row: non-nested sibling clickable title + actions */}
         <View style={styles.topRow}>
           <Pressable
             onPress={() => onOpen(word.id)}
@@ -182,7 +189,9 @@ export function WordCardItem({
                   <AppIcon name="grip" size="xs" color={colors.muted} />
                 </View>
               ) : null}
-              <Text style={[styles.term, { color: colors.text }]} numberOfLines={1}>
+              <Text
+                style={[styles.term, isColumn ? styles.termColumn : null, { color: colors.text }]}
+                numberOfLines={1}>
                 {word.term}
               </Text>
             </View>
@@ -211,30 +220,79 @@ export function WordCardItem({
               />
             </RipplePressable>
 
-            <View ref={statusBtnRef} collapsable={false}>
-              <RipplePressable
-                accessibilityLabel={t('Сменить статус слова')}
-                onPress={() => {
-                  measureAnchor(statusBtnRef.current, (rect) => {
-                    setStatusMenuAnchor(rect);
-                    setStatusMenuOpen(true);
-                  });
-                }}
-                style={StyleSheet.flatten([
-                  styles.statusBadge,
-                  { backgroundColor: statusColors.bg },
-                ])}>
-                <View
-                  style={[
-                    styles.statusDot,
-                    { backgroundColor: VOCAB_STATUS_META[word.status].dotColor },
-                  ]}
-                />
-                <Text style={[styles.statusBadgeText, { color: statusColors.fg }]}>
-                  {t(VOCAB_STATUS_META[word.status].label)}
-                </Text>
-              </RipplePressable>
-            </View>
+            {isColumn ? (
+              canQuickAdvance ? (
+                <RipplePressable
+                  accessibilityLabel={
+                    word.status === 'new' ? t('Начать учить') : t('Отметить как выученное')
+                  }
+                  onPress={() => onChangeStatus(word, nextStatus)}
+                  style={StyleSheet.flatten([
+                    styles.advanceBtn,
+                    {
+                      backgroundColor: withAlpha(
+                        VOCAB_STATUS_META[nextStatus].dotColor,
+                        colors.isDark ? 0.16 : 0.12,
+                      ),
+                      borderColor: withAlpha(
+                        VOCAB_STATUS_META[nextStatus].dotColor,
+                        colors.isDark ? 0.34 : 0.28,
+                      ),
+                    },
+                  ])}>
+                  <AppIcon
+                    name={word.status === 'new' ? 'arrowRight' : 'check'}
+                    size={12}
+                    color={VOCAB_STATUS_META[nextStatus].dotColor}
+                  />
+                </RipplePressable>
+              ) : (
+                <View ref={statusBtnRef} collapsable={false}>
+                  <RipplePressable
+                    accessibilityLabel={t('Сменить статус слова')}
+                    onPress={() => {
+                      measureAnchor(statusBtnRef.current, (rect) => {
+                        setStatusMenuAnchor(rect);
+                        setStatusMenuOpen(true);
+                      });
+                    }}
+                    style={StyleSheet.flatten([
+                      styles.advanceBtn,
+                      {
+                        backgroundColor: colors.successBg,
+                        borderColor: withAlpha(colors.success, 0.3),
+                      },
+                    ])}>
+                    <AppIcon name="check" size={12} color={colors.success} />
+                  </RipplePressable>
+                </View>
+              )
+            ) : (
+              <View ref={statusBtnRef} collapsable={false}>
+                <RipplePressable
+                  accessibilityLabel={t('Сменить статус слова')}
+                  onPress={() => {
+                    measureAnchor(statusBtnRef.current, (rect) => {
+                      setStatusMenuAnchor(rect);
+                      setStatusMenuOpen(true);
+                    });
+                  }}
+                  style={StyleSheet.flatten([
+                    styles.statusBadge,
+                    { backgroundColor: statusColors.bg },
+                  ])}>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: VOCAB_STATUS_META[word.status].dotColor },
+                    ]}
+                  />
+                  <Text style={[styles.statusBadgeText, { color: statusColors.fg }]}>
+                    {t(VOCAB_STATUS_META[word.status].label)}
+                  </Text>
+                </RipplePressable>
+              </View>
+            )}
 
             <View
               ref={actionsBtnRef}
@@ -272,13 +330,22 @@ export function WordCardItem({
           </Text>
 
           <View style={styles.footer}>
-            <Text style={[styles.meta, { color: colors.muted }]}>
-              {word.examples.length > 0
-                ? t('Примеров: {n}', { n: word.examples.length })
-                : t('Без примеров')}
-            </Text>
-            <View style={[styles.openHint, { opacity: hovered ? 1 : 0.65 }]}>
-              <Text style={[styles.meta, { color: colors.muted }]}>{t('Открыть')}</Text>
+            <View style={styles.footerLeft}>
+              {isDue ? (
+                <View style={[styles.duePill, { backgroundColor: colors.warningBg }]}>
+                  <View style={[styles.dueDot, { backgroundColor: colors.warning }]} />
+                  <Text style={[styles.duePillText, { color: colors.warning }]}>
+                    {t('Повторить')}
+                  </Text>
+                </View>
+              ) : null}
+              <Text style={[styles.meta, { color: colors.muted }]}>
+                {word.examples.length > 0
+                  ? t('Примеров: {n}', { n: word.examples.length })
+                  : t('Без примеров')}
+              </Text>
+            </View>
+            <View style={[styles.openHint, { opacity: hovered ? 1 : 0.6 }]}>
               <AppIcon name="arrowRight" size="xs" color={colors.muted} />
             </View>
           </View>
@@ -455,6 +522,11 @@ const styles = StyleSheet.create({
         } as object)
       : null),
   },
+  cardColumn: {
+    borderRadius: 12,
+    padding: 12,
+    gap: 6,
+  },
   cardWebDraggable: {
     ...(Platform.OS === 'web'
       ? ({
@@ -495,6 +567,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flexShrink: 1,
   },
+  termColumn: {
+    fontSize: 15,
+  },
   reading: {
     fontSize: 12,
   },
@@ -503,6 +578,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     flexShrink: 0,
+  },
+  advanceBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusBadge: {
     flexDirection: 'row',
@@ -529,21 +612,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   speakBtn: {
-    width: 30,
-    height: 30,
+    width: 28,
+    height: 28,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   translation: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13.5,
+    lineHeight: 19,
   },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 2,
+  },
+  footerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  duePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  dueDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+  },
+  duePillText: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   openHint: {
     flexDirection: 'row',

@@ -1,6 +1,5 @@
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Platform,
   ScrollView,
   StyleSheet,
@@ -21,20 +20,16 @@ import { MobileSearchBar } from '@/components/mobile-search-bar';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { useToast } from '@/components/toast-context';
 import { UndoRedoButtons } from '@/components/undo-redo-bar';
-import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
+import type { WebDomDragEvent } from '@/components/web-drag-box';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
 import { AddLanguageDialog } from '@/features/language/components/add-language-dialog';
 import { CreateWordModal } from '@/features/language/components/create-word-modal';
 import { FlashcardStudyModal } from '@/features/language/components/flashcard-study-modal';
-import {
-  SENTENCE_DRAG_MIME,
-  SentenceCardItem,
-} from '@/features/language/components/sentence-card-item';
-import {
-  WORD_DRAG_MIME,
-  WordCardItem,
-} from '@/features/language/components/word-card-item';
+import { SENTENCE_DRAG_MIME } from '@/features/language/components/sentence-card-item';
+import { SentencesPanel } from '@/features/language/components/sentences-panel';
+import { VocabKanbanBoard } from '@/features/language/components/vocab-kanban-board';
+import { WORD_DRAG_MIME } from '@/features/language/components/word-card-item';
 import { WordDetailModal } from '@/features/language/components/word-detail-modal';
 import {
   addVocabExamples,
@@ -82,15 +77,14 @@ import { useSpeech } from '@/services/speech';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, tStored, useLocale } from '@/i18n';
 
-type LabTab = 'vocab' | 'sentences';
-type StatusFilter = 'all' | VocabStatus;
+type LabViewMode = 'studio' | 'board' | 'sentences';
+type MobileLabTab = 'new' | 'learning' | 'known' | 'sentences';
 
 const SORT_MODES: readonly VocabSortMode[] = ['manual', 'recent', 'alpha'];
 const MAX_HISTORY = 50;
 
 export function LanguageWorkspace() {
   useLocale();
-
 
   const db = useDatabase();
   const { user } = useAuth();
@@ -106,12 +100,13 @@ export function LanguageWorkspace() {
   const [sentences, setSentences] = useState<AnalyzedSentenceRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [tab, setTab] = useState<LabTab>('vocab');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [viewMode, setViewMode] = useState<LabViewMode>('studio');
+  const [mobileTab, setMobileTab] = useState<MobileLabTab>('new');
+  const [studioKnownCollapsed, setStudioKnownCollapsed] = useState(true);
+  const [boardKnownCollapsed, setBoardKnownCollapsed] = useState(false);
   const [sortMode, setSortMode] = useState<VocabSortMode>('manual');
   const [search, setSearch] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [knownExpanded, setKnownExpanded] = useState(false);
 
   const [quickWordDraft, setQuickWordDraft] = useState('');
   const [sentenceDraft, setSentenceDraft] = useState('');
@@ -136,7 +131,6 @@ export function LanguageWorkspace() {
   const langMenuBtnRef = useRef<ComponentRef<typeof View>>(null);
   const sortMenuBtnRef = useRef<ComponentRef<typeof View>>(null);
   const sentenceInputRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   // Drag-and-drop state
   const [draggingWordId, setDraggingWordId] = useState<string | null>(null);
@@ -145,7 +139,6 @@ export function LanguageWorkspace() {
     position: 'before' | 'after';
   } | null>(null);
   const [statusDropHover, setStatusDropHover] = useState<VocabStatus | null>(null);
-  const [knownSectionHover, setKnownSectionHover] = useState(false);
 
   const [draggingSentenceId, setDraggingSentenceId] = useState<string | null>(null);
   const [sentenceDropTarget, setSentenceDropTarget] = useState<{
@@ -381,31 +374,26 @@ export function LanguageWorkspace() {
 
   const filteredWords = useMemo(() => {
     const query = search.trim().toLowerCase();
+    if (!query) {
+      return sortedWords;
+    }
     return sortedWords.filter((word) => {
-      if (statusFilter !== 'all' && word.status !== statusFilter) {
-        return false;
-      }
-      if (query.length > 0) {
-        const hay = `${word.term} ${word.translation} ${word.reading} ${word.explanation}`.toLowerCase();
-        if (!hay.includes(query)) {
-          return false;
-        }
-      }
-      return true;
+      const hay = `${word.term} ${word.translation} ${word.reading} ${word.explanation}`.toLowerCase();
+      return hay.includes(query);
     });
-  }, [sortedWords, statusFilter, search]);
+  }, [sortedWords, search]);
 
-  const shouldSplitKnown = statusFilter === 'all' && search.trim().length === 0;
-
-  const activeWords = useMemo(
-    () => (shouldSplitKnown ? filteredWords.filter((w) => w.status !== 'known') : filteredWords),
-    [filteredWords, shouldSplitKnown],
-  );
-
-  const knownWords = useMemo(
-    () => (shouldSplitKnown ? filteredWords.filter((w) => w.status === 'known') : []),
-    [filteredWords, shouldSplitKnown],
-  );
+  const wordsByStatus = useMemo<Record<VocabStatus, VocabWordRecord[]>>(() => {
+    const groups: Record<VocabStatus, VocabWordRecord[]> = {
+      new: [],
+      learning: [],
+      known: [],
+    };
+    for (const word of filteredWords) {
+      groups[word.status].push(word);
+    }
+    return groups;
+  }, [filteredWords]);
 
   const filteredSentences = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -533,8 +521,7 @@ export function LanguageWorkspace() {
       return;
     }
 
-    const initialStatus: VocabStatus =
-      statusFilter === 'learning' || statusFilter === 'known' ? statusFilter : 'new';
+    const initialStatus: VocabStatus = 'new';
 
     if (withAI) {
       setAiBusy('word');
@@ -724,13 +711,9 @@ export function LanguageWorkspace() {
 
     await pushUndoSnapshot(activeLangId);
 
-    // If dropped between active & known sections in split view, sync status naturally
-    if (shouldSplitKnown) {
-      if (draggedWord.status !== 'known' && targetWord.status === 'known') {
-        await setVocabWordStatus(db, draggedWordId, 'known');
-      } else if (draggedWord.status === 'known' && targetWord.status !== 'known') {
-        await setVocabWordStatus(db, draggedWordId, 'learning');
-      }
+    // Sync status automatically when dropped onto a word in another column
+    if (draggedWord.status !== targetWord.status) {
+      await setVocabWordStatus(db, draggedWordId, targetWord.status);
     }
 
     await reorderVocabWords(db, ids);
@@ -744,7 +727,6 @@ export function LanguageWorkspace() {
     event.preventDefault();
     event.stopPropagation();
     setStatusDropHover(null);
-    setKnownSectionHover(false);
     setDraggingWordId(null);
     setWordDropTarget(null);
 
@@ -919,7 +901,6 @@ export function LanguageWorkspace() {
     setDraggingWordId(null);
     setWordDropTarget(null);
     setStatusDropHover(null);
-    setKnownSectionHover(false);
     setDraggingSentenceId(null);
     setSentenceDropTarget(null);
 
@@ -933,11 +914,10 @@ export function LanguageWorkspace() {
   }
 
   function handlePrimaryCTA() {
-    if (tab === 'vocab') {
-      setCreateWordOpen(true);
-    } else {
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    if ((isDesktop && viewMode === 'sentences') || (!isDesktop && mobileTab === 'sentences')) {
       sentenceInputRef.current?.focus();
+    } else {
+      setCreateWordOpen(true);
     }
   }
 
@@ -947,6 +927,106 @@ export function LanguageWorkspace() {
 
   const isDraggingAnything = draggingWordId !== null || draggingSentenceId !== null;
   const trashLabel = draggingSentenceId ? t('Удалить предложение') : t('Удалить слово');
+  const isSentencesOnly = isDesktop ? viewMode === 'sentences' : mobileTab === 'sentences';
+  const knownCollapsed = viewMode === 'studio' ? studioKnownCollapsed : boardKnownCollapsed;
+  const toggleKnownCollapsed = () => {
+    if (viewMode === 'studio') {
+      setStudioKnownCollapsed((v) => !v);
+    } else {
+      setBoardKnownCollapsed((v) => !v);
+    }
+  };
+
+  const kanbanBoardEl = (
+    <VocabKanbanBoard
+      wordsByStatus={wordsByStatus}
+      languageCode={activeLanguage.code}
+      speakingId={speakingId}
+      colors={colors}
+      isDesktop={isDesktop}
+      knownCollapsed={knownCollapsed}
+      onToggleKnownCollapsed={toggleKnownCollapsed}
+      mobileActiveStatus={mobileTab === 'sentences' ? 'new' : mobileTab}
+      quickWordDraft={quickWordDraft}
+      onChangeQuickWordDraft={setQuickWordDraft}
+      onQuickAddWord={handleQuickAddWord}
+      aiBusy={aiBusy}
+      searchActive={search.trim().length > 0}
+      draggingWordId={draggingWordId}
+      wordDropTarget={wordDropTarget}
+      statusDropHover={statusDropHover}
+      onSetStatusDropHover={setStatusDropHover}
+      onDropWordOnStatus={handleDropWordOnStatus}
+      onSpeak={speak}
+      onOpen={(id) => setSelectedWordId(id)}
+      onChangeStatus={handleChangeWordStatus}
+      onGenerateExamples={handleGenerateExamples}
+      onMoveByOffset={handleMoveWordByOffset}
+      onDelete={handleDeleteWord}
+      onDragStart={(id) => setDraggingWordId(id)}
+      onDragEnd={() => {
+        setDraggingWordId(null);
+        setWordDropTarget(null);
+        setStatusDropHover(null);
+      }}
+      onDragOverWord={(targetId, pos) => {
+        setWordDropTarget((prev) =>
+          prev?.id === targetId && prev.position === pos
+            ? prev
+            : { id: targetId, position: pos },
+        );
+      }}
+      onDragLeaveWord={(targetId) => {
+        setWordDropTarget((prev) => (prev?.id === targetId ? null : prev));
+      }}
+      onDropWordOnWord={handleDropWordOnWord}
+    />
+  );
+
+  const sentencesPanelEl = (
+    <SentencesPanel
+      sentences={filteredSentences}
+      languageName={activeLanguage.name}
+      languageCode={activeLanguage.code}
+      speakingId={speakingId}
+      colors={colors}
+      compact={isDesktop && viewMode === 'studio'}
+      showPanelHeader={isDesktop && viewMode === 'studio'}
+      sentenceDraft={sentenceDraft}
+      onChangeSentenceDraft={setSentenceDraft}
+      sentenceInputRef={sentenceInputRef}
+      onAnalyzeSentence={handleAnalyzeSentence}
+      aiBusy={aiBusy}
+      aiProviderLabel={aiProvider.label}
+      aiProviderIsMock={aiProvider.isMock}
+      searchActive={search.trim().length > 0}
+      vocabByNormalizedTerm={vocabByNormalizedTerm}
+      draggingSentenceId={draggingSentenceId}
+      sentenceDropTarget={sentenceDropTarget}
+      onSpeak={speak}
+      onAddTokenToVocab={handleAddTokenToVocab}
+      onAddAllTokensToVocab={handleAddAllTokensToVocab}
+      onMoveByOffset={handleMoveSentenceByOffset}
+      onDelete={handleDeleteSentence}
+      onCopyText={handleCopyText}
+      onDragStart={(id) => setDraggingSentenceId(id)}
+      onDragEnd={() => {
+        setDraggingSentenceId(null);
+        setSentenceDropTarget(null);
+      }}
+      onDragOver={(targetId, pos) => {
+        setSentenceDropTarget((prev) =>
+          prev?.id === targetId && prev.position === pos
+            ? prev
+            : { id: targetId, position: pos },
+        );
+      }}
+      onDragLeave={(targetId) => {
+        setSentenceDropTarget((prev) => (prev?.id === targetId ? null : prev));
+      }}
+      onDropSentence={handleDropSentence}
+    />
+  );
 
   return (
     <ContentFade>
@@ -961,9 +1041,9 @@ export function LanguageWorkspace() {
               setSearch('');
               setMobileSearchOpen(false);
             }}
-            placeholder={tab === 'vocab' ? t('Поиск в словаре…') : t('Поиск предложений…')}
+            placeholder={isSentencesOnly ? t('Поиск предложений…') : t('Поиск в словаре…')}
             colors={colors}
-            matchCount={tab === 'vocab' ? filteredWords.length : filteredSentences.length}
+            matchCount={isSentencesOnly ? filteredSentences.length : filteredWords.length}
           />
         ) : (
           <>
@@ -989,7 +1069,7 @@ export function LanguageWorkspace() {
                       borderColor: langMenuOpen ? colors.text : colors.line,
                     },
                   ])}>
-                  <AppIcon name="language" size="sm" color={colors.muted} />
+                  <AppIcon name="language" size="sm" color={colors.modules.language} />
                   <Text style={[styles.langCodeTag, { color: colors.muted }]}>
                     {activeLanguage.code.toUpperCase()}
                   </Text>
@@ -1000,7 +1080,7 @@ export function LanguageWorkspace() {
                 </RipplePressable>
               </View>
 
-              {/* Desktop Segmented Tabs */}
+              {/* Desktop View Mode Switcher: Studio | Kanban Words | Sentences */}
               {isDesktop ? (
                 <View
                   style={[
@@ -1009,33 +1089,46 @@ export function LanguageWorkspace() {
                   ]}>
                   {(
                     [
-                      { key: 'vocab', label: t('Словарь'), count: words.length },
-                      { key: 'sentences', label: t('Предложения'), count: sentences.length },
+                      { key: 'studio', label: t('Студия'), icon: 'sidebar', count: null },
+                      { key: 'board', label: t('Слова'), icon: 'kanban', count: words.length },
+                      {
+                        key: 'sentences',
+                        label: t('Предложения'),
+                        icon: 'quote',
+                        count: sentences.length,
+                      },
                     ] as const
                   ).map((item) => {
-                    const active = tab === item.key;
+                    const active = viewMode === item.key;
                     return (
                       <RipplePressable
                         key={item.key}
-                        onPress={() => setTab(item.key)}
+                        onPress={() => setViewMode(item.key)}
                         style={StyleSheet.flatten([
                           styles.segmentBtn,
                           active ? { backgroundColor: colors.surfaceActive } : null,
                         ])}>
+                        <AppIcon
+                          name={item.icon}
+                          size={12}
+                          color={active ? colors.text : colors.muted}
+                        />
                         <Text
                           style={[
                             styles.segmentLabel,
                             { color: active ? colors.text : colors.muted },
                           ]}>
-                          {t(item.label)}
+                          {item.label}
                         </Text>
-                        <Text
-                          style={[
-                            styles.segmentCount,
-                            { color: active ? colors.text : colors.muted },
-                          ]}>
-                          {item.count}
-                        </Text>
+                        {item.count !== null ? (
+                          <Text
+                            style={[
+                              styles.segmentCount,
+                              { color: active ? colors.text : colors.muted },
+                            ]}>
+                            {item.count}
+                          </Text>
+                        ) : null}
                       </RipplePressable>
                     );
                   })}
@@ -1057,7 +1150,13 @@ export function LanguageWorkspace() {
                       <TextInput
                         value={search}
                         onChangeText={setSearch}
-                        placeholder={tab === 'vocab' ? t('Поиск слов…') : t('Поиск предложений…')}
+                        placeholder={
+                          viewMode === 'sentences'
+                            ? t('Поиск предложений…')
+                            : viewMode === 'board'
+                              ? t('Поиск слов…')
+                              : t('Поиск…')
+                        }
                         placeholderTextColor={colors.muted}
                         style={[styles.searchInput, { color: colors.text }]}
                       />
@@ -1068,7 +1167,7 @@ export function LanguageWorkspace() {
                       ) : null}
                     </View>
 
-                    {tab === 'vocab' ? (
+                    {viewMode !== 'sentences' ? (
                       <View ref={sortMenuBtnRef} collapsable={false}>
                         <RipplePressable
                           accessibilityLabel={t('Сортировка словаря')}
@@ -1107,6 +1206,33 @@ export function LanguageWorkspace() {
                     ) : null}
                   </View>
 
+                  {words.length > 0 ? (
+                    <>
+                      <View style={[styles.toolbarDivider, { backgroundColor: colors.line }]} />
+
+                      {/* Study SRS Button */}
+                      <RipplePressable
+                        onPress={() => setStudyOpen(true)}
+                        style={StyleSheet.flatten([
+                          styles.studyBtn,
+                          {
+                            backgroundColor: colors.surface,
+                            borderColor: dueReviewCount > 0 ? colors.warning : colors.line,
+                          },
+                        ])}>
+                        <AppIcon
+                          name="study"
+                          size="xs"
+                          color={dueReviewCount > 0 ? colors.warning : colors.text}
+                        />
+                        <Text style={[styles.studyBtnText, { color: colors.text }]}>
+                          {t('Тренировка')}
+                          {dueReviewCount > 0 ? ` · ${dueReviewCount}` : ''}
+                        </Text>
+                      </RipplePressable>
+                    </>
+                  ) : null}
+
                   <View style={[styles.toolbarDivider, { backgroundColor: colors.line }]} />
 
                   {/* Group 2: Undo / Redo */}
@@ -1133,7 +1259,7 @@ export function LanguageWorkspace() {
                     ])}>
                     <AppIcon name="plus" size="xs" color={colors.accentText} />
                     <Text style={[styles.primaryCtaText, { color: colors.accentText }]}>
-                      {tab === 'vocab' ? t('Слово') : t('Предложение')}
+                      {viewMode === 'sentences' ? t('Предложение') : t('Слово')}
                     </Text>
                   </RipplePressable>
                 </>
@@ -1154,7 +1280,7 @@ export function LanguageWorkspace() {
                     />
                   ) : null}
 
-                  {tab === 'vocab' && words.length > 0 ? (
+                  {words.length > 0 ? (
                     <RipplePressable
                       accessibilityLabel={t('Тренировка флеш-карточек')}
                       onPress={() => setStudyOpen(true)}
@@ -1162,10 +1288,14 @@ export function LanguageWorkspace() {
                         styles.iconPill,
                         {
                           backgroundColor: colors.surface,
-                          borderColor: dueReviewCount > 0 ? colors.text : colors.line,
+                          borderColor: dueReviewCount > 0 ? colors.warning : colors.line,
                         },
                       ])}>
-                      <AppIcon name="study" size="sm" color={colors.text} />
+                      <AppIcon
+                        name="study"
+                        size="sm"
+                        color={dueReviewCount > 0 ? colors.warning : colors.text}
+                      />
                     </RipplePressable>
                   ) : null}
 
@@ -1183,7 +1313,9 @@ export function LanguageWorkspace() {
                   </RipplePressable>
 
                   <RipplePressable
-                    accessibilityLabel={tab === 'vocab' ? t('Новое слово') : t('Новое предложение')}
+                    accessibilityLabel={
+                      mobileTab === 'sentences' ? t('Новое предложение') : t('Новое слово')
+                    }
                     onPress={handlePrimaryCTA}
                     style={StyleSheet.flatten([
                       styles.iconPill,
@@ -1198,37 +1330,97 @@ export function LanguageWorkspace() {
         )}
       </View>
 
-      {/* Mobile Tabs */}
+      {/* Compact Mastery Strip (Desktop) */}
+      {isDesktop && words.length > 0 ? (
+        <View style={styles.masteryStrip}>
+          <View style={styles.masteryCounts}>
+            {VOCAB_STATUS_ORDER.map((status) => (
+              <View key={status} style={styles.masteryStatItem}>
+                <View
+                  style={[
+                    styles.filterDot,
+                    { backgroundColor: VOCAB_STATUS_META[status].dotColor },
+                  ]}
+                />
+                <Text style={[styles.masteryStatText, { color: colors.muted }]}>
+                  {t(VOCAB_STATUS_META[status].pluralLabel)}: {statusCounts[status]}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.progressWrap}>
+            <Text style={[styles.progressText, { color: colors.muted }]}>
+              {t('Выучено {known}/{total}', {
+                known: statusCounts.known,
+                total: words.length,
+              })}
+            </Text>
+            <View style={[styles.progressTrack, { backgroundColor: colors.surfaceSubtle }]}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${masteryPct}%`, backgroundColor: colors.success },
+                ]}
+              />
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      {/* Mobile Tabs: Новые | Учу | Знаю | Предложения */}
       {!isDesktop ? (
         <View style={styles.mobileSubBar}>
-          <View
-            style={[
-              styles.segmentedWrap,
-              styles.segmentedFull,
-              { backgroundColor: colors.surface, borderColor: colors.line },
-            ]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.mobileTabRow}>
             {(
               [
-                { key: 'vocab', label: t('Словарь'), count: words.length },
-                { key: 'sentences', label: t('Предложения'), count: sentences.length },
+                {
+                  key: 'new',
+                  label: t('Новые'),
+                  count: statusCounts.new,
+                  dotColor: VOCAB_STATUS_META.new.dotColor,
+                },
+                {
+                  key: 'learning',
+                  label: t('Учу'),
+                  count: statusCounts.learning,
+                  dotColor: VOCAB_STATUS_META.learning.dotColor,
+                },
+                {
+                  key: 'known',
+                  label: t('Знаю'),
+                  count: statusCounts.known,
+                  dotColor: VOCAB_STATUS_META.known.dotColor,
+                },
+                {
+                  key: 'sentences',
+                  label: t('Предложения'),
+                  count: sentences.length,
+                  dotColor: colors.modules.language,
+                },
               ] as const
             ).map((item) => {
-              const active = tab === item.key;
+              const active = mobileTab === item.key;
               return (
                 <RipplePressable
                   key={item.key}
-                  onPress={() => setTab(item.key)}
+                  onPress={() => setMobileTab(item.key)}
                   style={StyleSheet.flatten([
-                    styles.segmentBtn,
-                    styles.segmentBtnFull,
-                    active ? { backgroundColor: colors.surfaceActive } : null,
+                    styles.mobileTabChip,
+                    {
+                      backgroundColor: active ? colors.surfaceActive : colors.surface,
+                      borderColor: active ? colors.text : colors.line,
+                    },
                   ])}>
+                  <View style={[styles.filterDot, { backgroundColor: item.dotColor }]} />
                   <Text
                     style={[
                       styles.segmentLabel,
                       { color: active ? colors.text : colors.muted },
                     ]}>
-                    {t(item.label)}
+                    {item.label}
                   </Text>
                   <Text
                     style={[
@@ -1240,511 +1432,40 @@ export function LanguageWorkspace() {
                 </RipplePressable>
               );
             })}
-          </View>
+          </ScrollView>
+
+          {words.length > 0 ? (
+            <View style={[styles.mobileMasteryTrack, { backgroundColor: colors.surfaceSubtle }]}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${masteryPct}%`, backgroundColor: colors.success },
+                ]}
+              />
+            </View>
+          ) : null}
         </View>
       ) : null}
 
-      {/* Main Content */}
-      <ScrollView
-        ref={scrollRef}
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled">
-        <View style={styles.inner}>
-          {tab === 'vocab' ? (
-            <View style={styles.section}>
-              {/* Status Filter Pills (Web drop targets for 1-drag status change) + Progress */}
-              <View style={styles.statusHeaderRow}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.filterPills}>
-                  <RipplePressable
-                    onPress={() => setStatusFilter('all')}
-                    style={StyleSheet.flatten([
-                      styles.filterChip,
-                      {
-                        backgroundColor:
-                          statusFilter === 'all' ? colors.surfaceActive : colors.surface,
-                        borderColor: statusFilter === 'all' ? colors.text : colors.line,
-                      },
-                    ])}>
-                    <Text
-                      style={[
-                        styles.filterChipText,
-                        { color: statusFilter === 'all' ? colors.text : colors.muted },
-                      ]}>
-                      {t('Все ({n})', { n: statusCounts.all })}
-                    </Text>
-                  </RipplePressable>
-
-                  {VOCAB_STATUS_ORDER.map((statusKey) => {
-                    const active = statusFilter === statusKey;
-                    const dropOver = statusDropHover === statusKey;
-                    const meta = VOCAB_STATUS_META[statusKey];
-                    const count = statusCounts[statusKey];
-
-                    return (
-                      <WebDragBox
-                        key={statusKey}
-                        onDragOver={(event) => {
-                          if (!draggingWordId) {
-                            return;
-                          }
-                          event.preventDefault();
-                          event.stopPropagation();
-                          if (event.dataTransfer) {
-                            event.dataTransfer.dropEffect = 'move';
-                          }
-                          if (statusDropHover !== statusKey) {
-                            setStatusDropHover(statusKey);
-                          }
-                        }}
-                        onDragLeave={() => {
-                          setStatusDropHover((prev) => (prev === statusKey ? null : prev));
-                        }}
-                        onDrop={(event) => handleDropWordOnStatus(event, statusKey)}>
-                        <RipplePressable
-                          onPress={() => setStatusFilter(statusKey)}
-                          style={StyleSheet.flatten([
-                            styles.filterChip,
-                            {
-                              backgroundColor: dropOver
-                                ? colors.accent
-                                : active
-                                  ? colors.surfaceActive
-                                  : colors.surface,
-                              borderColor: dropOver
-                                ? colors.accent
-                                : active
-                                  ? colors.text
-                                  : colors.line,
-                            },
-                          ])}>
-                          <View
-                            style={[
-                              styles.filterDot,
-                              {
-                                backgroundColor: dropOver
-                                  ? colors.accentText
-                                  : meta.dotColor,
-                              },
-                            ]}
-                          />
-                          <Text
-                            style={[
-                              styles.filterChipText,
-                              {
-                                color: dropOver
-                                  ? colors.accentText
-                                  : active
-                                    ? colors.text
-                                    : colors.muted,
-                              },
-                            ]}>
-                            {t(meta.pluralLabel)} ({count})
-                          </Text>
-                        </RipplePressable>
-                      </WebDragBox>
-                    );
-                  })}
-                </ScrollView>
-
-                {words.length > 0 && isDesktop ? (
-                  <View style={styles.statusRightGroup}>
-                    <View style={styles.progressWrap}>
-                      <Text style={[styles.progressText, { color: colors.muted }]}>
-                        {t('Выучено {known}/{total}', { known: statusCounts.known, total: words.length })}
-                      </Text>
-                      <View style={[styles.progressTrack, { backgroundColor: colors.surfaceSubtle }]}>
-                        <View
-                          style={[
-                            styles.progressFill,
-                            { width: `${masteryPct}%`, backgroundColor: colors.success },
-                          ]}
-                        />
-                      </View>
-                    </View>
-
-                    <RipplePressable
-                      onPress={() => setStudyOpen(true)}
-                      style={StyleSheet.flatten([
-                        styles.studyBtn,
-                        { backgroundColor: colors.surface, borderColor: colors.line },
-                      ])}>
-                      <AppIcon name="study" size="xs" color={colors.text} />
-                      <Text style={[styles.studyBtnText, { color: colors.text }]}>
-                        {t('Тренировка')}
-                        {dueReviewCount > 0 ? ` · ${dueReviewCount}` : ''}
-                      </Text>
-                    </RipplePressable>
-                  </View>
-                ) : null}
-              </View>
-
-              {!isDesktop && words.length > 0 ? (
-                <View style={[styles.mobileMasteryTrack, { backgroundColor: colors.surfaceSubtle }]}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      { width: `${masteryPct}%`, backgroundColor: colors.success },
-                    ]}
-                  />
-                </View>
-              ) : null}
-
-              {/* Active / Filtered Words Grid */}
-              {activeWords.length === 0 ? (
-                <View
-                  style={[
-                    styles.emptyCard,
-                    { backgroundColor: colors.surface, borderColor: colors.line },
-                  ]}>
-                  <Text style={[styles.emptyText, { color: colors.muted }]}>
-                    {search.trim().length > 0
-                      ? t('В словаре нет совпадений')
-                      : shouldSplitKnown && knownWords.length > 0
-                        ? t('Все слова изучены — добавьте новое ниже')
-                        : t('Словарь пока пуст — добавьте слово ниже или через «+ Слово»')}
-                  </Text>
-                </View>
-              ) : (
-                <View style={[styles.wordGrid, isDesktop ? styles.wordGridDesktop : null]}>
-                  {activeWords.map((word, index) => (
-                    <WordCardItem
-                      key={word.id}
-                      word={word}
-                      languageCode={activeLanguage.code}
-                      speakingId={speakingId}
-                      colors={colors}
-                      isDesktop={isDesktop}
-                      canDrag={Platform.OS === 'web'}
-                      canMoveUp={index > 0}
-                      canMoveDown={index < activeWords.length - 1}
-                      isDragging={draggingWordId === word.id}
-                      dropIndicator={
-                        wordDropTarget?.id === word.id ? wordDropTarget.position : null
-                      }
-                      onSpeak={speak}
-                      onOpen={(id) => setSelectedWordId(id)}
-                      onChangeStatus={handleChangeWordStatus}
-                      onGenerateExamples={handleGenerateExamples}
-                      onMoveByOffset={(id, delta) =>
-                        handleMoveWordByOffset(id, delta, activeWords)
-                      }
-                      onDelete={handleDeleteWord}
-                      onDragStart={(id) => setDraggingWordId(id)}
-                      onDragEnd={() => {
-                        setDraggingWordId(null);
-                        setWordDropTarget(null);
-                        setStatusDropHover(null);
-                        setKnownSectionHover(false);
-                      }}
-                      onDragOver={(targetId, pos) => {
-                        setWordDropTarget((prev) =>
-                          prev?.id === targetId && prev.position === pos
-                            ? prev
-                            : { id: targetId, position: pos },
-                        );
-                      }}
-                      onDragLeave={(targetId) => {
-                        setWordDropTarget((prev) => (prev?.id === targetId ? null : prev));
-                      }}
-                      onDropWord={handleDropWordOnWord}
-                    />
-                  ))}
-                </View>
-              )}
-
-              {/* Minimalist Bottom Quick-Add Bar */}
-              {search.trim().length === 0 ? (
-                <View
-                  style={[
-                    styles.quickAddBar,
-                    { backgroundColor: colors.surface, borderColor: colors.line },
-                  ]}>
-                  <TextInput
-                    value={quickWordDraft}
-                    onChangeText={setQuickWordDraft}
-                    onSubmitEditing={() => handleQuickAddWord(false)}
-                    placeholder={t('Новое слово…')}
-                    placeholderTextColor={colors.muted}
-                    style={[styles.quickAddInput, { color: colors.text }]}
-                  />
-                  <RipplePressable
-                    accessibilityLabel={t('Добавить и разобрать с ИИ')}
-                    disabled={quickWordDraft.trim().length === 0 || aiBusy !== null}
-                    onPress={() => handleQuickAddWord(true)}
-                    style={StyleSheet.flatten([
-                      styles.quickAddIconBtn,
-                      { backgroundColor: colors.surfaceSubtle },
-                      quickWordDraft.trim().length === 0 || aiBusy !== null
-                        ? styles.disabled
-                        : null,
-                    ])}>
-                    {aiBusy === 'word' ? (
-                      <ActivityIndicator size="small" color={colors.text} />
-                    ) : (
-                      <AppIcon name="sparkles" size="sm" color={colors.text} />
-                    )}
-                  </RipplePressable>
-
-                  <RipplePressable
-                    accessibilityLabel={t('Быстро добавить слово')}
-                    disabled={quickWordDraft.trim().length === 0 || aiBusy !== null}
-                    onPress={() => handleQuickAddWord(false)}
-                    style={StyleSheet.flatten([
-                      styles.quickAddSubmitBtn,
-                      { backgroundColor: colors.accent },
-                      quickWordDraft.trim().length === 0 || aiBusy !== null
-                        ? styles.disabled
-                        : null,
-                    ])}>
-                    <AppIcon name="plus" size="sm" color={colors.accentText} />
-                  </RipplePressable>
-                </View>
-              ) : null}
-
-              {/* Collapsible Known Section when viewing 'all' */}
-              {shouldSplitKnown && (knownWords.length > 0 || draggingWordId !== null) ? (
-                <View style={styles.knownSection}>
-                  <WebDragBox
-                    onDragOver={(event) => {
-                      if (!draggingWordId) {
-                        return;
-                      }
-                      event.preventDefault();
-                      event.stopPropagation();
-                      if (event.dataTransfer) {
-                        event.dataTransfer.dropEffect = 'move';
-                      }
-                      if (!knownSectionHover) {
-                        setKnownSectionHover(true);
-                      }
-                    }}
-                    onDragLeave={() => setKnownSectionHover(false)}
-                    onDrop={(event) => handleDropWordOnStatus(event, 'known')}>
-                    <RipplePressable
-                      onPress={() => setKnownExpanded((v) => !v)}
-                      style={StyleSheet.flatten([
-                        styles.knownHeader,
-                        {
-                          backgroundColor: knownSectionHover
-                            ? colors.successBg
-                            : 'transparent',
-                          borderColor: knownSectionHover ? colors.success : colors.line,
-                        },
-                      ])}>
-                      <View style={styles.knownHeaderLeft}>
-                        <AppIcon
-                          name={knownExpanded ? 'chevronDown' : 'chevronRight'}
-                          size="xs"
-                          color={knownSectionHover ? colors.success : colors.muted}
-                        />
-                        <View
-                          style={[
-                            styles.filterDot,
-                            { backgroundColor: VOCAB_STATUS_META.known.dotColor },
-                          ]}
-                        />
-                        <Text
-                          style={[
-                            styles.knownHeaderText,
-                            { color: knownSectionHover ? colors.success : colors.muted },
-                          ]}>
-                          {knownSectionHover
-                            ? t('Отпустите, чтобы отметить как выученное')
-                            : `${t('Выучено ({n})', { n: knownWords.length })}`}
-                        </Text>
-                      </View>
-                    </RipplePressable>
-                  </WebDragBox>
-
-                  {knownExpanded && knownWords.length > 0 ? (
-                    <View
-                      style={[
-                        styles.wordGrid,
-                        isDesktop ? styles.wordGridDesktop : null,
-                        styles.knownGridOpacity,
-                      ]}>
-                      {knownWords.map((word, index) => (
-                        <WordCardItem
-                          key={word.id}
-                          word={word}
-                          languageCode={activeLanguage.code}
-                          speakingId={speakingId}
-                          colors={colors}
-                          isDesktop={isDesktop}
-                          canDrag={Platform.OS === 'web'}
-                          canMoveUp={index > 0}
-                          canMoveDown={index < knownWords.length - 1}
-                          isDragging={draggingWordId === word.id}
-                          dropIndicator={
-                            wordDropTarget?.id === word.id ? wordDropTarget.position : null
-                          }
-                          onSpeak={speak}
-                          onOpen={(id) => setSelectedWordId(id)}
-                          onChangeStatus={handleChangeWordStatus}
-                          onGenerateExamples={handleGenerateExamples}
-                          onMoveByOffset={(id, delta) =>
-                            handleMoveWordByOffset(id, delta, knownWords)
-                          }
-                          onDelete={handleDeleteWord}
-                          onDragStart={(id) => setDraggingWordId(id)}
-                          onDragEnd={() => {
-                            setDraggingWordId(null);
-                            setWordDropTarget(null);
-                            setStatusDropHover(null);
-                            setKnownSectionHover(false);
-                          }}
-                          onDragOver={(targetId, pos) => {
-                            setWordDropTarget((prev) =>
-                              prev?.id === targetId && prev.position === pos
-                                ? prev
-                                : { id: targetId, position: pos },
-                            );
-                          }}
-                          onDragLeave={(targetId) => {
-                            setWordDropTarget((prev) => (prev?.id === targetId ? null : prev));
-                          }}
-                          onDropWord={handleDropWordOnWord}
-                        />
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
+      {/* Main Content Area */}
+      <View style={styles.workspaceBody}>
+        {isDesktop ? (
+          viewMode === 'studio' ? (
+            <View style={styles.studioSplit}>
+              <View style={styles.studioLeft}>{kanbanBoardEl}</View>
+              <View style={styles.studioRight}>{sentencesPanelEl}</View>
             </View>
+          ) : viewMode === 'board' ? (
+            <View style={styles.boardFull}>{kanbanBoardEl}</View>
           ) : (
-            <View style={styles.section}>
-              {/* Compact Sentence Composer */}
-              <View
-                style={[
-                  styles.sentenceComposer,
-                  { backgroundColor: colors.surface, borderColor: colors.line },
-                ]}>
-                <TextInput
-                  ref={sentenceInputRef}
-                  value={sentenceDraft}
-                  onChangeText={setSentenceDraft}
-                  multiline
-                  placeholder={`${t('Предложение на языке «{name}» для разбора…', { name: tStored(activeLanguage.name) })}`}
-                  placeholderTextColor={colors.muted}
-                  textAlignVertical="top"
-                  onKeyPress={(event) => {
-                    if (Platform.OS === 'web') {
-                      const nativeEvent = event.nativeEvent as unknown as {
-                        key?: string;
-                        metaKey?: boolean;
-                        ctrlKey?: boolean;
-                      };
-                      if (
-                        nativeEvent.key === 'Enter' &&
-                        (nativeEvent.metaKey || nativeEvent.ctrlKey)
-                      ) {
-                        handleAnalyzeSentence();
-                      }
-                    }
-                  }}
-                  style={[styles.sentenceInput, { color: colors.text }]}
-                />
-                <View style={styles.sentenceComposerFooter}>
-                  <View style={styles.aiHintRow}>
-                    <View
-                      style={[
-                        styles.aiDot,
-                        { backgroundColor: aiProvider.isMock ? colors.warning : colors.success },
-                      ]}
-                    />
-                    <Text style={[styles.aiHintText, { color: colors.muted }]}>
-                      {aiProvider.label}
-                    </Text>
-                  </View>
-
-                  <RipplePressable
-                    disabled={sentenceDraft.trim().length === 0 || aiBusy !== null}
-                    onPress={handleAnalyzeSentence}
-                    style={StyleSheet.flatten([
-                      styles.analyzeBtn,
-                      { backgroundColor: colors.accent },
-                      sentenceDraft.trim().length === 0 || aiBusy !== null
-                        ? styles.disabled
-                        : null,
-                    ])}>
-                    {aiBusy === 'sentence' ? (
-                      <ActivityIndicator size="small" color={colors.accentText} />
-                    ) : (
-                      <>
-                        <AppIcon name="sparkles" size="xs" color={colors.accentText} />
-                        <Text style={[styles.analyzeBtnText, { color: colors.accentText }]}>{t('Разобрать')}</Text>
-                      </>
-                    )}
-                  </RipplePressable>
-                </View>
-              </View>
-
-              {/* Sentences List */}
-              {filteredSentences.length === 0 ? (
-                <View
-                  style={[
-                    styles.emptyCard,
-                    { backgroundColor: colors.surface, borderColor: colors.line },
-                  ]}>
-                  <Text style={[styles.emptyText, { color: colors.muted }]}>
-                    {search.trim().length > 0
-                      ? t('Подходящих предложений не найдено')
-                      : t('Разобранных предложений пока нет — вставьте первое выше')}
-                  </Text>
-                </View>
-              ) : (
-                <View style={styles.sentencesList}>
-                  {filteredSentences.map((item, index) => (
-                    <SentenceCardItem
-                      key={item.id}
-                      sentence={item}
-                      languageCode={activeLanguage.code}
-                      speakingId={speakingId}
-                      colors={colors}
-                      vocabByNormalizedTerm={vocabByNormalizedTerm}
-                      canDrag={Platform.OS === 'web' && search.trim().length === 0}
-                      canMoveUp={search.trim().length === 0 && index > 0}
-                      canMoveDown={
-                        search.trim().length === 0 && index < filteredSentences.length - 1
-                      }
-                      isDragging={draggingSentenceId === item.id}
-                      dropIndicator={
-                        sentenceDropTarget?.id === item.id ? sentenceDropTarget.position : null
-                      }
-                      onSpeak={speak}
-                      onAddTokenToVocab={handleAddTokenToVocab}
-                      onAddAllTokensToVocab={handleAddAllTokensToVocab}
-                      onMoveByOffset={handleMoveSentenceByOffset}
-                      onDelete={handleDeleteSentence}
-                      onCopyText={handleCopyText}
-                      onDragStart={(id) => setDraggingSentenceId(id)}
-                      onDragEnd={() => {
-                        setDraggingSentenceId(null);
-                        setSentenceDropTarget(null);
-                      }}
-                      onDragOver={(targetId, pos) => {
-                        setSentenceDropTarget((prev) =>
-                          prev?.id === targetId && prev.position === pos
-                            ? prev
-                            : { id: targetId, position: pos },
-                        );
-                      }}
-                      onDragLeave={(targetId) => {
-                        setSentenceDropTarget((prev) => (prev?.id === targetId ? null : prev));
-                      }}
-                      onDropSentence={handleDropSentence}
-                    />
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
-        </View>
-      </ScrollView>
+            sentencesPanelEl
+          )
+        ) : mobileTab === 'sentences' ? (
+          sentencesPanelEl
+        ) : (
+          kanbanBoardEl
+        )}
+      </View>
 
       {/* Language Switcher Popover */}
       <AnchoredPopover
@@ -2081,65 +1802,81 @@ const styles = StyleSheet.create({
   },
   mobileSubBar: {
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 8,
   },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
+  mobileTabRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: 64,
+    gap: 6,
+    paddingHorizontal: 16,
   },
-  inner: {
-    width: '100%',
-    maxWidth: 960,
+  mobileTabChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 32,
+    paddingHorizontal: 11,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  section: {
-    gap: 14,
-  },
-  statusHeaderRow: {
+  masteryStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 10,
+    gap: 12,
+    marginBottom: 12,
+    paddingHorizontal: 2,
   },
-  filterPills: {
+  masteryCounts: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  masteryStatItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  filterChip: {
+  masteryStatText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  workspaceBody: {
+    flex: 1,
+    minHeight: 0,
+  },
+  studioSplit: {
+    flex: 1,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 9,
-    borderWidth: StyleSheet.hairlineWidth,
+    gap: 14,
+    minHeight: 0,
+  },
+  studioLeft: {
+    flex: 1.45,
+    minWidth: 0,
+    minHeight: 0,
+  },
+  studioRight: {
+    flex: 1,
+    minWidth: 320,
+    maxWidth: 520,
+    minHeight: 0,
+  },
+  boardFull: {
+    flex: 1,
+    minHeight: 0,
   },
   filterDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
   },
-  filterChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  statusRightGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flexWrap: 'wrap',
-  },
   studyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    height: 34,
+    paddingHorizontal: 11,
     borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
   },
@@ -2157,17 +1894,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   progressTrack: {
-    width: 72,
+    width: 80,
     height: 5,
     borderRadius: 3,
     overflow: 'hidden',
   },
   mobileMasteryTrack: {
-    width: '100%',
+    marginHorizontal: 16,
     height: 3,
     borderRadius: 2,
     overflow: 'hidden',
-    marginTop: -6,
   },
   progressFill: {
     height: '100%',

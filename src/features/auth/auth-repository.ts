@@ -14,7 +14,7 @@ import {
 import type { AppLocale } from '@/i18n/locale';
 import { apiClient } from '@/services/api-client';
 import { tokenStorage } from '@/services/token-storage';
-import { t, useLocale } from '@/i18n';
+import { t } from '@/i18n';
 
 export function validateUsername(raw: string): string | null {
   const trimmed = raw.trim();
@@ -53,6 +53,7 @@ export async function registerUser(
     displayName: string;
     password: string;
     inviteCode?: string;
+    locale?: AppLocale;
   },
 ): Promise<UserRecord> {
   const res = await apiClient.post<{

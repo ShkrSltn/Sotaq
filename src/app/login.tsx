@@ -19,7 +19,7 @@ import { t, useLocale } from '@/i18n';
 type AuthTab = 'login' | 'register';
 
 export default function LoginScreen() {
-  useLocale();
+  const locale = useLocale();
 
 
   const colors = useThemeColors();
@@ -77,6 +77,7 @@ export default function LoginScreen() {
           username: username.trim(),
           password,
           inviteCode: registrationMode === 'invite' ? inviteCode.trim() : undefined,
+          locale,
         });
       } else {
         await login(username.trim(), password);

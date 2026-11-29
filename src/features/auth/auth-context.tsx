@@ -80,6 +80,7 @@ type AuthContextValue = {
     displayName: string;
     password: string;
     inviteCode?: string;
+    locale?: 'ru' | 'en' | 'tr';
   }) => Promise<void>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
@@ -231,6 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       displayName: string;
       password: string;
       inviteCode?: string;
+      locale?: 'ru' | 'en' | 'tr';
     }) => {
       if (!db) {
         return;

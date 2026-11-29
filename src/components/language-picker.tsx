@@ -1,10 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { RipplePressable } from '@/components/ripple-pressable';
-import { updateMyLocale } from '@/features/auth/auth-repository';
 import { useAuth } from '@/features/auth/auth-context';
-import { APP_LOCALES, LOCALE_LABELS, type AppLocale } from '@/i18n/locale';
+import { updateMyLocale } from '@/features/auth/auth-repository';
 import { setLocale, shouldPushLocaleToAccount, useLocale } from '@/i18n';
+import { APP_LOCALES, type AppLocale, LOCALE_LABELS } from '@/i18n/locale';
 import { useThemeColors } from '@/theme/colors';
 
 export function LanguagePicker() {
@@ -18,31 +17,45 @@ export function LanguagePicker() {
       try {
         await updateMyLocale(next);
       } catch {
-        // The choice stays on this device even if the account update fails.
+        // Keep choice on this device even if account update fails.
       }
     }
   }
 
   return (
-    <View style={styles.row}>
+    <View
+      style={[
+        styles.track,
+        { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+      ]}>
       {APP_LOCALES.map((item) => {
         const active = item === locale;
         return (
-          <RipplePressable
+          <Pressable
             key={item}
             accessibilityLabel={LOCALE_LABELS[item]}
             onPress={() => void choose(item)}
-            style={StyleSheet.flatten([
-              styles.chip,
-              {
-                backgroundColor: active ? colors.surfaceActive : colors.surface,
-                borderColor: active ? colors.text : colors.line,
-              },
-            ])}>
-            <Text style={[styles.label, { color: active ? colors.text : colors.muted }]}>
+            style={[
+              styles.segment,
+              active
+                ? {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.line,
+                  }
+                : null,
+            ]}>
+            <Text
+              style={[
+                styles.label,
+                {
+                  color: active ? colors.text : colors.muted,
+                  fontWeight: active ? '600' : '500',
+                },
+              ]}
+              numberOfLines={1}>
               {LOCALE_LABELS[item]}
             </Text>
-          </RipplePressable>
+          </Pressable>
         );
       })}
     </View>
@@ -50,19 +63,25 @@ export function LanguagePicker() {
 }
 
 const styles = StyleSheet.create({
-  row: {
+  track: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+    alignItems: 'center',
+    padding: 3,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 3,
   },
-  chip: {
+  segment: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 7,
+    paddingHorizontal: 8,
     borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    borderColor: 'transparent',
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
   },
 });

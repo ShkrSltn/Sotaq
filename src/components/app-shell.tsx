@@ -4,7 +4,6 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
-import { LanguagePicker } from '@/components/language-picker';
 import { KeyboardAvoidingScreen, useKeyboardState } from '@/components/keyboard-context';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WorkspacePagesModal } from '@/components/workspace-pages-modal';
@@ -277,11 +276,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               sidebarCollapsed ? styles.sidebarFooterCollapsed : null,
               { borderTopColor: colors.line },
             ]}>
-            {sidebarCollapsed ? null : (
-              <View style={styles.languageRow}>
-                <LanguagePicker />
-              </View>
-            )}
             {sidebarCollapsed ? (
               <RipplePressable
                 accessibilityLabel={t('Выйти из аккаунта')}
@@ -486,10 +480,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               <AppIcon name="filter" size="sm" color={colors.text} />
               <Text style={[styles.navLabel, { color: colors.text }]}>{'Настроить страницы'}</Text>
             </RipplePressable>
-
-            <View style={styles.languageRow}>
-              <LanguagePicker />
-            </View>
 
             <View style={[styles.moreProfileBlock, { borderTopColor: colors.line }]}>
               <View style={styles.profileRow}>

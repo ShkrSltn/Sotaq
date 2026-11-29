@@ -3,6 +3,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
+import { LanguagePicker } from '@/components/language-picker';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { useAuth } from '@/features/auth/auth-context';
 import {
@@ -209,6 +210,13 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
               Скрытые страницы не удаляют данные — их можно вернуть в любой момент. Порядок
               применяется к сайдбару и мобильной панели.
             </Text>
+
+            <View style={[styles.languageSection, { borderTopColor: colors.line }]}>
+              <Text style={[styles.languageSectionTitle, { color: colors.muted }]}>
+                {t('Язык интерфейса')}
+              </Text>
+              <LanguagePicker />
+            </View>
           </ScrollView>
         </Animated.View>
       </View>
@@ -343,5 +351,17 @@ const styles = StyleSheet.create({
   hint: {
     fontSize: 11,
     lineHeight: 16,
+  },
+  languageSection: {
+    marginTop: 4,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  languageSectionTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
 });

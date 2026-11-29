@@ -121,6 +121,7 @@ authRouter.post(
       displayName: z.string().trim().min(1, 'Укажите имя').max(80),
       password: strongPasswordSchema,
       inviteCode: z.string().trim().optional(),
+      locale: z.enum(APP_LOCALES).optional(),
     }),
   ),
   async (c) => {
@@ -158,6 +159,7 @@ authRouter.post(
         passwordHash: hash,
         passwordSalt: salt,
         role: 'user',
+        locale: normalizeLocale(body.locale),
         isActive: true,
         createdAt: ts,
         updatedAt: ts,

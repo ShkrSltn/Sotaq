@@ -10,16 +10,6 @@ export type TodoListRecord = {
   createdAt: string;
 };
 
-export type TodoLinkedCardSummary = {
-  cardId: string;
-  boardId: string;
-  boardTitle: string;
-  columnId: string;
-  columnTitle: string;
-  columnAccent: string;
-  isDoneColumn: boolean;
-};
-
 export type TodoItemRecord = {
   id: string;
   userId: string | null;
@@ -30,14 +20,10 @@ export type TodoItemRecord = {
   priority: TodoPriority;
   dueDate: string | null;
   position: number;
-  linkedCardId: string | null;
-  linkedCard: TodoLinkedCardSummary | null;
   createdAt: string;
   updatedAt: string;
 };
 
-export type TodoSmartFilter = 'all' | 'today' | 'upcoming' | 'board' | 'done';
+export type TodoSmartFilter = 'all' | 'today' | 'upcoming' | 'done';
 
-export type TodoViewSelection =
-  | { kind: 'smart'; filter: TodoSmartFilter }
-  | { kind: 'list'; listId: string };
+export type TodoListScope = 'all' | string;

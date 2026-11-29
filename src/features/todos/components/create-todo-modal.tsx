@@ -15,8 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { addDaysDateKey, formatDueDateLabel, PRIORITY_META } from '@/features/kanban/types';
-import type { TodoListRecord, TodoPriority } from '@/features/todos/types';
+import { addDaysDateKey, formatDueDateLabel } from '@/features/kanban/types';
+import type { TodoListRecord } from '@/features/todos/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
 type Props = {
@@ -29,12 +29,9 @@ type Props = {
     title: string;
     notes: string;
     listId: string | null;
-    priority: TodoPriority;
     dueDate: string | null;
   }) => Promise<void>;
 };
-
-const PRIORITIES: readonly TodoPriority[] = ['high', 'medium', 'low'];
 
 export function CreateTodoModal(props: Props) {
   if (!props.visible) {
@@ -64,7 +61,6 @@ function CreateTodoModalContent({
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [listId, setListId] = useState<string | null>(resolvedListId);
-  const [priority, setPriority] = useState<TodoPriority>('medium');
   const [dueDate, setDueDate] = useState<string | null>(initialDueDate);
   const [submitting, setSubmitting] = useState(false);
 
@@ -82,7 +78,6 @@ function CreateTodoModalContent({
         title: cleanTitle,
         notes: notes.trim(),
         listId,
-        priority,
         dueDate,
       });
       onClose();
@@ -194,38 +189,6 @@ function CreateTodoModalContent({
                 </View>
               </View>
             ) : null}
-
-            {/* Priority Picker */}
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>Приоритет</Text>
-              <View style={styles.pillRow}>
-                {PRIORITIES.map((item) => {
-                  const selected = priority === item;
-                  const meta = PRIORITY_META[item];
-                  return (
-                    <RipplePressable
-                      key={item}
-                      onPress={() => setPriority(item)}
-                      style={StyleSheet.flatten([
-                        styles.pill,
-                        {
-                          backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                          borderColor: selected ? colors.accent : colors.line,
-                        },
-                      ])}>
-                      <View style={[styles.dot, { backgroundColor: meta.dotColor }]} />
-                      <Text
-                        style={[
-                          styles.pillText,
-                          { color: selected ? colors.accentText : colors.text },
-                        ]}>
-                        {meta.label}
-                      </Text>
-                    </RipplePressable>
-                  );
-                })}
-              </View>
-            </View>
 
             {/* Due Date Picker */}
             <View style={styles.fieldGroup}>

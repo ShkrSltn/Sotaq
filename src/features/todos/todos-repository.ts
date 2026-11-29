@@ -1,14 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { createId, nowIso } from '@/db/client';
-import { ensureDefaultBoard, moveCard } from '@/features/kanban/kanban-repository';
 import { addDaysDateKey } from '@/features/kanban/types';
-import type {
-  TodoItemRecord,
-  TodoLinkedCardSummary,
-  TodoListRecord,
-  TodoPriority,
-} from '@/features/todos/types';
+import type { TodoItemRecord, TodoListRecord, TodoPriority } from '@/features/todos/types';
 
 type TodoListRow = {
   id: string;
@@ -18,7 +12,7 @@ type TodoListRow = {
   created_at: string;
 };
 
-type TodoJoinedRow = {
+type TodoRow = {
   id: string;
   user_id: string | null;
   list_id: string | null;
@@ -28,26 +22,8 @@ type TodoJoinedRow = {
   priority: string;
   due_date: string | null;
   position: number;
-  linked_card_id: string | null;
   created_at: string;
   updated_at: string;
-  card_board_id: string | null;
-  card_board_title: string | null;
-  card_column_id: string | null;
-  card_column_title: string | null;
-  card_column_accent: string | null;
-  card_column_is_done: number | null;
-};
-
-export type BoardColumnOption = {
-  boardId: string;
-  boardTitle: string;
-  columns: {
-    id: string;
-    title: string;
-    accent: string;
-    isDoneColumn: boolean;
-  }[];
 };
 
 function normalizePriority(value: string): TodoPriority {
@@ -67,24 +43,7 @@ function mapList(row: TodoListRow): TodoListRecord {
   };
 }
 
-function mapTodo(row: TodoJoinedRow): TodoItemRecord {
-  const linkedCard: TodoLinkedCardSummary | null =
-    row.linked_card_id &&
-    row.card_board_id &&
-    row.card_board_title &&
-    row.card_column_id &&
-    row.card_column_title
-      ? {
-          cardId: row.linked_card_id,
-          boardId: row.card_board_id,
-          boardTitle: row.card_board_title,
-          columnId: row.card_column_id,
-          columnTitle: row.card_column_title,
-          columnAccent: row.card_column_accent ?? '#6B7280',
-          isDoneColumn: row.card_column_is_done === 1,
-        }
-      : null;
-
+function mapTodo(row: TodoRow): TodoItemRecord {
   return {
     id: row.id,
     userId: row.user_id,
@@ -95,8 +54,6 @@ function mapTodo(row: TodoJoinedRow): TodoItemRecord {
     priority: normalizePriority(row.priority),
     dueDate: row.due_date,
     position: row.position,
-    linkedCardId: row.linked_card_id,
-    linkedCard,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -143,7 +100,7 @@ export async function ensureInitialTodoData(db: SQLiteDatabase, userId: string):
       userId,
       inboxId,
       'Разобрать задачи на сегодня',
-      'Можно привязать важные пункты прямо к Канбану.',
+      '',
       today,
       now,
       now,
@@ -178,20 +135,11 @@ export async function loadTodoWorkspace(
       'SELECT * FROM todo_lists WHERE user_id = ? ORDER BY position ASC, created_at ASC;',
       userId,
     ),
-    db.getAllAsync<TodoJoinedRow>(
-      `SELECT t.*,
-              c.board_id AS card_board_id,
-              b.title AS card_board_title,
-              c.column_id AS card_column_id,
-              col.title AS card_column_title,
-              col.accent AS card_column_accent,
-              col.is_done_column AS card_column_is_done
-       FROM todos t
-       LEFT JOIN kanban_cards c ON c.id = t.linked_card_id
-       LEFT JOIN kanban_boards b ON b.id = c.board_id
-       LEFT JOIN kanban_columns col ON col.id = c.column_id
-       WHERE t.user_id = ?
-       ORDER BY t.is_done ASC, t.position ASC, t.created_at DESC;`,
+    db.getAllAsync<TodoRow>(
+      `SELECT id, user_id, list_id, title, notes, is_done, priority, due_date, position, created_at, updated_at
+       FROM todos
+       WHERE user_id = ?
+       ORDER BY is_done ASC, position ASC, created_at DESC;`,
       userId,
     ),
   ]);
@@ -331,11 +279,7 @@ export async function updateTodo(
     list_id: string | null;
     priority: string;
     due_date: string | null;
-    linked_card_id: string | null;
-  }>(
-    'SELECT title, notes, list_id, priority, due_date, linked_card_id FROM todos WHERE id = ?;',
-    todoId,
-  );
+  }>('SELECT title, notes, list_id, priority, due_date FROM todos WHERE id = ?;', todoId);
   if (!existing) {
     return;
   }
@@ -359,21 +303,6 @@ export async function updateTodo(
     now,
     todoId,
   );
-
-  // Keep linked Kanban card metadata in sync when edited from To-Do.
-  if (existing.linked_card_id) {
-    await db.runAsync(
-      `UPDATE kanban_cards
-       SET title = ?, description = ?, priority = ?, due_date = ?, updated_at = ?
-       WHERE id = ?;`,
-      nextTitle,
-      nextNotes,
-      nextPriority,
-      nextDueDate,
-      now,
-      existing.linked_card_id,
-    );
-  }
 }
 
 export async function toggleTodoDone(
@@ -388,144 +317,26 @@ export async function toggleTodoDone(
     now,
     todoId,
   );
-
-  const linked = await db.getFirstAsync<{
-    linked_card_id: string | null;
-  }>('SELECT linked_card_id FROM todos WHERE id = ?;', todoId);
-
-  if (!linked?.linked_card_id) {
-    return;
-  }
-
-  const card = await db.getFirstAsync<{
-    id: string;
-    board_id: string;
-    column_id: string;
-  }>('SELECT id, board_id, column_id FROM kanban_cards WHERE id = ?;', linked.linked_card_id);
-  if (!card) {
-    return;
-  }
-
-  const boardColumns = await db.getAllAsync<{
-    id: string;
-    is_done_column: number;
-  }>(
-    'SELECT id, is_done_column FROM kanban_columns WHERE board_id = ? ORDER BY position ASC;',
-    card.board_id,
-  );
-  if (boardColumns.length === 0) {
-    return;
-  }
-
-  const doneCol =
-    boardColumns.find((col) => col.is_done_column === 1) ?? boardColumns[boardColumns.length - 1];
-  const openCol = boardColumns.find((col) => col.is_done_column === 0) ?? boardColumns[0];
-
-  if (isDone && doneCol && card.column_id !== doneCol.id) {
-    await moveCard(db, card.id, doneCol.id);
-  } else if (!isDone && doneCol && openCol && card.column_id === doneCol.id) {
-    await moveCard(db, card.id, openCol.id);
-  }
 }
 
 export async function deleteTodo(db: SQLiteDatabase, todoId: string): Promise<void> {
   await db.runAsync('DELETE FROM todos WHERE id = ?;', todoId);
 }
 
-export async function clearCompletedTodos(db: SQLiteDatabase, userId: string): Promise<void> {
-  await db.runAsync('DELETE FROM todos WHERE user_id = ? AND is_done = 1;', userId);
-}
-
-export async function listKanbanTargets(
+export async function clearCompletedTodos(
   db: SQLiteDatabase,
   userId: string,
-): Promise<BoardColumnOption[]> {
-  const boards = await ensureDefaultBoard(db, userId);
-  const columns = await db.getAllAsync<{
-    id: string;
-    board_id: string;
-    title: string;
-    accent: string;
-    is_done_column: number;
-  }>('SELECT id, board_id, title, accent, is_done_column FROM kanban_columns ORDER BY position ASC;');
-
-  return boards.map((board) => ({
-    boardId: board.id,
-    boardTitle: board.title,
-    columns: columns
-      .filter((col) => col.board_id === board.id)
-      .map((col) => ({
-        id: col.id,
-        title: col.title,
-        accent: col.accent,
-        isDoneColumn: col.is_done_column === 1,
-      })),
-  }));
-}
-
-export async function sendTodoToKanban(
-  db: SQLiteDatabase,
-  todoId: string,
-  boardId: string,
-  columnId: string,
+  listId?: string | null,
 ): Promise<void> {
-  const todo = await db.getFirstAsync<{
-    id: string;
-    title: string;
-    notes: string;
-    priority: string;
-    due_date: string | null;
-    linked_card_id: string | null;
-  }>('SELECT id, title, notes, priority, due_date, linked_card_id FROM todos WHERE id = ?;', todoId);
-  if (!todo) {
+  if (listId) {
+    await db.runAsync(
+      'DELETE FROM todos WHERE user_id = ? AND is_done = 1 AND list_id = ?;',
+      userId,
+      listId,
+    );
     return;
   }
-
-  if (todo.linked_card_id) {
-    await moveCard(db, todo.linked_card_id, columnId);
-    return;
-  }
-
-  const now = nowIso();
-  const cardId = createId();
-  const maxRow = await db.getFirstAsync<{ max_pos: number | null }>(
-    'SELECT MAX(position) AS max_pos FROM kanban_cards WHERE column_id = ?;',
-    columnId,
-  );
-  const position = (maxRow?.max_pos ?? -1) + 1;
-
-  await db.withTransactionAsync(async () => {
-    await db.runAsync(
-      `INSERT INTO kanban_cards
-         (id, board_id, column_id, title, description, priority, due_date, position, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-      cardId,
-      boardId,
-      columnId,
-      todo.title,
-      todo.notes,
-      todo.priority,
-      todo.due_date,
-      position,
-      now,
-      now,
-    );
-
-    await db.runAsync(
-      'UPDATE todos SET linked_card_id = ?, updated_at = ? WHERE id = ?;',
-      cardId,
-      now,
-      todoId,
-    );
-  });
-}
-
-export async function unlinkTodoFromKanban(db: SQLiteDatabase, todoId: string): Promise<void> {
-  await db.runAsync(
-    'UPDATE todos SET linked_card_id = NULL, updated_at = ? WHERE id = ?;',
-    nowIso(),
-    todoId,
-  );
+  await db.runAsync('DELETE FROM todos WHERE user_id = ? AND is_done = 1;', userId);
 }
 
 export async function restoreTodoSnapshot(
@@ -554,7 +365,7 @@ export async function restoreTodoSnapshot(
       await db.runAsync(
         `INSERT INTO todos
            (id, user_id, list_id, title, notes, is_done, priority, due_date, position, linked_card_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?);`,
         todo.id,
         userId,
         todo.listId,
@@ -564,7 +375,6 @@ export async function restoreTodoSnapshot(
         todo.priority,
         todo.dueDate,
         idx,
-        todo.linkedCardId,
         todo.createdAt,
         todo.updatedAt,
       );

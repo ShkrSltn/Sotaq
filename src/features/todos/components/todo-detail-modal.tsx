@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   Modal,
@@ -15,23 +14,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
-import {
-  addDaysDateKey,
-  formatDueDateLabel,
-  PRIORITY_META,
-} from '@/features/kanban/types';
-import type { BoardColumnOption } from '@/features/todos/todos-repository';
-import type {
-  TodoItemRecord,
-  TodoListRecord,
-  TodoPriority,
-} from '@/features/todos/types';
+import { addDaysDateKey, formatDueDateLabel } from '@/features/kanban/types';
+import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
 type Props = {
   todo: TodoItemRecord | null;
   lists: TodoListRecord[];
-  kanbanTargets: BoardColumnOption[];
   onClose: () => void;
   onSave: (
     todoId: string,
@@ -39,17 +28,12 @@ type Props = {
       title: string;
       notes: string;
       listId: string | null;
-      priority: TodoPriority;
       dueDate: string | null;
     },
   ) => Promise<void>;
   onToggleDone: (todoId: string, isDone: boolean) => Promise<void>;
   onDelete: (todoId: string) => Promise<void>;
-  onSendToKanban: (todoId: string, boardId: string, columnId: string) => Promise<void>;
-  onUnlinkKanban: (todoId: string) => Promise<void>;
 };
-
-const PRIORITIES: readonly TodoPriority[] = ['low', 'medium', 'high'];
 
 export function TodoDetailModal(props: Props) {
   if (!props.todo) {
@@ -61,13 +45,10 @@ export function TodoDetailModal(props: Props) {
 function TodoDetailModalContent({
   todo,
   lists,
-  kanbanTargets,
   onClose,
   onSave,
   onToggleDone,
   onDelete,
-  onSendToKanban,
-  onUnlinkKanban,
 }: Omit<Props, 'todo'> & { todo: TodoItemRecord }) {
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
@@ -76,17 +57,9 @@ function TodoDetailModalContent({
   const [title, setTitle] = useState(todo.title);
   const [notes, setNotes] = useState(todo.notes);
   const [listId, setListId] = useState<string | null>(todo.listId);
-  const [priority, setPriority] = useState<TodoPriority>(todo.priority);
   const [dueDate, setDueDate] = useState<string | null>(todo.dueDate);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const [linkPickerOpen, setLinkPickerOpen] = useState(false);
-  const [selectedBoardId, setSelectedBoardId] = useState<string>(
-    kanbanTargets[0]?.boardId ?? '',
-  );
-
-  const selectedBoard =
-    kanbanTargets.find((board) => board.boardId === selectedBoardId) ?? kanbanTargets[0];
   const dueInfo = formatDueDateLabel(dueDate);
 
   async function savePatch(
@@ -94,7 +67,6 @@ function TodoDetailModalContent({
       title: string;
       notes: string;
       listId: string | null;
-      priority: TodoPriority;
       dueDate: string | null;
     }>,
   ) {
@@ -103,7 +75,6 @@ function TodoDetailModalContent({
       title: nextTitle,
       notes: override.notes ?? notes,
       listId: override.listId !== undefined ? override.listId : listId,
-      priority: override.priority ?? priority,
       dueDate: override.dueDate !== undefined ? override.dueDate : dueDate,
     });
   }
@@ -114,7 +85,6 @@ function TodoDetailModalContent({
       cleanTitle !== todo.title ||
       notes !== todo.notes ||
       listId !== todo.listId ||
-      priority !== todo.priority ||
       dueDate !== todo.dueDate
     ) {
       await savePatch({ title: cleanTitle });
@@ -265,41 +235,6 @@ function TodoDetailModalContent({
               </View>
             </View>
 
-            {/* Priority */}
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>Приоритет</Text>
-              <View style={styles.pillRow}>
-                {PRIORITIES.map((item) => {
-                  const selected = priority === item;
-                  const meta = PRIORITY_META[item];
-                  return (
-                    <RipplePressable
-                      key={item}
-                      onPress={() => {
-                        setPriority(item);
-                        savePatch({ priority: item });
-                      }}
-                      style={StyleSheet.flatten([
-                        styles.pill,
-                        {
-                          backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                          borderColor: selected ? colors.accent : colors.line,
-                        },
-                      ])}>
-                      <View style={[styles.dot, { backgroundColor: meta.dotColor }]} />
-                      <Text
-                        style={[
-                          styles.pillText,
-                          { color: selected ? colors.accentText : colors.text },
-                        ]}>
-                        {meta.label}
-                      </Text>
-                    </RipplePressable>
-                  );
-                })}
-              </View>
-            </View>
-
             {/* Due date */}
             <View style={styles.fieldGroup}>
               <View style={styles.fieldHeaderRow}>
@@ -360,141 +295,6 @@ function TodoDetailModalContent({
                   </RipplePressable>
                 ) : null}
               </View>
-            </View>
-
-            {/* Optional Kanban Link */}
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>Связь с Канбаном</Text>
-              {todo.linkedCard ? (
-                <View
-                  style={[
-                    styles.kanbanBox,
-                    { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                  ]}>
-                  <View style={styles.kanbanInfo}>
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: todo.linkedCard.columnAccent },
-                      ]}
-                    />
-                    <Text style={[styles.kanbanText, { color: colors.text }]}>
-                      {todo.linkedCard.boardTitle} · {todo.linkedCard.columnTitle}
-                    </Text>
-                  </View>
-                  <View style={styles.kanbanActions}>
-                    <RipplePressable
-                      onPress={async () => {
-                        await persistAndClose();
-                        router.navigate('/board');
-                      }}
-                      style={StyleSheet.flatten([
-                        styles.smallActionBtn,
-                        { backgroundColor: colors.surface },
-                      ])}>
-                      <Text style={[styles.smallActionText, { color: colors.text }]}>
-                        Открыть доску
-                      </Text>
-                    </RipplePressable>
-                    <RipplePressable
-                      onPress={() => onUnlinkKanban(todo.id)}
-                      style={StyleSheet.flatten([
-                        styles.smallActionBtn,
-                        { backgroundColor: colors.surface },
-                      ])}>
-                      <Text style={[styles.smallActionText, { color: colors.muted }]}>
-                        Отвязать
-                      </Text>
-                    </RipplePressable>
-                  </View>
-                </View>
-              ) : (
-                <View style={styles.linkSection}>
-                  <RipplePressable
-                    onPress={() => setLinkPickerOpen((value) => !value)}
-                    style={StyleSheet.flatten([
-                      styles.sendBoardBtn,
-                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                    ])}>
-                    <View style={styles.inlineIconRow}>
-                      <AppIcon name="kanban" size="sm" color={colors.text} />
-                      <Text style={[styles.sendBoardText, { color: colors.text }]}>
-                        Отправить на доску
-                      </Text>
-                    </View>
-                    <AppIcon
-                      name={linkPickerOpen ? 'chevronUp' : 'chevronDown'}
-                      size="sm"
-                      color={colors.muted}
-                    />
-                  </RipplePressable>
-
-                  {linkPickerOpen && selectedBoard ? (
-                    <View
-                      style={[
-                        styles.kanbanPicker,
-                        { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                      ]}>
-                      {kanbanTargets.length > 1 ? (
-                        <View style={styles.pickerBlock}>
-                          <Text style={[styles.pickerCaption, { color: colors.muted }]}>Доска</Text>
-                          <View style={styles.pillRow}>
-                            {kanbanTargets.map((board) => {
-                              const active = board.boardId === selectedBoard.boardId;
-                              return (
-                                <RipplePressable
-                                  key={board.boardId}
-                                  onPress={() => setSelectedBoardId(board.boardId)}
-                                  style={StyleSheet.flatten([
-                                    styles.pill,
-                                    {
-                                      backgroundColor: active ? colors.accent : colors.surface,
-                                      borderColor: active ? colors.accent : colors.line,
-                                    },
-                                  ])}>
-                                  <Text
-                                    style={[
-                                      styles.pillText,
-                                      { color: active ? colors.accentText : colors.text },
-                                    ]}>
-                                    {board.boardTitle}
-                                  </Text>
-                                </RipplePressable>
-                              );
-                            })}
-                          </View>
-                        </View>
-                      ) : null}
-
-                      <View style={styles.pickerBlock}>
-                        <Text style={[styles.pickerCaption, { color: colors.muted }]}>
-                          Выберите колонку ({selectedBoard.boardTitle})
-                        </Text>
-                        <View style={styles.pillRow}>
-                          {selectedBoard.columns.map((col) => (
-                            <RipplePressable
-                              key={col.id}
-                              onPress={async () => {
-                                await savePatch({});
-                                await onSendToKanban(todo.id, selectedBoard.boardId, col.id);
-                                setLinkPickerOpen(false);
-                              }}
-                              style={StyleSheet.flatten([
-                                styles.pill,
-                                { backgroundColor: colors.surface, borderColor: colors.line },
-                              ])}>
-                              <View style={[styles.dot, { backgroundColor: col.accent }]} />
-                              <Text style={[styles.pillText, { color: colors.text }]}>
-                                {col.title}
-                              </Text>
-                            </RipplePressable>
-                          ))}
-                        </View>
-                      </View>
-                    </View>
-                  ) : null}
-                </View>
-              )}
             </View>
           </ScrollView>
 

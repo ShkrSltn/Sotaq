@@ -1,4 +1,4 @@
-import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -12,21 +12,17 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  AnchoredPopover,
-  type AnchorRect,
-  measureAnchor,
-} from '@/components/anchored-popover';
 import { AppIcon, type IconName } from '@/components/app-icon';
 import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
 import { DragTrashZone } from '@/components/drag-trash-zone';
 import { MobileSearchBar } from '@/components/mobile-search-bar';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { HistoryToast, UndoRedoButtons } from '@/components/undo-redo-bar';
+import { useToast } from '@/components/toast-context';
+import { UndoRedoButtons } from '@/components/undo-redo-bar';
 import { WebDragBox } from '@/components/web-drag-box';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
-import { addDaysDateKey, PRIORITY_META } from '@/features/kanban/types';
+import { addDaysDateKey } from '@/features/kanban/types';
 import { CreateTodoModal } from '@/features/todos/components/create-todo-modal';
 import { TodoDetailModal } from '@/features/todos/components/todo-detail-modal';
 import { TodoListDialog } from '@/features/todos/components/todo-list-dialog';
@@ -35,37 +31,30 @@ import {
   TodoRowItem,
 } from '@/features/todos/components/todo-row-item';
 import {
-  type BoardColumnOption,
   clearCompletedTodos,
   createTodo,
   createTodoList,
   deleteTodo,
   deleteTodoList,
   ensureInitialTodoData,
-  listKanbanTargets,
   loadTodoWorkspace,
   renameTodoList,
   reorderTodoLists,
   reorderTodos,
   restoreTodoSnapshot,
-  sendTodoToKanban,
   toggleTodoDone,
-  unlinkTodoFromKanban,
   updateTodo,
 } from '@/features/todos/todos-repository';
 import type {
   TodoItemRecord,
   TodoListRecord,
-  TodoPriority,
+  TodoListScope,
   TodoSmartFilter,
-  TodoViewSelection,
 } from '@/features/todos/types';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
-type PriorityFilter = 'all' | TodoPriority;
-
-const SMART_FILTERS: readonly {
+const STATUS_FILTERS: readonly {
   key: TodoSmartFilter;
   label: string;
   subtitle: string;
@@ -73,46 +62,32 @@ const SMART_FILTERS: readonly {
   accent?: string;
 }[] = [
   {
+    key: 'all',
+    label: 'Все',
+    subtitle: 'Все активные задачи',
+    icon: 'circle',
+  },
+  {
     key: 'today',
     label: 'Сегодня',
-    subtitle: 'Задачи на сегодня и просроченные',
+    subtitle: 'На сегодня и просроченные',
     icon: 'sun',
     accent: '#E6A23C',
   },
   {
-    key: 'all',
-    label: 'Все задачи',
-    subtitle: 'Все задачи из всех ваших списков',
-    icon: 'circle',
-  },
-  {
     key: 'upcoming',
     label: 'Предстоящие',
-    subtitle: 'Все задачи с назначенным сроком',
+    subtitle: 'С назначенным сроком',
     icon: 'clock',
     accent: '#4E86F0',
   },
   {
-    key: 'board',
-    label: 'На доске',
-    subtitle: 'Задачи, синхронизированные с Kanban',
-    icon: 'kanban',
-    accent: '#9B6AF5',
-  },
-  {
     key: 'done',
     label: 'Выполненные',
-    subtitle: 'Завершённые задачи — можно вернуть или очистить',
+    subtitle: 'Завершённые задачи',
     icon: 'checkCircle',
     accent: '#4CC38A',
   },
-];
-
-const PRIORITY_FILTERS: readonly { key: PriorityFilter; label: string; fullLabel: string }[] = [
-  { key: 'all', label: 'Все', fullLabel: 'Все приоритеты' },
-  { key: 'high', label: 'Высок.', fullLabel: 'Высокий' },
-  { key: 'medium', label: 'Обыч.', fullLabel: 'Обычный' },
-  { key: 'low', label: 'Низк.', fullLabel: 'Низкий' },
 ];
 
 type TodoHistoryEntry = {
@@ -129,25 +104,26 @@ export function TodoWorkspace() {
   const userId = user?.id ?? '';
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
 
   const [lists, setLists] = useState<TodoListRecord[]>([]);
   const [todos, setTodos] = useState<TodoItemRecord[]>([]);
-  const [kanbanTargets, setKanbanTargets] = useState<BoardColumnOption[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [view, setView] = useState<TodoViewSelection>({ kind: 'smart', filter: 'all' });
-  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all');
+  const [selectedListId, setSelectedListId] = useState<TodoListScope>('all');
+  const [statusFilter, setStatusFilter] = useState<TodoSmartFilter>('all');
   const [search, setSearch] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [mobilePriorityOpen, setMobilePriorityOpen] = useState(false);
-  const [mobilePriorityAnchor, setMobilePriorityAnchor] = useState<AnchorRect | null>(null);
-  const mobilePriorityBtnRef = useRef<ComponentRef<typeof View>>(null);
   const [showCompletedInView, setShowCompletedInView] = useState(false);
 
   const [quickDraft, setQuickDraft] = useState('');
-  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [inlineAddOpen, setInlineAddOpen] = useState(false);
+  const [createModal, setCreateModal] = useState<{ open: boolean; listId: string | null }>({
+    open: false,
+    listId: null,
+  });
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
   const [confirmClearDone, setConfirmClearDone] = useState(false);
   const [hoveredListId, setHoveredListId] = useState<string | null>(null);
@@ -172,7 +148,6 @@ export function TodoWorkspace() {
   }>({ open: false, mode: 'create', list: null });
 
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
-  const [historyToast, setHistoryToast] = useState<string | null>(null);
   const historyRef = useRef<{ past: TodoHistoryEntry[]; future: TodoHistoryEntry[] }>({
     past: [],
     future: [],
@@ -182,30 +157,10 @@ export function TodoWorkspace() {
     todos: [],
   });
   const restoringRef = useRef(false);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     stateRef.current = { lists, todos };
   }, [lists, todos]);
-
-  const showHistoryToast = useCallback((message: string) => {
-    setHistoryToast(message);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => {
-      setHistoryToast(null);
-      toastTimerRef.current = null;
-    }, 1800);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
 
   const pushTodoHistory = useCallback((label: string) => {
     const { lists: curLists, todos: curTodos } = stateRef.current;
@@ -228,13 +183,9 @@ export function TodoWorkspace() {
     if (!userId) {
       return;
     }
-    const [workspace, targets] = await Promise.all([
-      loadTodoWorkspace(db, userId),
-      listKanbanTargets(db, userId),
-    ]);
+    const workspace = await loadTodoWorkspace(db, userId);
     setLists(workspace.lists);
     setTodos(workspace.todos);
-    setKanbanTargets(targets);
   }, [db, userId]);
 
   useEffect(() => {
@@ -245,14 +196,10 @@ export function TodoWorkspace() {
 
     async function init() {
       await ensureInitialTodoData(db, userId);
-      const [workspace, targets] = await Promise.all([
-        loadTodoWorkspace(db, userId),
-        listKanbanTargets(db, userId),
-      ]);
+      const workspace = await loadTodoWorkspace(db, userId);
       if (!cancelled) {
         setLists(workspace.lists);
         setTodos(workspace.todos);
-        setKanbanTargets(targets);
         setLoading(false);
       }
     }
@@ -272,45 +219,64 @@ export function TodoWorkspace() {
     return map;
   }, [lists]);
 
-  const counts = useMemo(() => {
+  // Level 1 counts: total active across all lists + active per list
+  const listCounts = useMemo(() => {
     let allActive = 0;
-    let today = 0;
-    let upcoming = 0;
-    let board = 0;
-    let done = 0;
     const byList = new Map<string, number>();
 
     for (const item of todos) {
       if (item.isDone) {
-        done += 1;
         continue;
       }
       allActive += 1;
+      if (item.listId) {
+        byList.set(item.listId, (byList.get(item.listId) ?? 0) + 1);
+      }
+    }
+
+    return { all: allActive, byList };
+  }, [todos]);
+
+  // Todos scoped by Level 1 (selectedListId)
+  const scopedTodos = useMemo(() => {
+    if (selectedListId === 'all') {
+      return todos;
+    }
+    return todos.filter((item) => item.listId === selectedListId);
+  }, [todos, selectedListId]);
+
+  // Level 2 counts: computed strictly within the selected list scope
+  const filterCounts = useMemo(() => {
+    let all = 0;
+    let today = 0;
+    let upcoming = 0;
+    let done = 0;
+
+    for (const item of scopedTodos) {
+      if (item.isDone) {
+        done += 1;
+        continue;
+      }
+      all += 1;
       if (item.dueDate && item.dueDate <= todayKey) {
         today += 1;
       }
       if (item.dueDate) {
         upcoming += 1;
       }
-      if (item.linkedCardId) {
-        board += 1;
-      }
-      if (item.listId) {
-        byList.set(item.listId, (byList.get(item.listId) ?? 0) + 1);
-      }
     }
 
-    return { all: allActive, today, upcoming, board, done, byList };
-  }, [todos, todayKey]);
+    return { all, today, upcoming, done };
+  }, [scopedTodos, todayKey]);
 
   const normalizedSearch = search.trim().toLowerCase();
 
-  // Separate active & completed items clearly for the active view
+  // Separate active & completed items clearly for Level 1 (list) + Level 2 (statusFilter)
   const { activeTodos, completedTodos } = useMemo(() => {
     const active: TodoItemRecord[] = [];
     const completed: TodoItemRecord[] = [];
 
-    for (const item of todos) {
+    for (const item of scopedTodos) {
       if (normalizedSearch.length > 0) {
         const hay = `${item.title} ${item.notes}`.toLowerCase();
         if (!hay.includes(normalizedSearch)) {
@@ -318,23 +284,7 @@ export function TodoWorkspace() {
         }
       }
 
-      if (priorityFilter !== 'all' && !item.isDone && item.priority !== priorityFilter) {
-        continue;
-      }
-
-      if (view.kind === 'list') {
-        if (item.listId !== view.listId) {
-          continue;
-        }
-        if (item.isDone) {
-          completed.push(item);
-        } else {
-          active.push(item);
-        }
-        continue;
-      }
-
-      switch (view.filter) {
+      switch (statusFilter) {
         case 'all':
           if (item.isDone) {
             completed.push(item);
@@ -352,15 +302,6 @@ export function TodoWorkspace() {
             active.push(item);
           }
           break;
-        case 'board':
-          if (item.linkedCardId !== null) {
-            if (item.isDone) {
-              completed.push(item);
-            } else {
-              active.push(item);
-            }
-          }
-          break;
         case 'done':
           if (item.isDone) {
             completed.push(item);
@@ -370,7 +311,7 @@ export function TodoWorkspace() {
     }
 
     return { activeTodos: active, completedTodos: completed };
-  }, [todos, view, normalizedSearch, priorityFilter, todayKey]);
+  }, [scopedTodos, statusFilter, normalizedSearch, todayKey]);
 
   const selectedTodo = useMemo(
     () => todos.find((item) => item.id === selectedTodoId) ?? null,
@@ -378,27 +319,30 @@ export function TodoWorkspace() {
   );
 
   const activeList = useMemo(
-    () => (view.kind === 'list' ? lists.find((l) => l.id === view.listId) ?? null : null),
-    [lists, view],
+    () =>
+      selectedListId !== 'all'
+        ? lists.find((l) => l.id === selectedListId) ?? null
+        : null,
+    [lists, selectedListId],
   );
 
-  const activeSmartMeta = useMemo(
-    () =>
-      view.kind === 'smart'
-        ? SMART_FILTERS.find((item) => item.key === view.filter) ?? SMART_FILTERS[0]
-        : null,
-    [view],
+  const activeFilterMeta = useMemo(
+    () => STATUS_FILTERS.find((item) => item.key === statusFilter) ?? STATUS_FILTERS[0],
+    [statusFilter],
   );
 
   const targetListForNewTask = activeList ?? lists[0] ?? null;
-  const isDoneOnlyView = view.kind === 'smart' && view.filter === 'done';
-  const showQuickAdd = !(view.kind === 'smart' && (view.filter === 'done' || view.filter === 'board'));
-  const showListBadges = view.kind === 'smart';
+  const isDoneOnlyView = statusFilter === 'done';
+  const showQuickAdd = statusFilter !== 'done';
+  const showListBadges = selectedListId === 'all';
 
-  const headerTitle = activeList ? activeList.title : activeSmartMeta?.label ?? 'Задачи';
-  const headerSubtitle = activeList
-    ? `Список · ${activeTodos.length} активных${completedTodos.length > 0 ? `, ${completedTodos.length} выполнено` : ''}`
-    : activeSmartMeta?.subtitle ?? '';
+  const headerTitle = activeList ? activeList.title : 'Все списки';
+  const headerSubtitle =
+    statusFilter === 'done'
+      ? `${activeFilterMeta.subtitle} · ${completedTodos.length}`
+      : `${activeFilterMeta.subtitle} · ${activeTodos.length}${
+          completedTodos.length > 0 ? ` · выполнено ${completedTodos.length}` : ''
+        }`;
 
   const handleUndoTodo = useCallback(async () => {
     if (!userId || restoringRef.current || historyRef.current.past.length === 0) {
@@ -419,11 +363,11 @@ export function TodoWorkspace() {
         canUndo: historyRef.current.past.length > 0,
         canRedo: historyRef.current.future.length > 0,
       });
-      showHistoryToast(`Отменено: ${previous.label}`);
+      toast.show({ title: 'Отменено', description: previous.label, tone: 'undo' });
     } finally {
       restoringRef.current = false;
     }
-  }, [db, refreshAll, showHistoryToast, userId]);
+  }, [db, refreshAll, toast, userId]);
 
   const handleRedoTodo = useCallback(async () => {
     if (!userId || restoringRef.current || historyRef.current.future.length === 0) {
@@ -444,14 +388,14 @@ export function TodoWorkspace() {
         canUndo: historyRef.current.past.length > 0,
         canRedo: historyRef.current.future.length > 0,
       });
-      showHistoryToast(`Возвращено: ${next.label}`);
+      toast.show({ title: 'Возвращено', description: next.label, tone: 'undo', icon: 'redo' });
     } finally {
       restoringRef.current = false;
     }
-  }, [db, refreshAll, showHistoryToast, userId]);
+  }, [db, refreshAll, toast, userId]);
 
   useUndoRedoHotkeys({
-    enabled: Boolean(userId) && !listDialog.open && !createModalOpen,
+    enabled: Boolean(userId) && !listDialog.open && !createModal.open,
     ignoreInsideInputs: true,
     onUndo: () => {
       handleUndoTodo();
@@ -469,9 +413,9 @@ export function TodoWorkspace() {
 
     const resolvedListId = targetListForNewTask?.id ?? null;
     const resolvedDueDate =
-      view.kind === 'smart' && view.filter === 'today'
+      statusFilter === 'today'
         ? todayKey
-        : view.kind === 'smart' && view.filter === 'upcoming'
+        : statusFilter === 'upcoming'
           ? tomorrowKey
           : null;
 
@@ -480,7 +424,6 @@ export function TodoWorkspace() {
     await createTodo(db, userId, {
       title,
       listId: resolvedListId,
-      priority: priorityFilter === 'all' ? 'medium' : priorityFilter,
       dueDate: resolvedDueDate,
     });
     await refreshAll();
@@ -490,7 +433,6 @@ export function TodoWorkspace() {
     title: string;
     notes: string;
     listId: string | null;
-    priority: TodoPriority;
     dueDate: string | null;
   }) {
     pushTodoHistory('Создание задачи');
@@ -499,22 +441,23 @@ export function TodoWorkspace() {
   }
 
   async function handleToggleDone(todoId: string, isDone: boolean) {
+    const target = todos.find((item) => item.id === todoId);
     pushTodoHistory(isDone ? 'Выполнение задачи' : 'Возврат задачи');
     await toggleTodoDone(db, todoId, isDone);
     await refreshAll();
+    toast.show({
+      title: isDone ? 'Задача выполнена' : 'Задача возвращена',
+      description: target?.title,
+      tone: isDone ? 'success' : 'undo',
+      action: { label: 'Отменить', onPress: handleUndoTodo },
+    });
   }
 
   async function handleQuickUpdateTodo(
     todoId: string,
-    patch: { priority?: TodoPriority; listId?: string | null; dueDate?: string | null },
+    patch: { listId?: string | null; dueDate?: string | null },
   ) {
-    pushTodoHistory(
-      patch.priority !== undefined
-        ? 'Смена приоритета'
-        : patch.listId !== undefined
-          ? 'Перенос в список'
-          : 'Изменение срока',
-    );
+    pushTodoHistory(patch.listId !== undefined ? 'Перенос в список' : 'Изменение срока');
     await updateTodo(db, todoId, patch);
     await refreshAll();
   }
@@ -525,7 +468,6 @@ export function TodoWorkspace() {
       title: string;
       notes: string;
       listId: string | null;
-      priority: TodoPriority;
       dueDate: string | null;
     },
   ) {
@@ -535,9 +477,16 @@ export function TodoWorkspace() {
   }
 
   async function handleDeleteTodo(todoId: string) {
+    const target = todos.find((item) => item.id === todoId);
     pushTodoHistory('Удаление задачи');
     await deleteTodo(db, todoId);
     await refreshAll();
+    toast.show({
+      title: 'Задача удалена',
+      description: target?.title,
+      tone: 'danger',
+      action: { label: 'Отменить', onPress: handleUndoTodo },
+    });
   }
 
   async function handleDropTodoOnTodo(
@@ -640,16 +589,6 @@ export function TodoWorkspace() {
     await refreshAll();
   }
 
-  async function handleSendToKanban(todoId: string, boardId: string, columnId: string) {
-    await sendTodoToKanban(db, todoId, boardId, columnId);
-    await refreshAll();
-  }
-
-  async function handleUnlinkKanban(todoId: string) {
-    await unlinkTodoFromKanban(db, todoId);
-    await refreshAll();
-  }
-
   async function handleClearDone() {
     if (!confirmClearDone) {
       setConfirmClearDone(true);
@@ -657,7 +596,7 @@ export function TodoWorkspace() {
     }
     setConfirmClearDone(false);
     pushTodoHistory('Очистка выполненных');
-    await clearCompletedTodos(db, userId);
+    await clearCompletedTodos(db, userId, activeList ? activeList.id : null);
     await refreshAll();
   }
 
@@ -666,7 +605,7 @@ export function TodoWorkspace() {
     if (listDialog.mode === 'create') {
       const created = await createTodoList(db, userId, title);
       await refreshAll();
-      setView({ kind: 'list', listId: created.id });
+      setSelectedListId(created.id);
     } else if (listDialog.list) {
       await renameTodoList(db, listDialog.list.id, title);
       await refreshAll();
@@ -680,30 +619,28 @@ export function TodoWorkspace() {
     const deletedId = listDialog.list.id;
     pushTodoHistory('Удаление списка');
     await deleteTodoList(db, deletedId);
-    if (view.kind === 'list' && view.listId === deletedId) {
-      setView({ kind: 'smart', filter: 'all' });
+    if (selectedListId === deletedId) {
+      setSelectedListId('all');
     }
     await refreshAll();
   }
 
   function getEmptyMessage(): string {
-    if (normalizedSearch.length > 0 || priorityFilter !== 'all') {
-      return 'По выбранным фильтрам задач не найдено';
+    if (normalizedSearch.length > 0) {
+      return 'По запросу задач не найдено';
     }
-    if (view.kind === 'list') {
-      return `В списке «${activeList?.title ?? ''}» пока нет активных задач`;
-    }
-    switch (view.filter) {
+    const scopeSuffix = activeList ? ` в списке «${activeList.title}»` : '';
+    switch (statusFilter) {
       case 'today':
-        return 'На сегодня всё чисто — можно выдохнуть';
+        return `На сегодня${scopeSuffix} всё чисто — можно выдохнуть`;
       case 'upcoming':
-        return 'Задач со сроком пока нет';
-      case 'board':
-        return 'Нет задач, связанных с Kanban. Откройте задачу и нажмите «Отправить на доску».';
+        return `Задач со сроком${scopeSuffix} пока нет`;
       case 'done':
-        return 'Выполненных задач пока нет';
+        return `Выполненных задач${scopeSuffix} пока нет`;
       default:
-        return 'Нет активных задач — добавьте первую выше';
+        return activeList
+          ? `В списке «${activeList.title}» пока нет активных задач`
+          : 'Нет активных задач — добавьте первую ниже';
     }
   }
 
@@ -761,105 +698,57 @@ export function TodoWorkspace() {
               styles.rail,
               { backgroundColor: colors.surface, borderColor: colors.line },
             ]}>
-            {/* Primary Detailed Add Trigger */}
-            <RipplePressable
-              onPress={() => setCreateModalOpen(true)}
-              style={StyleSheet.flatten([
-                styles.railPrimaryBtn,
-                { backgroundColor: colors.accent },
-              ])}>
-              <AppIcon name="plus" size="sm" color={colors.accentText} />
-              <Text style={[styles.railPrimaryLabel, { color: colors.accentText }]}>
-                Новая задача
-              </Text>
-            </RipplePressable>
-
-            {/* Section 1: Smart Overview */}
+            {/* Level 1: All Lists Entry */}
             <View style={styles.railSection}>
-              <Text style={[styles.railCaption, { color: colors.muted }]}>Обзор</Text>
-              {SMART_FILTERS.map((item) => {
-                const active = view.kind === 'smart' && view.filter === item.key;
-                const count = counts[item.key];
-                const canDropTodo = draggingTodoId !== null && item.key !== 'board';
-                const isDropHere = dropSmartFilter === item.key && canDropTodo;
-                const iconColor = active
-                  ? item.accent ?? colors.text
-                  : item.accent ?? colors.muted;
-                return (
-                  <WebDragBox
-                    key={item.key}
-                    onDragOver={(event) => {
-                      if (!canDropTodo) return;
-                      event.preventDefault();
-                      if (event.dataTransfer) {
-                        event.dataTransfer.dropEffect = 'move';
-                      }
-                      if (dropSmartFilter !== item.key) {
-                        setDropSmartFilter(item.key);
-                      }
-                    }}
-                    onDragLeave={() => {
-                      setDropSmartFilter((prev) => (prev === item.key ? null : prev));
-                    }}
-                    onDrop={(event) => {
-                      if (!canDropTodo) return;
-                      event.preventDefault();
-                      const draggedId =
-                        event.dataTransfer?.getData('text/sotaq-todo') || draggingTodoId;
-                      if (draggedId) {
-                        handleDropTodoOnSmartFilter(draggedId, item.key);
-                      }
-                    }}>
-                    <RipplePressable
-                      onPress={() => {
-                        setConfirmClearDone(false);
-                        setView({ kind: 'smart', filter: item.key });
-                      }}
-                      style={StyleSheet.flatten([
-                        styles.railItem,
-                        active ? { backgroundColor: colors.surfaceActive } : null,
-                        isDropHere ? styles.railDropTarget : null,
-                      ])}>
-                      <AppIcon name={item.icon} size="sm" color={iconColor} />
-                      <Text
-                        style={[
-                          styles.railLabel,
-                          { color: active || isDropHere ? colors.text : colors.muted },
-                        ]}
-                        numberOfLines={1}>
-                        {item.label}
-                      </Text>
-                      {count > 0 ? (
-                        <View
-                          style={[
-                            styles.railCountPill,
-                            {
-                              backgroundColor: active
-                                ? colors.surface
-                                : colors.surfaceSubtle,
-                            },
-                          ]}>
-                          <Text
-                            style={[
-                              styles.railCount,
-                              { color: active ? colors.text : colors.muted },
-                            ]}>
-                            {count}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </RipplePressable>
-                  </WebDragBox>
-                );
-              })}
+              <RipplePressable
+                onPress={() => {
+                  setConfirmClearDone(false);
+                  setSelectedListId('all');
+                }}
+                style={StyleSheet.flatten([
+                  styles.railItem,
+                  selectedListId === 'all' ? { backgroundColor: colors.surfaceActive } : null,
+                ])}>
+                <AppIcon
+                  name="todos"
+                  size="sm"
+                  color={selectedListId === 'all' ? colors.text : colors.muted}
+                />
+                <Text
+                  style={[
+                    styles.railLabel,
+                    { color: selectedListId === 'all' ? colors.text : colors.muted },
+                  ]}
+                  numberOfLines={1}>
+                  Все списки
+                </Text>
+                {listCounts.all > 0 ? (
+                  <View
+                    style={[
+                      styles.railCountPill,
+                      {
+                        backgroundColor:
+                          selectedListId === 'all' ? colors.surface : colors.surfaceSubtle,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.railCount,
+                        { color: selectedListId === 'all' ? colors.text : colors.muted },
+                      ]}>
+                      {listCounts.all}
+                    </Text>
+                  </View>
+                ) : null}
+              </RipplePressable>
             </View>
 
             <View style={[styles.railDivider, { backgroundColor: colors.line }]} />
 
-            {/* Section 2: User Custom Lists */}
+            {/* Level 1: User Custom Lists */}
             <View style={[styles.railSection, styles.railListsFlex]}>
               <View style={styles.railHeaderRow}>
-                <Text style={[styles.railCaption, { color: colors.muted }]}>Мои списки</Text>
+                <Text style={[styles.railCaption, { color: colors.muted }]}>Списки</Text>
                 <RipplePressable
                   accessibilityLabel="Новый список"
                   onPress={() => setListDialog({ open: true, mode: 'create', list: null })}
@@ -870,8 +759,8 @@ export function TodoWorkspace() {
 
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.railListsScroll}>
                 {lists.map((list) => {
-                  const active = view.kind === 'list' && view.listId === list.id;
-                  const count = counts.byList.get(list.id) ?? 0;
+                  const active = selectedListId === list.id;
+                  const count = listCounts.byList.get(list.id) ?? 0;
                   const isHovered = hoveredListId === list.id;
                   const isTodoDropHere = dropListId === list.id && draggingTodoId !== null;
                   const listDropPos =
@@ -965,7 +854,7 @@ export function TodoWorkspace() {
                         <Pressable
                           onPress={() => {
                             setConfirmClearDone(false);
-                            setView({ kind: 'list', listId: list.id });
+                            setSelectedListId(list.id);
                           }}
                           style={styles.railListMain}>
                           <AppIcon
@@ -984,13 +873,24 @@ export function TodoWorkspace() {
                         </Pressable>
 
                         {isHovered ? (
-                          <RipplePressable
-                            accessibilityLabel={`Настроить список «${list.title}»`}
-                            hitSlop={4}
-                            onPress={() => setListDialog({ open: true, mode: 'edit', list })}
-                            style={styles.railListEditBtn}>
-                            <AppIcon name="more" size="xs" color={colors.muted} />
-                          </RipplePressable>
+                          <View style={styles.railListHoverActions}>
+                            <RipplePressable
+                              accessibilityLabel={`Добавить задачу в «${list.title}»`}
+                              hitSlop={4}
+                              onPress={() =>
+                                setCreateModal({ open: true, listId: list.id })
+                              }
+                              style={styles.railListEditBtn}>
+                              <AppIcon name="plus" size="xs" color={colors.muted} />
+                            </RipplePressable>
+                            <RipplePressable
+                              accessibilityLabel={`Настроить список «${list.title}»`}
+                              hitSlop={4}
+                              onPress={() => setListDialog({ open: true, mode: 'edit', list })}
+                              style={styles.railListEditBtn}>
+                              <AppIcon name="more" size="xs" color={colors.muted} />
+                            </RipplePressable>
+                          </View>
                         ) : count > 0 ? (
                           <View
                             style={[
@@ -1052,16 +952,16 @@ export function TodoWorkspace() {
             ) : (
               <View style={styles.mobileCleanBar}>
                 <RipplePressable
-                  accessibilityLabel="Выбрать список или фильтр"
+                  accessibilityLabel="Выбрать список"
                   onPress={() => setMobileNavOpen(true)}
                   style={StyleSheet.flatten([
                     styles.mobileViewTrigger,
                     { backgroundColor: colors.surface, borderColor: colors.line },
                   ])}>
                   <AppIcon
-                    name={activeList ? 'list' : activeSmartMeta?.icon ?? 'circle'}
+                    name={activeList ? 'list' : 'todos'}
                     size="sm"
-                    color={activeList ? colors.text : activeSmartMeta?.accent ?? colors.text}
+                    color={colors.text}
                   />
                   <Text
                     style={[styles.mobileViewTriggerText, { color: colors.text }]}
@@ -1069,7 +969,7 @@ export function TodoWorkspace() {
                     {headerTitle}
                   </Text>
                   <Text style={[styles.mobileViewTriggerCount, { color: colors.muted }]}>
-                    {isDoneOnlyView ? completedTodos.length : activeTodos.length}
+                    {activeList ? listCounts.byList.get(activeList.id) ?? 0 : listCounts.all}
                   </Text>
                   <AppIcon name="chevronDown" size="xs" color={colors.muted} />
                 </RipplePressable>
@@ -1090,38 +990,6 @@ export function TodoWorkspace() {
                     />
                   ) : null}
 
-                  {!isDoneOnlyView ? (
-                    <View ref={mobilePriorityBtnRef} collapsable={false}>
-                      <RipplePressable
-                        accessibilityLabel="Фильтр по приоритету"
-                        onPress={() => {
-                          measureAnchor(mobilePriorityBtnRef.current, (rect) => {
-                            setMobilePriorityAnchor(rect);
-                            setMobilePriorityOpen(true);
-                          });
-                        }}
-                        style={StyleSheet.flatten([
-                          styles.mobileIconBtn,
-                          {
-                            backgroundColor:
-                              priorityFilter !== 'all' ? colors.surfaceActive : colors.surface,
-                            borderColor: priorityFilter !== 'all' ? colors.text : colors.line,
-                          },
-                        ])}>
-                        {priorityFilter !== 'all' ? (
-                          <View
-                            style={[
-                              styles.dot,
-                              { backgroundColor: PRIORITY_META[priorityFilter].dotColor },
-                            ]}
-                          />
-                        ) : (
-                          <AppIcon name="filter" size="sm" color={colors.muted} />
-                        )}
-                      </RipplePressable>
-                    </View>
-                  ) : null}
-
                   <RipplePressable
                     accessibilityLabel="Поиск задач"
                     onPress={() => setMobileSearchOpen(true)}
@@ -1137,7 +1005,7 @@ export function TodoWorkspace() {
 
                   <RipplePressable
                     accessibilityLabel="Создать задачу с деталями"
-                    onPress={() => setCreateModalOpen(true)}
+                    onPress={() => setCreateModal({ open: true, listId: null })}
                     style={StyleSheet.flatten([
                       styles.mobileIconBtn,
                       { backgroundColor: colors.accent, borderColor: colors.accent },
@@ -1148,27 +1016,54 @@ export function TodoWorkspace() {
               </View>
             )}
 
-            {/* Active priority dismissible chip or Done clear button */}
-            {priorityFilter !== 'all' && !isDoneOnlyView ? (
-              <View style={styles.mobileActiveFilterRow}>
-                <RipplePressable
-                  onPress={() => setPriorityFilter('all')}
-                  style={StyleSheet.flatten([
-                    styles.mobileActiveChip,
-                    { backgroundColor: colors.surface, borderColor: colors.line },
-                  ])}>
-                  <View
-                    style={[
-                      styles.dot,
-                      { backgroundColor: PRIORITY_META[priorityFilter].dotColor },
-                    ]}
-                  />
-                  <Text style={[styles.mobileActiveChipText, { color: colors.text }]}>
-                    Приоритет: {PRIORITY_META[priorityFilter].label}
-                  </Text>
-                  <AppIcon name="close" size={11} color={colors.muted} />
-                </RipplePressable>
-              </View>
+            {/* Mobile Level 2: Filter Tabs inside selected list */}
+            {!mobileSearchOpen ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.mobileFilterTabsRow}>
+                {STATUS_FILTERS.map((item) => {
+                  const active = statusFilter === item.key;
+                  const count = filterCounts[item.key];
+                  return (
+                    <RipplePressable
+                      key={item.key}
+                      onPress={() => {
+                        setConfirmClearDone(false);
+                        setStatusFilter(item.key);
+                      }}
+                      style={StyleSheet.flatten([
+                        styles.filterTab,
+                        {
+                          backgroundColor: active ? colors.surfaceActive : colors.surface,
+                          borderColor: active ? colors.text : colors.line,
+                        },
+                      ])}>
+                      <AppIcon
+                        name={item.icon}
+                        size={12}
+                        color={active ? item.accent ?? colors.text : colors.muted}
+                      />
+                      <Text
+                        style={[
+                          styles.filterTabText,
+                          { color: active ? colors.text : colors.muted },
+                        ]}>
+                        {item.label}
+                      </Text>
+                      {count > 0 ? (
+                        <Text
+                          style={[
+                            styles.filterTabBadgeText,
+                            { color: active ? colors.text : colors.muted },
+                          ]}>
+                          {count}
+                        </Text>
+                      ) : null}
+                    </RipplePressable>
+                  );
+                })}
+              </ScrollView>
             ) : null}
 
             {isDoneOnlyView && completedTodos.length > 0 ? (
@@ -1212,9 +1107,9 @@ export function TodoWorkspace() {
                 <View style={styles.panelHeadingCol}>
                   <View style={styles.panelTitleRow}>
                     <AppIcon
-                      name={activeList ? 'list' : activeSmartMeta?.icon ?? 'circle'}
+                      name={activeList ? 'list' : 'todos'}
                       size="md"
-                      color={activeList ? colors.text : activeSmartMeta?.accent ?? colors.text}
+                      color={colors.text}
                     />
                     <Text style={[styles.panelTitle, { color: colors.text }]} numberOfLines={1}>
                       {headerTitle}
@@ -1273,7 +1168,7 @@ export function TodoWorkspace() {
 
                   <RipplePressable
                     accessibilityLabel="Создать задачу с деталями"
-                    onPress={() => setCreateModalOpen(true)}
+                    onPress={() => setCreateModal({ open: true, listId: null })}
                     style={StyleSheet.flatten([
                       styles.headerAddBtn,
                       { backgroundColor: colors.accent },
@@ -1286,50 +1181,101 @@ export function TodoWorkspace() {
                 </View>
               </View>
 
-              {!isDoneOnlyView ? (
-                <View style={[styles.sectionToolbar, { borderBottomColor: colors.line }]}>
-                  <Text style={[styles.sectionHeading, { color: colors.muted }]}>
-                    Активные · {activeTodos.length}
-                  </Text>
-                  <View style={styles.priorityFilterRow}>
-                    {PRIORITY_FILTERS.map((filter) => {
-                      const active = priorityFilter === filter.key;
-                      return (
+              {/* Desktop Level 2: Filter Tabs inside selected list */}
+              <View style={[styles.filterTabsBar, { borderBottomColor: colors.line }]}>
+                <View style={styles.filterTabsRow}>
+                  {STATUS_FILTERS.map((item) => {
+                    const active = statusFilter === item.key;
+                    const count = filterCounts[item.key];
+                    const canDropTodo = draggingTodoId !== null;
+                    const isDropHere = dropSmartFilter === item.key && canDropTodo;
+                    return (
+                      <WebDragBox
+                        key={item.key}
+                        onDragOver={(event) => {
+                          if (!canDropTodo) return;
+                          event.preventDefault();
+                          if (event.dataTransfer) {
+                            event.dataTransfer.dropEffect = 'move';
+                          }
+                          if (dropSmartFilter !== item.key) {
+                            setDropSmartFilter(item.key);
+                          }
+                        }}
+                        onDragLeave={() => {
+                          setDropSmartFilter((prev) => (prev === item.key ? null : prev));
+                        }}
+                        onDrop={(event) => {
+                          if (!canDropTodo) return;
+                          event.preventDefault();
+                          const draggedId =
+                            event.dataTransfer?.getData('text/sotaq-todo') || draggingTodoId;
+                          if (draggedId) {
+                            handleDropTodoOnSmartFilter(draggedId, item.key);
+                          }
+                        }}>
                         <RipplePressable
-                          key={filter.key}
-                          onPress={() => setPriorityFilter(filter.key)}
+                          onPress={() => {
+                            setConfirmClearDone(false);
+                            setStatusFilter(item.key);
+                          }}
                           style={StyleSheet.flatten([
-                            styles.priorityFilterChip,
+                            styles.filterTab,
                             {
-                              backgroundColor: active ? colors.surfaceActive : 'transparent',
-                              borderColor: active ? colors.line : 'transparent',
+                              backgroundColor: active
+                                ? colors.surfaceActive
+                                : isDropHere
+                                  ? colors.surfaceSubtle
+                                  : 'transparent',
+                              borderColor: isDropHere
+                                ? DROP_BLUE
+                                : active
+                                  ? colors.line
+                                  : 'transparent',
                             },
                           ])}>
-                          {filter.key !== 'all' ? (
-                            <View
-                              style={[
-                                styles.dot,
-                                { backgroundColor: PRIORITY_META[filter.key].dotColor },
-                              ]}
-                            />
-                          ) : null}
+                          <AppIcon
+                            name={item.icon}
+                            size={12}
+                            color={
+                              active || isDropHere
+                                ? item.accent ?? colors.text
+                                : colors.muted
+                            }
+                          />
                           <Text
                             style={[
-                              styles.priorityFilterText,
-                              { color: active ? colors.text : colors.muted },
+                              styles.filterTabText,
+                              { color: active || isDropHere ? colors.text : colors.muted },
                             ]}>
-                            {filter.label}
+                            {item.label}
                           </Text>
+                          {count > 0 || active ? (
+                            <View
+                              style={[
+                                styles.filterTabBadge,
+                                {
+                                  backgroundColor: active
+                                    ? colors.surface
+                                    : colors.surfaceSubtle,
+                                },
+                              ]}>
+                              <Text
+                                style={[
+                                  styles.filterTabBadgeText,
+                                  { color: active ? colors.text : colors.muted },
+                                ]}>
+                                {count}
+                              </Text>
+                            </View>
+                          ) : null}
                         </RipplePressable>
-                      );
-                    })}
-                  </View>
+                      </WebDragBox>
+                    );
+                  })}
                 </View>
-              ) : completedTodos.length > 0 ? (
-                <View style={[styles.sectionToolbar, { borderBottomColor: colors.line }]}>
-                  <Text style={[styles.sectionHeading, { color: colors.muted }]}>
-                    Выполненные · {completedTodos.length}
-                  </Text>
+
+                {isDoneOnlyView && completedTodos.length > 0 ? (
                   <RipplePressable
                     onPress={handleClearDone}
                     style={StyleSheet.flatten([
@@ -1346,11 +1292,11 @@ export function TodoWorkspace() {
                         styles.clearDoneLabel,
                         { color: confirmClearDone ? '#FFFFFF' : colors.danger },
                       ]}>
-                      {confirmClearDone ? 'Точно очистить все?' : 'Очистить всё'}
+                      {confirmClearDone ? 'Точно очистить?' : 'Очистить'}
                     </Text>
                   </RipplePressable>
-                </View>
-              ) : null}
+                ) : null}
+              </View>
             </>
           ) : null}
 
@@ -1371,7 +1317,7 @@ export function TodoWorkspace() {
               )
             ) : (
               <>
-                {activeTodos.length === 0 ? (
+                {activeTodos.length === 0 && !inlineAddOpen ? (
                   <View style={styles.emptyBox}>
                     <Text style={[styles.emptyText, { color: colors.muted }]}>
                       {getEmptyMessage()}
@@ -1380,6 +1326,85 @@ export function TodoWorkspace() {
                 ) : (
                   activeTodos.map(renderTodoRow)
                 )}
+
+                {/* Desktop Inline Hover-to-Add Row right where a new task appears */}
+                {isDesktop && showQuickAdd ? (
+                  inlineAddOpen ? (
+                    <View
+                      style={[
+                        styles.inlineAddRow,
+                        {
+                          backgroundColor: colors.surfaceSubtle,
+                          borderBottomColor: colors.line,
+                        },
+                      ]}>
+                      <View
+                        style={[styles.inlineAddIconWrap, { borderColor: colors.muted }]}>
+                        <AppIcon name="plus" size={11} color={colors.muted} />
+                      </View>
+                      <TextInput
+                        autoFocus
+                        value={quickDraft}
+                        onChangeText={setQuickDraft}
+                        onSubmitEditing={handleQuickAddTodo}
+                        onBlur={() => {
+                          if (quickDraft.trim().length === 0) {
+                            setInlineAddOpen(false);
+                          }
+                        }}
+                        placeholder={
+                          activeList
+                            ? `Новая задача в «${activeList.title}»…`
+                            : 'Новая задача…'
+                        }
+                        placeholderTextColor={colors.muted}
+                        returnKeyType="done"
+                        style={[styles.inlineAddInput, { color: colors.text }]}
+                      />
+                      {quickDraft.trim().length > 0 ? (
+                        <RipplePressable
+                          accessibilityLabel="Добавить задачу"
+                          onPress={handleQuickAddTodo}
+                          style={StyleSheet.flatten([
+                            styles.inlineAddConfirmBtn,
+                            { backgroundColor: colors.accent },
+                          ])}>
+                          <Text style={[styles.inlineAddConfirmText, { color: colors.accentText }]}>
+                            Добавить
+                          </Text>
+                        </RipplePressable>
+                      ) : null}
+                      <RipplePressable
+                        accessibilityLabel="Отмена"
+                        onPress={() => {
+                          setQuickDraft('');
+                          setInlineAddOpen(false);
+                        }}
+                        style={styles.inlineAddCancelBtn}>
+                        <AppIcon name="close" size="xs" color={colors.muted} />
+                      </RipplePressable>
+                    </View>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Добавить задачу"
+                      onPress={() => setInlineAddOpen(true)}
+                      style={({ hovered }: { hovered?: boolean }) => [
+                        styles.inlineAddTrigger,
+                        {
+                          backgroundColor: hovered ? colors.surfaceSubtle : 'transparent',
+                          opacity: hovered ? 1 : 0.42,
+                        },
+                      ]}>
+                      <AppIcon name="plus" size={13} color={colors.muted} />
+                      <Text style={[styles.inlineAddTriggerText, { color: colors.muted }]}>
+                        {activeList
+                          ? `Добавить задачу в «${activeList.title}»`
+                          : 'Добавить задачу'}
+                      </Text>
+                    </Pressable>
+                  )
+                ) : null}
 
                 {/* Clear Collapsible Completed Section inside Active Views */}
                 {completedTodos.length > 0 ? (
@@ -1428,8 +1453,8 @@ export function TodoWorkspace() {
             )}
           </ScrollView>
 
-          {/* Minimalist Bottom Quick-Add Bar */}
-          {showQuickAdd ? (
+          {/* Mobile Bottom Quick-Add Bar (Desktop uses inline hover-to-add row) */}
+          {!isDesktop && showQuickAdd ? (
             <View style={[styles.bottomQuickAdd, { borderTopColor: colors.line }]}>
               <View
                 style={[
@@ -1440,7 +1465,9 @@ export function TodoWorkspace() {
                   value={quickDraft}
                   onChangeText={setQuickDraft}
                   onSubmitEditing={handleQuickAddTodo}
-                  placeholder="Новая задача…"
+                  placeholder={
+                    activeList ? `Новая задача в «${activeList.title}»…` : 'Новая задача…'
+                  }
                   placeholderTextColor={colors.muted}
                   returnKeyType="done"
                   style={[styles.quickAddInput, { color: colors.text }]}
@@ -1469,49 +1496,6 @@ export function TodoWorkspace() {
         </View>
       </View>
 
-      {/* Mobile Priority Filter Popover */}
-      <AnchoredPopover
-        visible={mobilePriorityOpen}
-        anchor={mobilePriorityAnchor}
-        width={196}
-        estimatedHeight={180}
-        align="right"
-        colors={colors}
-        onClose={() => setMobilePriorityOpen(false)}>
-        <View style={styles.mobilePopoverBody}>
-          {PRIORITY_FILTERS.map((filter) => {
-            const active = priorityFilter === filter.key;
-            return (
-              <RipplePressable
-                key={filter.key}
-                onPress={() => {
-                  setPriorityFilter(filter.key);
-                  setMobilePriorityOpen(false);
-                }}
-                style={StyleSheet.flatten([
-                  styles.mobilePopoverRow,
-                  active ? { backgroundColor: colors.surfaceActive } : null,
-                ])}>
-                {filter.key !== 'all' ? (
-                  <View
-                    style={[
-                      styles.dot,
-                      { backgroundColor: PRIORITY_META[filter.key].dotColor },
-                    ]}
-                  />
-                ) : (
-                  <AppIcon name="filter" size="xs" color={colors.muted} />
-                )}
-                <Text style={[styles.mobilePopoverRowText, { color: colors.text }]}>
-                  {filter.fullLabel}
-                </Text>
-                {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
-              </RipplePressable>
-            );
-          })}
-        </View>
-      </AnchoredPopover>
-
       {/* Mobile Bottom Sheet for Smart Views & Lists */}
       <Modal
         visible={mobileNavOpen}
@@ -1535,46 +1519,8 @@ export function TodoWorkspace() {
             </View>
 
             <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent}>
-              <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Обзор</Text>
-              {SMART_FILTERS.map((item) => {
-                const active = view.kind === 'smart' && view.filter === item.key;
-                const count = counts[item.key];
-                return (
-                  <RipplePressable
-                    key={item.key}
-                    onPress={() => {
-                      setConfirmClearDone(false);
-                      setView({ kind: 'smart', filter: item.key });
-                      setMobileNavOpen(false);
-                    }}
-                    style={StyleSheet.flatten([
-                      styles.sheetRow,
-                      active ? { backgroundColor: colors.surfaceActive } : null,
-                    ])}>
-                    <AppIcon
-                      name={item.icon}
-                      size="sm"
-                      color={active ? colors.text : item.accent ?? colors.muted}
-                    />
-                    <Text
-                      style={[
-                        styles.sheetRowTitle,
-                        { color: active ? colors.text : colors.text },
-                      ]}>
-                      {item.label}
-                    </Text>
-                    {count > 0 ? (
-                      <Text style={[styles.sheetRowCount, { color: colors.muted }]}>{count}</Text>
-                    ) : null}
-                    {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
-                  </RipplePressable>
-                );
-              })}
-
-              <View style={[styles.sheetDivider, { backgroundColor: colors.line }]} />
-
               <View style={styles.sheetSectionHeader}>
-                <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Мои списки</Text>
+                <Text style={[styles.sheetSectionLabel, { color: colors.muted }]}>Списки</Text>
                 <RipplePressable
                   onPress={() => {
                     setMobileNavOpen(false);
@@ -1589,9 +1535,37 @@ export function TodoWorkspace() {
                 </RipplePressable>
               </View>
 
+              <RipplePressable
+                onPress={() => {
+                  setConfirmClearDone(false);
+                  setSelectedListId('all');
+                  setMobileNavOpen(false);
+                }}
+                style={StyleSheet.flatten([
+                  styles.sheetRow,
+                  selectedListId === 'all' ? { backgroundColor: colors.surfaceActive } : null,
+                ])}>
+                <AppIcon
+                  name="todos"
+                  size="sm"
+                  color={selectedListId === 'all' ? colors.text : colors.muted}
+                />
+                <Text style={[styles.sheetRowTitle, { color: colors.text }]}>Все списки</Text>
+                {listCounts.all > 0 ? (
+                  <Text style={[styles.sheetRowCount, { color: colors.muted }]}>
+                    {listCounts.all}
+                  </Text>
+                ) : null}
+                {selectedListId === 'all' ? (
+                  <AppIcon name="check" size="xs" color={colors.text} />
+                ) : null}
+              </RipplePressable>
+
+              <View style={[styles.sheetDivider, { backgroundColor: colors.line }]} />
+
               {lists.map((list) => {
-                const active = view.kind === 'list' && view.listId === list.id;
-                const count = counts.byList.get(list.id) ?? 0;
+                const active = selectedListId === list.id;
+                const count = listCounts.byList.get(list.id) ?? 0;
                 return (
                   <View
                     key={list.id}
@@ -1602,7 +1576,7 @@ export function TodoWorkspace() {
                     <RipplePressable
                       onPress={() => {
                         setConfirmClearDone(false);
-                        setView({ kind: 'list', listId: list.id });
+                        setSelectedListId(list.id);
                         setMobileNavOpen(false);
                       }}
                       style={styles.sheetListSelect}>
@@ -1617,6 +1591,7 @@ export function TodoWorkspace() {
                       {count > 0 ? (
                         <Text style={[styles.sheetRowCount, { color: colors.muted }]}>{count}</Text>
                       ) : null}
+                      {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
                     </RipplePressable>
 
                     <RipplePressable
@@ -1638,30 +1613,27 @@ export function TodoWorkspace() {
 
       {/* Modals */}
       <CreateTodoModal
-        visible={createModalOpen}
+        visible={createModal.open}
         lists={lists}
-        initialListId={targetListForNewTask?.id ?? null}
+        initialListId={createModal.listId ?? targetListForNewTask?.id ?? null}
         initialDueDate={
-          view.kind === 'smart' && view.filter === 'today'
+          statusFilter === 'today'
             ? todayKey
-            : view.kind === 'smart' && view.filter === 'upcoming'
+            : statusFilter === 'upcoming'
               ? tomorrowKey
               : null
         }
-        onClose={() => setCreateModalOpen(false)}
+        onClose={() => setCreateModal({ open: false, listId: null })}
         onCreate={handleCreateDetailedTodo}
       />
 
       <TodoDetailModal
         todo={selectedTodo}
         lists={lists}
-        kanbanTargets={kanbanTargets}
         onClose={() => setSelectedTodoId(null)}
         onSave={handleSaveTodo}
         onToggleDone={handleToggleDone}
         onDelete={handleDeleteTodo}
-        onSendToKanban={handleSendToKanban}
-        onUnlinkKanban={handleUnlinkKanban}
       />
 
       <TodoListDialog
@@ -1686,8 +1658,8 @@ export function TodoWorkspace() {
             setListDropTarget(null);
             pushTodoHistory('Удаление списка');
             await deleteTodoList(db, targetListId);
-            if (view.kind === 'list' && view.listId === targetListId) {
-              setView({ kind: 'smart', filter: 'all' });
+            if (selectedListId === targetListId) {
+              setSelectedListId('all');
             }
             await refreshAll();
             return;
@@ -1706,7 +1678,7 @@ export function TodoWorkspace() {
         }}
       />
 
-      <HistoryToast message={historyToast} colors={colors} />
+
     </View>
     </ContentFade>
   );
@@ -2262,6 +2234,55 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.35,
   },
+  filterTabsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  filterTabsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  },
+  mobileFilterTabsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 4,
+  },
+  filterTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  filterTabText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  filterTabBadge: {
+    minWidth: 18,
+    height: 17,
+    paddingHorizontal: 5,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterTabBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
   sectionToolbar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2333,6 +2354,69 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
+  },
+  railListHoverActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  inlineAddTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 38,
+    paddingRight: 16,
+    paddingVertical: 11,
+    ...(Platform.OS === 'web'
+      ? ({
+          cursor: 'pointer',
+          transition: 'opacity 140ms ease, background-color 140ms ease',
+        } as object)
+      : null),
+  },
+  inlineAddTriggerText: {
+    fontSize: 13.5,
+    fontWeight: '500',
+  },
+  inlineAddRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 36,
+    paddingRight: 14,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  inlineAddIconWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineAddInput: {
+    flex: 1,
+    fontSize: 14.5,
+    paddingVertical: 2,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+  },
+  inlineAddConfirmBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 7,
+  },
+  inlineAddConfirmText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  inlineAddCancelBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   completedSection: {
     marginTop: 8,

@@ -18,14 +18,13 @@ import {
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
-import { addDaysDateKey, formatDueDateLabel, PRIORITY_META } from '@/features/kanban/types';
-import type { TodoItemRecord, TodoListRecord, TodoPriority } from '@/features/todos/types';
+import { addDaysDateKey, formatDueDateLabel } from '@/features/kanban/types';
+import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
 import type { ThemeColors } from '@/theme/colors';
 
 export type TodoDropPosition = 'before' | 'after';
 
 const DROP_BLUE = '#2383E2';
-const PRIORITIES: readonly TodoPriority[] = ['high', 'medium', 'low'];
 
 type Props = {
   todo: TodoItemRecord;
@@ -39,7 +38,6 @@ type Props = {
   onToggle: () => void;
   onPress: () => void;
   onQuickUpdate: (patch: {
-    priority?: TodoPriority;
     listId?: string | null;
     dueDate?: string | null;
   }) => void;
@@ -69,12 +67,9 @@ export function TodoRowItem({
   onDropOnTodo,
 }: Props) {
   const [hovered, setHovered] = useState(false);
-  const [priorityMenuOpen, setPriorityMenuOpen] = useState(false);
-  const [priorityAnchor, setPriorityAnchor] = useState<AnchorRect | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [actionsAnchor, setActionsAnchor] = useState<AnchorRect | null>(null);
 
-  const priorityBtnRef = useRef<ComponentRef<typeof View>>(null);
   const actionsBtnRef = useRef<ComponentRef<typeof View>>(null);
 
   const checkScale = useSharedValue(1);
@@ -83,8 +78,8 @@ export function TodoRowItem({
   }));
 
   const dueInfo = formatDueDateLabel(todo.dueDate);
-  const priorityMeta = PRIORITY_META[todo.priority];
   const hasNotes = todo.notes.trim().length > 0;
+  const hasMeta = Boolean(dueInfo || listTitle || hasNotes);
   const showActions = !isDesktop || hovered || actionsMenuOpen;
 
   function handleToggle() {
@@ -104,17 +99,6 @@ export function TodoRowItem({
       return 'after';
     }
     return event.clientY - rect.top < rect.height * 0.5 ? 'before' : 'after';
-  }
-
-  function openPriorityMenu() {
-    if (priorityMenuOpen) {
-      setPriorityMenuOpen(false);
-      return;
-    }
-    measureAnchor(priorityBtnRef.current, (rect) => {
-      setPriorityAnchor(rect);
-      setPriorityMenuOpen(true);
-    });
   }
 
   function openActionsMenu() {
@@ -186,7 +170,7 @@ export function TodoRowItem({
           styles.row,
           {
             backgroundColor:
-              hovered || actionsMenuOpen || priorityMenuOpen
+              hovered || actionsMenuOpen
                 ? colors.surfaceSubtle
                 : 'transparent',
             borderBottomColor: colors.line,
@@ -218,9 +202,7 @@ export function TodoRowItem({
                       ? colors.success
                       : boxHovered
                         ? colors.text
-                        : todo.priority === 'high'
-                          ? PRIORITY_META.high.dotColor
-                          : colors.muted,
+                        : colors.muted,
                     backgroundColor: todo.isDone
                       ? colors.success
                       : boxHovered
@@ -253,28 +235,9 @@ export function TodoRowItem({
             </Text>
           </Pressable>
 
-          <View style={styles.metaRow}>
-            {!todo.isDone ? (
-              <View ref={priorityBtnRef} collapsable={false}>
-                <RipplePressable
-                  accessibilityLabel={`Приоритет: ${priorityMeta.label}`}
-                  onPress={openPriorityMenu}
-                  style={StyleSheet.flatten([
-                    styles.priorityPill,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: priorityMenuOpen ? colors.text : colors.line,
-                    },
-                  ])}>
-                  <View style={[styles.dot, { backgroundColor: priorityMeta.dotColor }]} />
-                  <Text style={[styles.pillText, { color: colors.muted }]}>
-                    {priorityMeta.shortLabel}
-                  </Text>
-                </RipplePressable>
-              </View>
-            ) : null}
-
-            {dueInfo ? (
+          {hasMeta ? (
+            <View style={styles.metaRow}>
+              {dueInfo ? (
               <Pressable
                 onPress={onPress}
                 style={[
@@ -329,19 +292,6 @@ export function TodoRowItem({
               </Pressable>
             ) : null}
 
-            {todo.linkedCard ? (
-              <Pressable
-                onPress={onPress}
-                style={[styles.pill, { backgroundColor: colors.surfaceSubtle }]}>
-                <View
-                  style={[styles.dot, { backgroundColor: todo.linkedCard.columnAccent }]}
-                />
-                <Text style={[styles.pillText, { color: colors.muted }]} numberOfLines={1}>
-                  {todo.linkedCard.columnTitle}
-                </Text>
-              </Pressable>
-            ) : null}
-
             {hasNotes ? (
               <Pressable
                 onPress={onPress}
@@ -349,7 +299,8 @@ export function TodoRowItem({
                 <AppIcon name="alignLeft" size={11} color={colors.muted} />
               </Pressable>
             ) : null}
-          </View>
+            </View>
+          ) : null}
         </View>
 
         <View
@@ -394,87 +345,16 @@ export function TodoRowItem({
         </View>
       ) : null}
 
-      {/* Floating Priority Picker Popover */}
-      <AnchoredPopover
-        visible={priorityMenuOpen}
-        anchor={priorityAnchor}
-        width={176}
-        estimatedHeight={124}
-        align="left"
-        colors={colors}
-        onClose={() => setPriorityMenuOpen(false)}>
-        <View style={styles.popoverList}>
-          {PRIORITIES.map((item) => {
-            const meta = PRIORITY_META[item];
-            const selected = todo.priority === item;
-            return (
-              <Pressable
-                key={item}
-                onPress={() => {
-                  setPriorityMenuOpen(false);
-                  if (item !== todo.priority) {
-                    onQuickUpdate({ priority: item });
-                  }
-                }}
-                style={({ hovered: rowHovered }: { hovered?: boolean }) => [
-                  styles.popoverRow,
-                  selected
-                    ? { backgroundColor: colors.surfaceActive }
-                    : rowHovered
-                      ? { backgroundColor: colors.surfaceSubtle }
-                      : null,
-                ]}>
-                <View style={[styles.dot, { backgroundColor: meta.dotColor }]} />
-                <Text style={[styles.popoverLabel, { color: colors.text }]}>{meta.label}</Text>
-                {selected ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </AnchoredPopover>
-
       {/* Floating Quick Actions Popover */}
       <AnchoredPopover
         visible={actionsMenuOpen}
         anchor={actionsAnchor}
         width={232}
-        estimatedHeight={320}
+        estimatedHeight={260}
         align="right"
         colors={colors}
         onClose={() => setActionsMenuOpen(false)}>
         <View style={styles.popoverBody}>
-          {/* Priority */}
-          <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.popoverCaption, { color: colors.muted }]}>Приоритет</Text>
-            <View style={styles.quickChipRow}>
-              {PRIORITIES.map((item) => {
-                const meta = PRIORITY_META[item];
-                const selected = todo.priority === item;
-                return (
-                  <RipplePressable
-                    key={item}
-                    onPress={() => {
-                      onQuickUpdate({ priority: item });
-                      setActionsMenuOpen(false);
-                    }}
-                    style={StyleSheet.flatten([
-                      styles.quickChip,
-                      { backgroundColor: selected ? colors.accent : colors.surfaceSubtle },
-                    ])}>
-                    <View style={[styles.dot, { backgroundColor: meta.dotColor }]} />
-                    <Text
-                      style={[
-                        styles.quickChipText,
-                        { color: selected ? colors.accentText : colors.text },
-                      ]}>
-                      {meta.shortLabel}
-                    </Text>
-                  </RipplePressable>
-                );
-              })}
-            </View>
-          </View>
-
           {/* Move to List */}
           {lists.length > 0 ? (
             <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>

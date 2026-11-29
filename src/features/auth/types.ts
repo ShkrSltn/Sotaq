@@ -40,6 +40,7 @@ export const CONTROLLABLE_FEATURE_KEYS: readonly ControllableFeatureKey[] = [
   'focus',
   'notes',
   'language',
+  'roadmap',
 ] as const;
 
 export type FeatureAccessMap = Record<FeatureKey, boolean>;

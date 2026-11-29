@@ -14,6 +14,7 @@ export type FeatureKey =
   | 'focus'
   | 'notes'
   | 'language'
+  | 'roadmap'
   | 'admin';
 
 export type ControllableFeatureKey = Exclude<FeatureKey, 'home' | 'admin'>;
@@ -26,6 +27,7 @@ export const CONTROLLABLE_FEATURE_KEYS: readonly ControllableFeatureKey[] = [
   'focus',
   'notes',
   'language',
+  'roadmap',
 ] as const;
 
 export type FeatureAccessMap = Record<FeatureKey, boolean>;
@@ -70,6 +72,7 @@ export async function getRoleFeatureMatrix(): Promise<RoleFeatureMatrix> {
       focus: true,
       notes: true,
       language: true,
+      roadmap: true,
     },
     user: {
       calendar: true,
@@ -79,6 +82,7 @@ export async function getRoleFeatureMatrix(): Promise<RoleFeatureMatrix> {
       focus: true,
       notes: true,
       language: true,
+      roadmap: true,
     },
   };
 
@@ -118,6 +122,7 @@ export async function computeEffectiveFeatures(
     focus: true,
     notes: true,
     language: true,
+    roadmap: true,
   };
 
   for (const key of CONTROLLABLE_FEATURE_KEYS) {

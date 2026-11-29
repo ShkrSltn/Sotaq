@@ -24,6 +24,7 @@ import { homeRouter } from './routes/home.js';
 import { kanbanRouter } from './routes/kanban.js';
 import { languageRouter } from './routes/language.js';
 import { notesRouter } from './routes/notes.js';
+import { roadmapsRouter } from './routes/roadmaps.js';
 import { todosRouter } from './routes/todos.js';
 import { apiError } from './i18n/index.js';
 
@@ -69,6 +70,7 @@ app.route('/api/v1/habits', habitsRouter);
 app.route('/api/v1/focus', focusRouter);
 app.route('/api/v1/notes', notesRouter);
 app.route('/api/v1/language', languageRouter);
+app.route('/api/v1/roadmaps', roadmapsRouter);
 
 app.onError((err, c) => {
   console.error('[Sotaq API Error]', err);

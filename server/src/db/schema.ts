@@ -487,3 +487,60 @@ export const sentenceWordLinks = pgTable(
   },
   (table) => [index('idx_sentence_word_links_sentence').on(table.sentenceId)],
 );
+
+// ============================================================================
+// 8. DYNAMIC ROADMAPS (GOAL TREE)
+// ============================================================================
+
+export const roadmaps = pgTable(
+  'roadmaps',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    startValue: text('start_value').notNull().default(''),
+    targetValue: text('target_value').notNull().default(''),
+    currentValue: text('current_value').notNull().default(''),
+    accentColor: text('accent_color').notNull().default('#10B981'),
+    layoutDirection: text('layout_direction').notNull().default('vertical'),
+    aiAssistEnabled: boolean('ai_assist_enabled').notNull().default(true),
+    catalogAssistEnabled: boolean('catalog_assist_enabled').notNull().default(true),
+    position: integer('position').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('idx_roadmaps_user').on(table.userId, table.position)],
+);
+
+export const roadmapNodes = pgTable(
+  'roadmap_nodes',
+  {
+    id: text('id').primaryKey(),
+    roadmapId: text('roadmap_id')
+      .notNull()
+      .references(() => roadmaps.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    parentId: text('parent_id'),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    nodeType: text('node_type').notNull().default('step'),
+    status: text('status').notNull().default('todo'),
+    milestoneLabel: text('milestone_label').notNull().default(''),
+    achievedAt: text('achieved_at'),
+    color: text('color'),
+    collapsed: boolean('collapsed').notNull().default(false),
+    source: text('source').notNull().default('manual'),
+    position: integer('position').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('idx_roadmap_nodes_roadmap').on(table.roadmapId, table.parentId, table.position),
+    index('idx_roadmap_nodes_user').on(table.userId),
+  ],
+);

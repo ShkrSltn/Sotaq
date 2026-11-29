@@ -1,7 +1,6 @@
 import type { Href } from 'expo-router';
 
 import type { IconName } from '@/components/app-icon';
-import { t, useLocale } from '@/i18n';
 
 export type FeatureKey =
   | 'home'
@@ -12,6 +11,7 @@ export type FeatureKey =
   | 'focus'
   | 'notes'
   | 'language'
+  | 'roadmap'
   | 'admin';
 
 export type FeatureStatus = 'active' | 'planned';
@@ -115,6 +115,17 @@ export const FEATURES: readonly FeatureDefinition[] = [
     description: 'Словарь, озвучка, флеш-карточки и разбор предложений',
     icon: 'language',
     route: '/language' as Href,
+    status: 'active',
+    defaultUserEnabled: true,
+    showInMobileBar: true,
+  },
+  {
+    key: 'roadmap',
+    title: 'Карта пути',
+    shortTitle: 'Путь',
+    description: 'Динамическое дерево целей, веток, шагов и вех',
+    icon: 'compass',
+    route: '/roadmap' as Href,
     status: 'active',
     defaultUserEnabled: true,
     showInMobileBar: true,

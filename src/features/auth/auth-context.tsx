@@ -47,6 +47,7 @@ const EMPTY_FEATURES: FeatureAccessMap = {
   focus: false,
   notes: false,
   language: false,
+  roadmap: false,
   admin: false,
 };
 

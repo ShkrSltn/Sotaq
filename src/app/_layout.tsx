@@ -116,6 +116,9 @@ function ProtectedNavigator() {
           <Stack.Protected guard={canAccess('language')}>
             <Stack.Screen name="language" />
           </Stack.Protected>
+          <Stack.Protected guard={canAccess('roadmap')}>
+            <Stack.Screen name="roadmap" />
+          </Stack.Protected>
           <Stack.Protected guard={canAccess('admin')}>
             <Stack.Screen name="admin" />
           </Stack.Protected>

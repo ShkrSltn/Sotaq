@@ -7,6 +7,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppShell } from '@/components/app-shell';
 import { BootScreen } from '@/components/boot-screen';
+import { KeyboardProvider } from '@/components/keyboard-context';
 import { ToastProvider } from '@/components/toast-context';
 import { DatabaseProvider, useDatabaseState } from '@/db/provider';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
@@ -134,13 +135,15 @@ export default function RootLayout() {
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <DatabaseProvider>
         <AuthProvider>
-          <BootGate>
-            <ToastProvider>
-              <FocusProvider>
-                <ProtectedNavigator />
-              </FocusProvider>
-            </ToastProvider>
-          </BootGate>
+          <KeyboardProvider>
+            <BootGate>
+              <ToastProvider>
+                <FocusProvider>
+                  <ProtectedNavigator />
+                </FocusProvider>
+              </ToastProvider>
+            </BootGate>
+          </KeyboardProvider>
         </AuthProvider>
       </DatabaseProvider>
     </GestureHandlerRootView>

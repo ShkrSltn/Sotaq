@@ -4,6 +4,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
+import { KeyboardAvoidingScreen, useKeyboardState } from '@/components/keyboard-context';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WorkspacePagesModal } from '@/components/workspace-pages-modal';
 import { useDatabaseState } from '@/db/provider';
@@ -39,6 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardState();
   const pathname = usePathname();
   const { schemaVersion } = useDatabaseState();
   const { status, user, canAccess, orderedControllableKeys, logout } = useAuth();
@@ -61,7 +63,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   if (status !== 'authenticated' || !user) {
-    return <View style={[styles.authContainer, { backgroundColor: colors.background }]}>{children}</View>;
+    return (
+      <KeyboardAvoidingScreen
+        style={[styles.authContainer, { backgroundColor: colors.background }]}>
+        {children}
+      </KeyboardAvoidingScreen>
+    );
   }
 
   const orderIndex = new Map<string, number>();
@@ -305,8 +312,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const applyMobileKeyboardPadding = Platform.OS !== 'android' && keyboard.height > 0;
+
   return (
-    <View style={[styles.mobileRoot, { backgroundColor: colors.background }]}>
+    <View
+      style={[
+        styles.mobileRoot,
+        { backgroundColor: colors.background },
+        applyMobileKeyboardPadding ? { paddingBottom: keyboard.height } : null,
+      ]}>
       <View
         style={[
           styles.mobileHeader,
@@ -335,15 +349,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <View style={styles.mobileContent}>{children}</View>
 
-      <View
-        style={[
-          styles.mobileTabBar,
-          {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.line,
-            paddingBottom: Math.max(insets.bottom, 8),
-          },
-        ]}>
+      {!keyboard.isVisible ? (
+        <View
+          style={[
+            styles.mobileTabBar,
+            {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.line,
+              paddingBottom: Math.max(insets.bottom, 8),
+            },
+          ]}>
         {visibleMobileTabs.map((feature) => {
           const active = isActiveRoute(feature);
           return (
@@ -384,6 +399,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Text>
         </RipplePressable>
       </View>
+      ) : null}
 
       <Modal
         visible={moreOpen}

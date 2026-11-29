@@ -12,6 +12,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
+import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
 import {
   BLOCK_COLORS,
@@ -422,7 +423,7 @@ function MobilePageActionsSheetContent({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={saveRenameAndClose}>
-      <View style={styles.root}>
+      <KeyboardAvoidingModalView style={styles.root}>
         <Pressable style={styles.backdrop} onPress={saveRenameAndClose} />
         <Animated.View
           entering={FadeIn.duration(110)}
@@ -639,7 +640,7 @@ function MobilePageActionsSheetContent({
             </View>
           </ScrollView>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingModalView>
     </Modal>
   );
 }

@@ -140,7 +140,7 @@ function CreateWordModalContent({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <KeyboardAvoidingModalView style={styles.root}>
+      <KeyboardAvoidingModalView style={[styles.root, !isDesktop ? styles.rootMobile : null]}>
         <Pressable style={styles.backdrop} onPress={onClose} />
 
         <Animated.View
@@ -432,6 +432,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  rootMobile: {
+    justifyContent: 'flex-end',
+  },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(10, 12, 16, 0.5)',
@@ -447,10 +450,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   sheetMobile: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     maxHeight: '92%',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,

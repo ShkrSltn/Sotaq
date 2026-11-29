@@ -25,7 +25,6 @@ import {
 import { AppIcon } from "@/components/app-icon";
 import { FadeIn as ContentFade, ScreenLoader } from "@/components/screen-loader";
 import { DragTrashZone } from "@/components/drag-trash-zone";
-import { useKeyboardInset } from "@/components/keyboard-avoiding-modal-view";
 import { RipplePressable } from "@/components/ripple-pressable";
 import { useToast } from "@/components/toast-context";
 import { UndoRedoButtons } from "@/components/undo-redo-bar";
@@ -140,7 +139,6 @@ export function NotesWorkspace() {
   const colors = useThemeColors();
   const scheme = useResolvedColorScheme();
   const { isDesktop } = useViewport();
-  const keyboardInset = useKeyboardInset();
 
   const [pages, setPages] = useState<NotePageRecord[]>([]);
   const [activePageId, setActivePageId] = useState<string | null>(null);
@@ -1160,10 +1158,6 @@ export function NotesWorkspace() {
               styles.canvasPane,
               {
                 backgroundColor: colors.background,
-                paddingBottom:
-                  !isDesktop && keyboardInset > 0
-                    ? Math.max(0, keyboardInset - 60)
-                    : 0,
               },
             ]}
           >

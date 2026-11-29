@@ -14,6 +14,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
+import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import type { NotePageRecord } from '@/features/notes/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
@@ -109,7 +110,7 @@ function QuickFindModalContent({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <View
+      <KeyboardAvoidingModalView
         style={[
           styles.root,
           !isDesktop
@@ -253,7 +254,7 @@ function QuickFindModalContent({
             </View>
           ) : null}
         </Animated.View>
-      </View>
+      </KeyboardAvoidingModalView>
     </Modal>
   );
 }

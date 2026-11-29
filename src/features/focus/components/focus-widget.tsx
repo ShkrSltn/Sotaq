@@ -19,6 +19,7 @@ import {
   measureAnchor,
 } from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
+import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
@@ -100,7 +101,8 @@ export function TaskPickerModal({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <View style={styles.modalRoot}>
+      <KeyboardAvoidingModalView
+        style={[styles.modalRoot, !isDesktop ? styles.modalRootMobile : null]}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <Animated.View
           entering={FadeIn.duration(110)}
@@ -203,7 +205,7 @@ export function TaskPickerModal({
             )}
           </ScrollView>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingModalView>
     </Modal>
   );
 }
@@ -1008,6 +1010,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  modalRootMobile: {
+    justifyContent: 'flex-end',
+  },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(10, 12, 16, 0.5)',
@@ -1084,10 +1089,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   pickerMobile: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     maxHeight: '80%',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,

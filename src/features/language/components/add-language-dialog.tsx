@@ -3,6 +3,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
+import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { LANGUAGE_PRESETS, type LanguageRecord } from '@/features/language/types';
 import { useThemeColors } from '@/theme/colors';
@@ -88,7 +89,7 @@ function AddLanguageDialogContent({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <View style={styles.root}>
+      <KeyboardAvoidingModalView style={styles.root}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <Animated.View
           entering={FadeIn.duration(140)}
@@ -222,7 +223,7 @@ function AddLanguageDialogContent({
             </View>
           </View>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingModalView>
     </Modal>
   );
 }

@@ -1,0 +1,10 @@
+node_modules
+.expo
+dist
+.git
+.railway
+server/node_modules
+server/dist
+android
+ios
+*.md

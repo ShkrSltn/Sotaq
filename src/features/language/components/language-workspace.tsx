@@ -19,7 +19,8 @@ import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader'
 import { DragTrashZone } from '@/components/drag-trash-zone';
 import { MobileSearchBar } from '@/components/mobile-search-bar';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { HistoryToast, UndoRedoButtons } from '@/components/undo-redo-bar';
+import { useToast } from '@/components/toast-context';
+import { UndoRedoButtons } from '@/components/undo-redo-bar';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
@@ -153,27 +154,23 @@ export function LanguageWorkspace() {
     Map<string, { past: LanguageSnapshot[]; future: LanguageSnapshot[] }>
   >(new Map());
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const historyBusyRef = useRef(false);
+  const globalToast = useToast();
 
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage(null);
-    }, 1800);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
+  const showToast = useCallback(
+    (message: string) => {
+      const lower = message.toLowerCase();
+      const tone = lower.includes('удален')
+        ? 'danger'
+        : lower.startsWith('отменено') || lower.startsWith('возвращено')
+          ? 'undo'
+          : lower.startsWith('добавлено') || lower.startsWith('примеры')
+            ? 'success'
+            : 'info';
+      globalToast.show({ title: message, tone });
+    },
+    [globalToast],
+  );
 
   const syncHistoryMeta = useCallback((langId: string | null) => {
     if (!langId) {
@@ -1915,7 +1912,7 @@ export function LanguageWorkspace() {
       />
 
       {/* Undo / Redo & Status Toast */}
-      <HistoryToast message={toastMessage} colors={colors} />
+
     </View>
     </ContentFade>
   );

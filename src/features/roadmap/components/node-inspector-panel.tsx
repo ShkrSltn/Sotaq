@@ -88,6 +88,15 @@ export function NodeInspectorPanel({
   const [currentValue, setCurrentValue] = useState(roadmap.currentValue);
   const [targetValue, setTargetValue] = useState(roadmap.targetValue);
   const [aiHint, setAiHint] = useState('');
+  const [titleHeight, setTitleHeight] = useState(() =>
+    Math.max(28, Math.ceil((isRoot ? roadmap.title : node?.title ?? '').length / 26) * 24 + 6),
+  );
+  const [noteHeight, setNoteHeight] = useState(() =>
+    Math.max(
+      92,
+      Math.ceil((isRoot ? roadmap.description : node?.description ?? '').length / 32) * 20 + 28,
+    ),
+  );
 
   if (!isRoot && !node) {
     return null;
@@ -141,15 +150,20 @@ export function NodeInspectorPanel({
         style={styles.scroll}
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled">
-        {/* Clean borderless title + subtle note */}
+        {/* Clean auto-growing title + full-height readable note */}
         <TextInput
           value={title}
           onChangeText={setTitle}
           onBlur={() => void saveText()}
-          onSubmitEditing={() => void saveText()}
+          multiline
+          scrollEnabled={false}
+          onContentSizeChange={(e) => {
+            const h = Math.ceil(e.nativeEvent.contentSize.height);
+            if (h > 0) setTitleHeight(Math.max(28, h + 4));
+          }}
           placeholder={t('Название…')}
           placeholderTextColor={colors.muted}
-          style={[styles.titleInput, { color: colors.text }]}
+          style={[styles.titleInput, { color: colors.text, height: titleHeight }]}
         />
 
         <TextInput
@@ -157,11 +171,21 @@ export function NodeInspectorPanel({
           onChangeText={setDescription}
           onBlur={() => void saveText()}
           multiline
+          scrollEnabled={false}
+          onContentSizeChange={(e) => {
+            const h = Math.ceil(e.nativeEvent.contentSize.height);
+            if (h > 0) setNoteHeight(Math.max(92, h + 16));
+          }}
           placeholder={t('Заметка…')}
           placeholderTextColor={colors.muted}
           style={[
             styles.noteInput,
-            { backgroundColor: colors.surfaceSubtle, borderColor: colors.line, color: colors.text },
+            {
+              backgroundColor: colors.surfaceSubtle,
+              borderColor: colors.line,
+              color: colors.text,
+              height: noteHeight,
+            },
           ]}
         />
 
@@ -314,9 +338,12 @@ export function NodeInspectorPanel({
                   styles.suggRow,
                   { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                 ]}>
-                <Text style={[styles.suggText, { color: colors.text }]} numberOfLines={2}>
-                  {s.title}
-                </Text>
+                <View style={styles.suggBody}>
+                  <Text style={[styles.suggText, { color: colors.text }]}>{s.title}</Text>
+                  {s.description ? (
+                    <Text style={[styles.suggDesc, { color: colors.muted }]}>{s.description}</Text>
+                  ) : null}
+                </View>
                 <RipplePressable
                   onPress={() => void onAddSuggestion(parentIdForAdd, s.title, s.nodeType)}
                   style={StyleSheet.flatten([
@@ -336,7 +363,7 @@ export function NodeInspectorPanel({
 
 const styles = StyleSheet.create({
   panel: {
-    width: 272,
+    width: 316,
     maxWidth: '100%',
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
@@ -372,24 +399,32 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   body: {
-    padding: 12,
-    gap: 12,
+    padding: 14,
+    gap: 13,
+    paddingBottom: 24,
   },
   titleInput: {
     fontSize: 16,
+    lineHeight: 22,
     fontWeight: '700',
     paddingVertical: 2,
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+    textAlignVertical: 'top',
+    ...(Platform.OS === 'web'
+      ? ({ outlineStyle: 'none', overflow: 'hidden', resize: 'none' } as object)
+      : null),
   },
   noteInput: {
-    minHeight: 54,
+    minHeight: 92,
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    fontSize: 12.5,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    fontSize: 13.5,
+    lineHeight: 20,
     textAlignVertical: 'top',
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
+    ...(Platform.OS === 'web'
+      ? ({ outlineStyle: 'none', overflow: 'hidden', resize: 'none' } as object)
+      : null),
   },
   visualRow: {
     flexDirection: 'row',
@@ -470,17 +505,26 @@ const styles = StyleSheet.create({
   },
   suggRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 9,
-    paddingVertical: 7,
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  suggText: {
+  suggBody: {
     flex: 1,
-    fontSize: 12,
+    minWidth: 0,
+    gap: 3,
+  },
+  suggText: {
+    fontSize: 12.5,
+    lineHeight: 17,
     fontWeight: '600',
+  },
+  suggDesc: {
+    fontSize: 11.5,
+    lineHeight: 16,
   },
   suggPlus: {
     width: 24,

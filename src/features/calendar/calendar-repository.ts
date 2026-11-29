@@ -1,4 +1,4 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
+import type { DbHandle } from '@/db/client';
 
 import type { CalendarDataBundle, CalendarItem } from '@/features/calendar/types';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/features/todos/todos-repository';
 
 export async function loadCalendarBundle(
-  db: SQLiteDatabase,
+  db: DbHandle,
   userId: string,
 ): Promise<CalendarDataBundle> {
   await ensureInitialTodoData(db, userId);
@@ -93,7 +93,7 @@ export async function loadCalendarBundle(
 }
 
 export async function rescheduleCalendarItem(
-  db: SQLiteDatabase,
+  db: DbHandle,
   item: CalendarItem,
   nextDueDate: string | null,
 ): Promise<void> {

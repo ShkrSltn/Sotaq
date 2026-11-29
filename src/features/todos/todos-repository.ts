@@ -1,418 +1,147 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
-
 import type { IconName } from '@/components/app-icon';
-import { createId, nowIso } from '@/db/client';
-import { addDaysDateKey } from '@/features/kanban/types';
+import type { DbHandle } from '@/db/client';
 import {
   resolveTodoListIcon,
   type TodoItemRecord,
   type TodoListRecord,
   type TodoPriority,
 } from '@/features/todos/types';
+import { apiClient } from '@/services/api-client';
 
-type TodoListRow = {
-  id: string;
-  user_id: string | null;
-  title: string;
-  icon: string | null;
-  position: number;
-  created_at: string;
-};
-
-type TodoRow = {
-  id: string;
-  user_id: string | null;
-  list_id: string | null;
-  title: string;
-  notes: string;
-  is_done: number;
-  priority: string;
-  due_date: string | null;
-  position: number;
-  created_at: string;
-  updated_at: string;
-};
-
-function normalizePriority(value: string): TodoPriority {
-  if (value === 'high' || value === 'low' || value === 'medium') {
-    return value;
-  }
-  return 'medium';
-}
-
-function mapList(row: TodoListRow): TodoListRecord {
+function normalizeList(raw: TodoListRecord): TodoListRecord {
   return {
-    id: row.id,
-    userId: row.user_id,
-    title: row.title,
-    icon: resolveTodoListIcon(row.icon),
-    position: row.position,
-    createdAt: row.created_at,
+    ...raw,
+    icon: resolveTodoListIcon(raw.icon),
   };
 }
 
-function mapTodo(row: TodoRow): TodoItemRecord {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    listId: row.list_id,
-    title: row.title,
-    notes: row.notes,
-    isDone: row.is_done === 1,
-    priority: normalizePriority(row.priority),
-    dueDate: row.due_date,
-    position: row.position,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
-
-export async function ensureInitialTodoData(db: SQLiteDatabase, userId: string): Promise<void> {
-  const existingLists = await db.getFirstAsync<{ count: number }>(
-    'SELECT COUNT(*) AS count FROM todo_lists WHERE user_id = ?;',
-    userId,
-  );
-  if ((existingLists?.count ?? 0) > 0) {
-    return;
-  }
-
-  const now = nowIso();
-  const inboxId = createId();
-  const personalId = createId();
-
-  await db.withTransactionAsync(async () => {
-    await db.runAsync(
-      `INSERT INTO todo_lists (id, user_id, title, position, created_at)
-       VALUES (?, ?, ?, 0, ?),
-              (?, ?, ?, 1, ?);`,
-      inboxId,
-      userId,
-      'Входящие',
-      now,
-      personalId,
-      userId,
-      'Личное',
-      now,
-    );
-
-    const today = addDaysDateKey(0);
-    const tomorrow = addDaysDateKey(1);
-
-    await db.runAsync(
-      `INSERT INTO todos
-         (id, user_id, list_id, title, notes, is_done, priority, due_date, position, linked_card_id, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 0, 'high', ?, 0, NULL, ?, ?),
-              (?, ?, ?, ?, ?, 0, 'medium', ?, 1, NULL, ?, ?),
-              (?, ?, ?, ?, ?, 1, 'low', NULL, 2, NULL, ?, ?);`,
-      createId(),
-      userId,
-      inboxId,
-      'Разобрать задачи на сегодня',
-      '',
-      today,
-      now,
-      now,
-      createId(),
-      userId,
-      personalId,
-      'Купить продукты',
-      '',
-      tomorrow,
-      now,
-      now,
-      createId(),
-      userId,
-      inboxId,
-      'Подключить SQLite для списка задач',
-      '',
-      now,
-      now,
-    );
-  });
+export async function ensureInitialTodoData(_db: DbHandle, _userId: string): Promise<void> {
+  // Automatically handled by GET /todos on server
 }
 
 export async function loadTodoWorkspace(
-  db: SQLiteDatabase,
-  userId: string,
-): Promise<{
-  lists: TodoListRecord[];
-  todos: TodoItemRecord[];
-}> {
-  const [listRows, todoRows] = await Promise.all([
-    db.getAllAsync<TodoListRow>(
-      'SELECT * FROM todo_lists WHERE user_id = ? ORDER BY position ASC, created_at ASC;',
-      userId,
-    ),
-    db.getAllAsync<TodoRow>(
-      `SELECT id, user_id, list_id, title, notes, is_done, priority, due_date, position, created_at, updated_at
-       FROM todos
-       WHERE user_id = ?
-       ORDER BY is_done ASC, position ASC, created_at DESC;`,
-      userId,
-    ),
-  ]);
-
+  _db: DbHandle,
+  _userId: string,
+): Promise<{ lists: TodoListRecord[]; todos: TodoItemRecord[] }> {
+  const res = await apiClient.get<{ lists: TodoListRecord[]; todos: TodoItemRecord[] }>('/todos');
   return {
-    lists: listRows.map(mapList),
-    todos: todoRows.map(mapTodo),
+    lists: res.lists.map(normalizeList),
+    todos: res.todos,
   };
 }
 
 export async function createTodoList(
-  db: SQLiteDatabase,
-  userId: string,
+  _db: DbHandle,
+  _userId: string,
   title: string,
   icon: IconName = 'list',
 ): Promise<TodoListRecord> {
-  const trimmed = title.trim();
-  const safeIcon = resolveTodoListIcon(icon);
-  const id = createId();
-  const now = nowIso();
-  const maxRow = await db.getFirstAsync<{ max_pos: number | null }>(
-    'SELECT MAX(position) AS max_pos FROM todo_lists WHERE user_id = ?;',
-    userId,
-  );
-  const position = (maxRow?.max_pos ?? -1) + 1;
-
-  await db.runAsync(
-    'INSERT INTO todo_lists (id, user_id, title, icon, position, created_at) VALUES (?, ?, ?, ?, ?, ?);',
-    id,
-    userId,
-    trimmed,
-    safeIcon,
-    position,
-    now,
-  );
-
-  return { id, userId, title: trimmed, icon: safeIcon, position, createdAt: now };
+  const res = await apiClient.post<{ list: TodoListRecord }>('/todos/lists', {
+    title: title.trim(),
+    icon,
+  });
+  return normalizeList(res.list);
 }
 
 export async function updateTodoList(
-  db: SQLiteDatabase,
+  _db: DbHandle,
   listId: string,
   patch: { title?: string; icon?: IconName },
 ): Promise<void> {
-  const existing = await db.getFirstAsync<{ title: string; icon: string | null }>(
-    'SELECT title, icon FROM todo_lists WHERE id = ?;',
-    listId,
-  );
-  if (!existing) {
-    return;
-  }
-  const nextTitle = patch.title !== undefined ? patch.title.trim() : existing.title;
-  const nextIcon =
-    patch.icon !== undefined ? resolveTodoListIcon(patch.icon) : resolveTodoListIcon(existing.icon);
-  await db.runAsync(
-    'UPDATE todo_lists SET title = ?, icon = ? WHERE id = ?;',
-    nextTitle,
-    nextIcon,
-    listId,
-  );
+  await apiClient.patch(`/todos/lists/${encodeURIComponent(listId)}`, patch);
 }
 
 export async function renameTodoList(
-  db: SQLiteDatabase,
+  _db: DbHandle,
   listId: string,
   title: string,
 ): Promise<void> {
-  await updateTodoList(db, listId, { title });
+  await updateTodoList(_db, listId, { title: title.trim() });
 }
 
-export async function deleteTodoList(db: SQLiteDatabase, listId: string): Promise<void> {
-  await db.runAsync('DELETE FROM todo_lists WHERE id = ?;', listId);
+export async function deleteTodoList(_db: DbHandle, listId: string): Promise<void> {
+  await apiClient.delete(`/todos/lists/${encodeURIComponent(listId)}`);
 }
 
 export async function reorderTodoLists(
-  db: SQLiteDatabase,
-  userId: string,
-  orderedListIds: string[],
+  _db: DbHandle,
+  _userId: string,
+  orderedIds: string[],
 ): Promise<void> {
-  await db.withTransactionAsync(async () => {
-    for (let index = 0; index < orderedListIds.length; index += 1) {
-      await db.runAsync(
-        'UPDATE todo_lists SET position = ? WHERE id = ? AND user_id = ?;',
-        index,
-        orderedListIds[index],
-        userId,
-      );
-    }
-  });
+  await apiClient.put('/todos/lists/reorder', { orderedIds });
 }
 
 export async function reorderTodos(
-  db: SQLiteDatabase,
-  userId: string,
-  orderedTodoIds: string[],
+  _db: DbHandle,
+  _userId: string,
+  orderedIds: string[],
 ): Promise<void> {
-  const now = nowIso();
-  await db.withTransactionAsync(async () => {
-    for (let index = 0; index < orderedTodoIds.length; index += 1) {
-      await db.runAsync(
-        'UPDATE todos SET position = ?, updated_at = ? WHERE id = ? AND user_id = ?;',
-        index,
-        now,
-        orderedTodoIds[index],
-        userId,
-      );
-    }
-  });
+  await apiClient.put('/todos/items/reorder', { orderedIds });
 }
 
 export async function createTodo(
-  db: SQLiteDatabase,
-  userId: string,
+  _db: DbHandle,
+  _userId: string,
   input: {
     title: string;
+    listId?: string | null;
     notes?: string;
-    listId: string | null;
     priority?: TodoPriority;
     dueDate?: string | null;
   },
 ): Promise<string> {
-  const id = createId();
-  const now = nowIso();
-  const minRow = await db.getFirstAsync<{ min_pos: number | null }>(
-    'SELECT MIN(position) AS min_pos FROM todos WHERE user_id = ? AND is_done = 0;',
-    userId,
-  );
-  const position = (minRow?.min_pos ?? 1) - 1;
-
-  await db.runAsync(
-    `INSERT INTO todos
-       (id, user_id, list_id, title, notes, is_done, priority, due_date, position, linked_card_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, ?, ?);`,
-    id,
-    userId,
-    input.listId,
-    input.title.trim(),
-    input.notes?.trim() ?? '',
-    input.priority ?? 'medium',
-    input.dueDate ?? null,
-    position,
-    now,
-    now,
-  );
-
-  return id;
+  const res = await apiClient.post<{ todo: TodoItemRecord }>('/todos/items', {
+    title: input.title.trim(),
+    listId: input.listId ?? null,
+    notes: input.notes ?? '',
+    priority: input.priority ?? 'medium',
+    dueDate: input.dueDate ?? null,
+  });
+  return res.todo.id;
 }
 
 export async function updateTodo(
-  db: SQLiteDatabase,
+  _db: DbHandle,
   todoId: string,
   patch: {
     title?: string;
     notes?: string;
     listId?: string | null;
+    isDone?: boolean;
     priority?: TodoPriority;
     dueDate?: string | null;
   },
 ): Promise<void> {
-  const existing = await db.getFirstAsync<{
-    title: string;
-    notes: string;
-    list_id: string | null;
-    priority: string;
-    due_date: string | null;
-  }>('SELECT title, notes, list_id, priority, due_date FROM todos WHERE id = ?;', todoId);
-  if (!existing) {
-    return;
-  }
-
-  const nextTitle = patch.title !== undefined ? patch.title.trim() : existing.title;
-  const nextNotes = patch.notes !== undefined ? patch.notes : existing.notes;
-  const nextListId = patch.listId !== undefined ? patch.listId : existing.list_id;
-  const nextPriority = patch.priority !== undefined ? patch.priority : existing.priority;
-  const nextDueDate = patch.dueDate !== undefined ? patch.dueDate : existing.due_date;
-  const now = nowIso();
-
-  await db.runAsync(
-    `UPDATE todos
-     SET title = ?, notes = ?, list_id = ?, priority = ?, due_date = ?, updated_at = ?
-     WHERE id = ?;`,
-    nextTitle,
-    nextNotes,
-    nextListId,
-    nextPriority,
-    nextDueDate,
-    now,
-    todoId,
-  );
+  await apiClient.patch(`/todos/items/${encodeURIComponent(todoId)}`, patch);
 }
 
 export async function toggleTodoDone(
-  db: SQLiteDatabase,
+  _db: DbHandle,
   todoId: string,
   isDone: boolean,
 ): Promise<void> {
-  const now = nowIso();
-  await db.runAsync(
-    'UPDATE todos SET is_done = ?, updated_at = ? WHERE id = ?;',
-    isDone ? 1 : 0,
-    now,
-    todoId,
-  );
+  await updateTodo(_db, todoId, { isDone });
 }
 
-export async function deleteTodo(db: SQLiteDatabase, todoId: string): Promise<void> {
-  await db.runAsync('DELETE FROM todos WHERE id = ?;', todoId);
+export async function deleteTodo(_db: DbHandle, todoId: string): Promise<void> {
+  await apiClient.delete(`/todos/items/${encodeURIComponent(todoId)}`);
 }
 
 export async function clearCompletedTodos(
-  db: SQLiteDatabase,
-  userId: string,
+  _db: DbHandle,
+  _userId: string,
   listId?: string | null,
 ): Promise<void> {
-  if (listId) {
-    await db.runAsync(
-      'DELETE FROM todos WHERE user_id = ? AND is_done = 1 AND list_id = ?;',
-      userId,
-      listId,
-    );
-    return;
-  }
-  await db.runAsync('DELETE FROM todos WHERE user_id = ? AND is_done = 1;', userId);
+  await apiClient.post('/todos/clear-completed', listId !== undefined ? { listId } : {});
 }
 
 export async function restoreTodoSnapshot(
-  db: SQLiteDatabase,
-  userId: string,
+  _db: DbHandle,
+  _userId: string,
   snapshot: { lists: TodoListRecord[]; todos: TodoItemRecord[] },
 ): Promise<void> {
-  await db.withTransactionAsync(async () => {
-    await db.runAsync('DELETE FROM todos WHERE user_id = ?;', userId);
-    await db.runAsync('DELETE FROM todo_lists WHERE user_id = ?;', userId);
-
-    for (let idx = 0; idx < snapshot.lists.length; idx += 1) {
-      const list = snapshot.lists[idx];
-      await db.runAsync(
-        'INSERT INTO todo_lists (id, user_id, title, icon, position, created_at) VALUES (?, ?, ?, ?, ?, ?);',
-        list.id,
-        userId,
-        list.title,
-        resolveTodoListIcon(list.icon),
-        idx,
-        list.createdAt,
-      );
-    }
-
-    for (let idx = 0; idx < snapshot.todos.length; idx += 1) {
-      const todo = snapshot.todos[idx];
-      await db.runAsync(
-        `INSERT INTO todos
-           (id, user_id, list_id, title, notes, is_done, priority, due_date, position, linked_card_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?);`,
-        todo.id,
-        userId,
-        todo.listId,
-        todo.title,
-        todo.notes,
-        todo.isDone ? 1 : 0,
-        todo.priority,
-        todo.dueDate,
-        idx,
-        todo.createdAt,
-        todo.updatedAt,
-      );
-    }
+  await apiClient.post('/todos/restore-snapshot', {
+    lists: snapshot.lists,
+    todos: snapshot.todos,
   });
 }

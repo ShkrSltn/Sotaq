@@ -30,6 +30,7 @@ import {
   type UserRecord,
 } from '@/features/auth/types';
 import type { FeatureKey } from '@/features/registry';
+import { setApiUnauthorizedListener } from '@/services/api-client';
 
 export type AuthStatus = 'loading' | 'needs_setup' | 'unauthenticated' | 'authenticated';
 
@@ -122,6 +123,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [db]);
 
   useEffect(() => {
+    setApiUnauthorizedListener(() => {
+      setUser(null);
+      setAllowedFeatures(EMPTY_FEATURES);
+      setPagePrefs(buildDefaultUserPagePrefs());
+      setStatus('unauthenticated');
+    });
+    return () => setApiUnauthorizedListener(null);
+  }, []);
+
+  useEffect(() => {
     if (dbStatus !== 'ready' || !db) {
       return;
     }
@@ -129,42 +140,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     async function boot() {
-      await ensureRoleFeatureDefaults(database);
-      const totalUsers = await getUserCount(database);
-      if (cancelled) {
-        return;
-      }
-      if (totalUsers === 0) {
-        setUser(null);
-        setAllowedFeatures(EMPTY_FEATURES);
-        setPagePrefs(buildDefaultUserPagePrefs());
-        setStatus('needs_setup');
-        return;
-      }
+      try {
+        await ensureRoleFeatureDefaults(database);
+        const totalUsers = await getUserCount(database);
+        if (cancelled) {
+          return;
+        }
+        if (totalUsers === 0) {
+          setUser(null);
+          setAllowedFeatures(EMPTY_FEATURES);
+          setPagePrefs(buildDefaultUserPagePrefs());
+          setStatus('needs_setup');
+          return;
+        }
 
-      const sessionUser = await getCurrentSessionUser(database);
-      if (cancelled) {
-        return;
-      }
-      if (!sessionUser) {
-        setUser(null);
-        setAllowedFeatures(EMPTY_FEATURES);
-        setPagePrefs(buildDefaultUserPagePrefs());
-        setStatus('unauthenticated');
-        return;
-      }
+        const sessionUser = await getCurrentSessionUser(database);
+        if (cancelled) {
+          return;
+        }
+        if (!sessionUser) {
+          setUser(null);
+          setAllowedFeatures(EMPTY_FEATURES);
+          setPagePrefs(buildDefaultUserPagePrefs());
+          setStatus('unauthenticated');
+          return;
+        }
 
-      const [allowed, prefs] = await Promise.all([
-        computeEffectiveFeatures(database, sessionUser),
-        getUserPagePrefs(database, sessionUser.id),
-      ]);
-      if (cancelled) {
-        return;
+        const [allowed, prefs] = await Promise.all([
+          computeEffectiveFeatures(database, sessionUser),
+          getUserPagePrefs(database, sessionUser.id),
+        ]);
+        if (cancelled) {
+          return;
+        }
+        setUser(sessionUser);
+        setAllowedFeatures(allowed);
+        setPagePrefs(prefs);
+        setStatus('authenticated');
+      } catch {
+        if (!cancelled) {
+          setUser(null);
+          setAllowedFeatures(EMPTY_FEATURES);
+          setPagePrefs(buildDefaultUserPagePrefs());
+          setStatus('unauthenticated');
+        }
       }
-      setUser(sessionUser);
-      setAllowedFeatures(allowed);
-      setPagePrefs(prefs);
-      setStatus('authenticated');
     }
 
     boot();

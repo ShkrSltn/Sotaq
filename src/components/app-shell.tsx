@@ -7,7 +7,6 @@ import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingScreen, useKeyboardState } from '@/components/keyboard-context';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WorkspacePagesModal } from '@/components/workspace-pages-modal';
-import { useDatabaseState } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   FocusAbandonGuardModal,
@@ -42,7 +41,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardState();
   const pathname = usePathname();
-  const { schemaVersion } = useDatabaseState();
   const { status, user, canAccess, orderedControllableKeys, logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const [pagesModalOpen, setPagesModalOpen] = useState(false);
@@ -298,7 +296,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </View>
                   </View>
                   <Text style={[styles.profileHandle, { color: colors.muted }]} numberOfLines={1}>
-                    @{user.username} · SQLite v{schemaVersion}
+                    @{user.username}
                   </Text>
                 </View>
 
@@ -493,7 +491,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </View>
                   </View>
                   <Text style={[styles.profileHandle, { color: colors.muted }]} numberOfLines={1}>
-                    @{user.username} · SQLite v{schemaVersion}
+                    @{user.username}
                   </Text>
                 </View>
 

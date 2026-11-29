@@ -1,6 +1,6 @@
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
@@ -22,6 +22,18 @@ import {
 import { useThemeColors, useViewport } from '@/theme/colors';
 
 const MAX_MOBILE_BAR_ITEMS = 5;
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sotaq_sidebar_collapsed';
+
+function readInitialSidebarCollapsed(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    return false;
+  }
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const colors = useThemeColors();
@@ -32,6 +44,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { status, user, canAccess, orderedControllableKeys, logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const [pagesModalOpen, setPagesModalOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
+
+  function toggleSidebarCollapsed() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, next ? '1' : '0');
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return next;
+    });
+  }
 
   if (status !== 'authenticated' || !user) {
     return <View style={[styles.authContainer, { backgroundColor: colors.background }]}>{children}</View>;
@@ -84,23 +111,56 @@ export function AppShell({ children }: { children: ReactNode }) {
         <View
           style={[
             styles.sidebar,
+            sidebarCollapsed ? styles.sidebarCollapsed : null,
             { backgroundColor: colors.surface, borderRightColor: colors.line },
           ]}>
-          <View style={[styles.brandBlock, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.brandTitle, { color: colors.text }]}>Sotaq</Text>
-            <Text style={[styles.brandSubtitle, { color: colors.muted }]}>Личное пространство</Text>
+          <View
+            style={[
+              styles.brandBlock,
+              sidebarCollapsed ? styles.brandBlockCollapsed : null,
+              { borderBottomColor: colors.line },
+            ]}>
+            {!sidebarCollapsed ? (
+              <View style={styles.brandTextWrap}>
+                <Text style={[styles.brandTitle, { color: colors.text }]} numberOfLines={1}>
+                  Sotaq
+                </Text>
+              </View>
+            ) : null}
+
+            <RipplePressable
+              accessibilityLabel={sidebarCollapsed ? 'Развернуть меню' : 'Свернуть меню'}
+              onPress={toggleSidebarCollapsed}
+              style={StyleSheet.flatten([
+                styles.collapseBtn,
+                { backgroundColor: colors.surfaceSubtle },
+              ])}>
+              <AppIcon
+                name={sidebarCollapsed ? 'chevronRight' : 'sidebar'}
+                size="sm"
+                color={colors.muted}
+              />
+            </RipplePressable>
           </View>
 
-          <ScrollView style={styles.sidebarScroll} contentContainerStyle={styles.sidebarContent}>
-            <View style={styles.sectionHeaderRow}>
-              <Text style={[styles.sectionCaption, { color: colors.muted }]}>Разделы</Text>
-              <RipplePressable
-                accessibilityLabel="Настроить страницы"
-                onPress={() => setPagesModalOpen(true)}
-                style={styles.customizePagesBtn}>
-                <AppIcon name="filter" size={12} color={colors.muted} />
-              </RipplePressable>
-            </View>
+          <ScrollView
+            style={styles.sidebarScroll}
+            contentContainerStyle={[
+              styles.sidebarContent,
+              sidebarCollapsed ? styles.sidebarContentCollapsed : null,
+            ]}>
+            {!sidebarCollapsed ? (
+              <View style={styles.sectionHeaderRow}>
+                <Text style={[styles.sectionCaption, { color: colors.muted }]}>Разделы</Text>
+                <RipplePressable
+                  accessibilityLabel="Настроить страницы"
+                  onPress={() => setPagesModalOpen(true)}
+                  style={styles.customizePagesBtn}>
+                  <AppIcon name="filter" size={12} color={colors.muted} />
+                </RipplePressable>
+              </View>
+            ) : null}
+
             {activeFeatures.map((feature) => {
               const active = isActiveRoute(feature);
               return (
@@ -109,26 +169,41 @@ export function AppShell({ children }: { children: ReactNode }) {
                   accessibilityLabel={feature.title}
                   onPress={() => navigateTo(feature)}
                   style={StyleSheet.flatten([
-                    styles.navItem,
-                    active ? { backgroundColor: colors.surfaceActive } : null,
+                    sidebarCollapsed ? styles.navItemCollapsed : styles.navItem,
+                    { backgroundColor: active ? colors.surfaceActive : 'transparent' },
                   ])}>
                   <AppIcon
                     name={feature.icon}
                     size="md"
                     color={active ? colors.text : colors.muted}
                   />
-                  <Text
-                    style={[
-                      styles.navLabel,
-                      { color: active ? colors.text : colors.muted },
-                    ]}>
-                    {feature.title}
-                  </Text>
+                  {!sidebarCollapsed ? (
+                    <Text
+                      style={[
+                        styles.navLabel,
+                        { color: active ? colors.text : colors.muted },
+                      ]}>
+                      {feature.title}
+                    </Text>
+                  ) : null}
                 </RipplePressable>
               );
             })}
 
-            {plannedFeatures.length > 0 ? (
+            {sidebarCollapsed ? (
+              <RipplePressable
+                accessibilityLabel="Настроить страницы"
+                onPress={() => setPagesModalOpen(true)}
+                style={StyleSheet.flatten([
+                  styles.navItemCollapsed,
+                  styles.collapsedCustomizeBtn,
+                  { borderTopColor: colors.line },
+                ])}>
+                <AppIcon name="filter" size="sm" color={colors.muted} />
+              </RipplePressable>
+            ) : null}
+
+            {!sidebarCollapsed && plannedFeatures.length > 0 ? (
               <>
                 <Text style={[styles.sectionCaption, styles.sectionSpacer, { color: colors.muted }]}>
                   В плане
@@ -150,26 +225,38 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : null}
           </ScrollView>
 
-          {canAccess('focus') ? <FocusSidebarWidget /> : null}
-
-          <View style={[styles.sidebarFooter, { borderTopColor: colors.line }]}>
-            <View style={styles.profileRow}>
-              <View style={styles.profileInfo}>
-                <View style={styles.profileNameRow}>
-                  <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
-                    {user.displayName}
-                  </Text>
-                  <View style={[styles.roleBadge, { backgroundColor: colors.surfaceSubtle }]}>
-                    <Text style={[styles.roleBadgeText, { color: colors.muted }]}>
-                      {user.role === 'admin' ? 'Admin' : 'User'}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={[styles.profileHandle, { color: colors.muted }]} numberOfLines={1}>
-                  @{user.username} · SQLite v{schemaVersion}
-                </Text>
+          {canAccess('focus') ? (
+            sidebarCollapsed ? (
+              <View style={[styles.collapsedFocusWrap, { borderTopColor: colors.line }]}>
+                <RipplePressable
+                  accessibilityLabel="Открыть Фокус"
+                  onPress={() => router.navigate('/focus' as never)}
+                  style={StyleSheet.flatten([
+                    styles.navItemCollapsed,
+                    {
+                      backgroundColor:
+                        pathname === '/focus' ? colors.surfaceActive : colors.surfaceSubtle,
+                    },
+                  ])}>
+                  <AppIcon
+                    name="timer"
+                    size="md"
+                    color={pathname === '/focus' ? colors.text : colors.muted}
+                  />
+                </RipplePressable>
               </View>
+            ) : (
+              <FocusSidebarWidget />
+            )
+          ) : null}
 
+          <View
+            style={[
+              styles.sidebarFooter,
+              sidebarCollapsed ? styles.sidebarFooterCollapsed : null,
+              { borderTopColor: colors.line },
+            ]}>
+            {sidebarCollapsed ? (
               <RipplePressable
                 accessibilityLabel="Выйти из аккаунта"
                 onPress={logout}
@@ -179,7 +266,35 @@ export function AppShell({ children }: { children: ReactNode }) {
                 ])}>
                 <AppIcon name="logout" size="sm" color={colors.muted} />
               </RipplePressable>
-            </View>
+            ) : (
+              <View style={styles.profileRow}>
+                <View style={styles.profileInfo}>
+                  <View style={styles.profileNameRow}>
+                    <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
+                      {user.displayName}
+                    </Text>
+                    <View style={[styles.roleBadge, { backgroundColor: colors.surfaceSubtle }]}>
+                      <Text style={[styles.roleBadgeText, { color: colors.muted }]}>
+                        {user.role === 'admin' ? 'Admin' : 'User'}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.profileHandle, { color: colors.muted }]} numberOfLines={1}>
+                    @{user.username} · SQLite v{schemaVersion}
+                  </Text>
+                </View>
+
+                <RipplePressable
+                  accessibilityLabel="Выйти из аккаунта"
+                  onPress={logout}
+                  style={StyleSheet.flatten([
+                    styles.logoutBtn,
+                    { backgroundColor: colors.surfaceSubtle },
+                  ])}>
+                  <AppIcon name="logout" size="sm" color={colors.muted} />
+                </RipplePressable>
+              </View>
+            )}
           </View>
         </View>
 
@@ -378,23 +493,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   sidebar: {
-    width: 248,
+    width: 244,
     borderRightWidth: StyleSheet.hairlineWidth,
     flexDirection: 'column',
   },
+  sidebarCollapsed: {
+    width: 64,
+  },
   brandBlock: {
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+    height: 56,
+    paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  brandBlockCollapsed: {
+    paddingHorizontal: 0,
+    justifyContent: 'center',
+  },
+  brandTextWrap: {
+    flex: 1,
+    minWidth: 0,
   },
   brandTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
     letterSpacing: -0.4,
   },
-  brandSubtitle: {
-    fontSize: 12,
+  collapseBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sidebarScroll: {
     flex: 1,
@@ -402,6 +535,12 @@ const styles = StyleSheet.create({
   sidebarContent: {
     padding: 12,
     gap: 4,
+  },
+  sidebarContentCollapsed: {
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    gap: 6,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -438,6 +577,22 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 10,
   },
+  navItemCollapsed: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  collapsedCustomizeBtn: {
+    marginTop: 4,
+  },
+  collapsedFocusWrap: {
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   navItemDisabled: {
     opacity: 0.55,
   },
@@ -456,9 +611,14 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   sidebarFooter: {
+    height: 60,
     paddingHorizontal: 12,
-    paddingVertical: 12,
+    justifyContent: 'center',
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  sidebarFooterCollapsed: {
+    paddingHorizontal: 0,
+    alignItems: 'center',
   },
   profileRow: {
     flexDirection: 'row',

@@ -6,21 +6,22 @@ import Svg, { Circle } from 'react-native-svg';
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
+import { useToast } from '@/components/toast-context';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
 import { useFocus } from '@/features/focus/focus-context';
-import { formatClock } from '@/features/focus/types';
+import { formatClock, formatDurationCompact } from '@/features/focus/types';
 import { toggleHabitLog } from '@/features/habits/habits-repository';
 import {
   type HomeDashboardData,
   type HomePlanItem,
   loadHomeDashboard,
 } from '@/features/home/home-repository';
-import { PRIORITY_META } from '@/features/kanban/types';
+import { hexWithAlpha } from '@/features/kanban/types';
 import { createNotePage } from '@/features/notes/notes-repository';
 import { resolveNotePageIcon } from '@/features/notes/types';
 import { getActiveFeatures } from '@/features/registry';
-import { createTodo, toggleTodoDone } from '@/features/todos/todos-repository';
+import { createTodo, deleteTodo, toggleTodoDone } from '@/features/todos/todos-repository';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { formatDateKeyRu, todayKey } from '@/utils/date-key';
 
@@ -56,6 +57,7 @@ function formatRelativeDate(iso: string): string {
 
 const EMPTY_DASHBOARD: HomeDashboardData = {
   planItems: [],
+  completedTodayItems: [],
   overdueCount: 0,
   todayCompletedTasks: 0,
   todayTotalTasks: 0,
@@ -71,12 +73,14 @@ export default function HomeScreen() {
   const { isDesktop } = useViewport();
   const { user, canAccess, orderedControllableKeys } = useAuth();
   const focus = useFocus();
+  const toast = useToast();
 
   const userId = user?.id ?? '';
   const [data, setData] = useState<HomeDashboardData>(EMPTY_DASHBOARD);
   const [homeReady, setHomeReady] = useState(false);
   const [quickTask, setQuickTask] = useState('');
   const [submittingTask, setSubmittingTask] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
 
   const canTodos = canAccess('todos');
   const canKanban = canAccess('kanban');
@@ -118,13 +122,25 @@ export default function HomeScreen() {
     setSubmittingTask(true);
     try {
       setQuickTask('');
-      await createTodo(db, userId, {
+      const createdId = await createTodo(db, userId, {
         title: trimmed,
         listId: data.defaultTodoListId,
         dueDate: todayKey(),
         priority: 'medium',
       });
       await refreshHome();
+      toast.show({
+        title: 'Добавлено в план на сегодня',
+        description: trimmed,
+        tone: 'success',
+        action: {
+          label: 'Отменить',
+          onPress: async () => {
+            await deleteTodo(db, createdId);
+            await refreshHome();
+          },
+        },
+      });
     } finally {
       setSubmittingTask(false);
     }
@@ -135,6 +151,11 @@ export default function HomeScreen() {
       return;
     }
     await createNotePage(db, userId, { title: '', icon: 'notes' });
+    toast.show({
+      title: 'Создана новая заметка',
+      tone: 'info',
+      icon: 'notes',
+    });
     router.navigate('/notes' as never);
   }
 
@@ -143,31 +164,90 @@ export default function HomeScreen() {
       router.navigate('/board' as never);
       return;
     }
-    await toggleTodoDone(db, item.id, !item.isDone);
+    const nextDone = !item.isDone;
+    await toggleTodoDone(db, item.id, nextDone);
     await refreshHome();
+
+    toast.show({
+      title: nextDone ? 'Задача выполнена' : 'Возвращена в план',
+      description: nextDone
+        ? `«${item.title}» — в «Выполнено сегодня»`
+        : `«${item.title}» снова активна`,
+      tone: nextDone ? 'success' : 'undo',
+      action: {
+        label: 'Отменить',
+        onPress: async () => {
+          await toggleTodoDone(db, item.id, !nextDone);
+          await refreshHome();
+        },
+      },
+    });
   }
 
   function handleFocusPlanItem(item: HomePlanItem) {
-    focus.linkTarget({
-      type: item.kind === 'kanban_card' ? 'kanban_card' : 'todo',
-      id: item.id,
-      title: item.title,
-      subtitle: item.subtitle,
-    });
+    const isSameTask = focus.linkedTarget?.id === item.id;
+    if (isSameTask && focus.isRunning) {
+      focus.pause();
+      toast.show({
+        title: 'Фокус на паузе',
+        description: item.title,
+        tone: 'info',
+        icon: 'pause',
+        durationMs: 2200,
+      });
+      return;
+    }
+
+    if (!isSameTask) {
+      focus.linkTarget({
+        type: item.kind === 'kanban_card' ? 'kanban_card' : 'todo',
+        id: item.id,
+        title: item.title,
+        subtitle: item.subtitle,
+      });
+    }
     if (focus.mode !== 'focus') {
       focus.setMode('focus');
     }
     if (!focus.isRunning) {
       focus.start();
     }
+    toast.show({
+      title: 'Фокус запущен',
+      description: item.title,
+      tone: 'info',
+      icon: 'timer',
+      action: {
+        label: 'Открыть',
+        onPress: () => router.navigate('/focus' as never),
+      },
+    });
   }
 
   async function handleToggleHabitToday(habitId: string) {
     if (!userId) {
       return;
     }
+    const target = data.habits.find((h) => h.id === habitId);
+    const wasDone = target?.completedToday ?? false;
     await toggleHabitLog(db, userId, habitId, todayKey());
     await refreshHome();
+
+    if (target) {
+      toast.show({
+        title: wasDone ? 'Отметка привычки снята' : 'Привычка выполнена',
+        description: target.title,
+        tone: wasDone ? 'undo' : 'success',
+        icon: wasDone ? 'undo' : 'flame',
+        action: {
+          label: 'Отменить',
+          onPress: async () => {
+            await toggleHabitLog(db, userId, habitId, todayKey());
+            await refreshHome();
+          },
+        },
+      });
+    }
   }
 
   const now = new Date();
@@ -176,6 +256,15 @@ export default function HomeScreen() {
 
   const habitsDoneCount = data.habits.filter((h) => h.completedToday).length;
   const habitsTotal = data.habits.length;
+  const overdueItems = data.planItems.filter((item) => item.isOverdue);
+  const activeTodayItems = data.planItems.filter((item) => !item.isOverdue);
+
+  const taskProgressPct =
+    data.todayTotalTasks > 0
+      ? Math.round((data.todayCompletedTasks / data.todayTotalTasks) * 100)
+      : 0;
+  const habitsProgressPct =
+    habitsTotal > 0 ? Math.round((habitsDoneCount / habitsTotal) * 100) : 0;
 
   // Overall Day Pulse % across active signals (tasks, habits, focus)
   const dayScores: number[] = [];
@@ -194,8 +283,8 @@ export default function HomeScreen() {
       : 0;
 
   // Day Pulse ring geometry
-  const pulseSize = 46;
-  const pulseStroke = 4.5;
+  const pulseSize = 44;
+  const pulseStroke = 4;
   const pulseRadius = (pulseSize - pulseStroke) / 2;
   const pulseCirc = 2 * Math.PI * pulseRadius;
   const pulseOffset = pulseCirc * (1 - dayPulsePct / 100);
@@ -229,7 +318,109 @@ export default function HomeScreen() {
     .filter((item) => item.key !== 'home' && canAccess(item.key))
     .sort((a, b) => (quickNavOrder.get(a.key) ?? 500) - (quickNavOrder.get(b.key) ?? 500));
 
-  // --- Reusable Bento Cards ---
+  function renderPlanRow(item: HomePlanItem, idx: number, isCompletedRow = false) {
+    const isLinkedToFocus = focus.linkedTarget?.id === item.id;
+    return (
+      <View
+        key={item.key}
+        style={[
+          styles.planRow,
+          idx > 0
+            ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }
+            : null,
+        ]}>
+        <RipplePressable
+          onPress={() => handleTogglePlanItem(item)}
+          style={styles.planRowMain}>
+          {item.kind === 'todo' ? (
+            <View
+              style={[
+                styles.todoCheckbox,
+                isCompletedRow
+                  ? { backgroundColor: colors.success, borderColor: colors.success }
+                  : { borderColor: item.isOverdue ? colors.danger : colors.muted },
+              ]}>
+              {isCompletedRow ? (
+                <AppIcon name="check" size={11} color="#FFFFFF" strokeWidth={2.6} />
+              ) : null}
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.kanbanTagIcon,
+                {
+                  backgroundColor: item.projectColor
+                    ? hexWithAlpha(item.projectColor, 0.2)
+                    : colors.surfaceSubtle,
+                },
+              ]}>
+              <AppIcon
+                name="kanban"
+                size={12}
+                color={item.projectColor ?? colors.muted}
+              />
+            </View>
+          )}
+
+          <View style={styles.planRowTexts}>
+            <Text
+              style={[
+                styles.planRowTitle,
+                { color: isCompletedRow ? colors.muted : colors.text },
+                isCompletedRow ? styles.planRowTitleDone : null,
+              ]}
+              numberOfLines={1}>
+              {item.title}
+            </Text>
+            <View style={styles.planRowMeta}>
+              {item.projectColor && item.projectName ? (
+                <View
+                  style={[
+                    styles.projectBadge,
+                    { backgroundColor: hexWithAlpha(item.projectColor, 0.18) },
+                  ]}>
+                  <View
+                    style={[styles.priorityDot, { backgroundColor: item.projectColor }]}
+                  />
+                  <Text style={[styles.projectBadgeText, { color: colors.text }]}>
+                    {item.projectName}
+                  </Text>
+                </View>
+              ) : null}
+              <Text style={[styles.planRowSub, { color: colors.muted }]} numberOfLines={1}>
+                {item.subtitle}
+              </Text>
+              {item.isOverdue && item.dueDate ? (
+                <Text style={[styles.overdueDateTag, { color: colors.danger }]}>
+                  · {formatDateKeyRu(item.dueDate)}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        </RipplePressable>
+
+        {!isCompletedRow && canFocus ? (
+          <RipplePressable
+            accessibilityLabel={`Запустить фокус на «${item.title}»`}
+            onPress={() => handleFocusPlanItem(item)}
+            style={StyleSheet.flatten([
+              styles.rowFocusBtn,
+              {
+                backgroundColor: isLinkedToFocus ? colors.accent : colors.surfaceSubtle,
+              },
+            ])}>
+            <AppIcon
+              name={isLinkedToFocus && focus.isRunning ? 'pause' : 'play'}
+              size={11}
+              color={isLinkedToFocus ? colors.accentText : colors.muted}
+            />
+          </RipplePressable>
+        ) : null}
+      </View>
+    );
+  }
+
+  // --- Primary Cards ---
   const todayPlanCard =
     canTodos || canKanban ? (
       <View
@@ -237,12 +428,24 @@ export default function HomeScreen() {
           styles.card,
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
-        <View style={styles.cardHeader}>
+        <View style={[styles.cardHeader, { borderBottomColor: colors.line }]}>
           <RipplePressable
             onPress={() => router.navigate((canCalendar ? '/calendar' : '/todos') as never)}
             style={styles.cardHeaderLeft}>
-            <AppIcon name="todos" size="sm" color={colors.text} />
-            <Text style={[styles.cardTitle, { color: colors.text }]}>План на сегодня</Text>
+            <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
+              <AppIcon name="todos" size="xs" color={colors.text} />
+            </View>
+            <View style={styles.cardHeaderTitles}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>План на сегодня</Text>
+              <Text style={[styles.cardCaption, { color: colors.muted }]}>
+                {data.todayTotalTasks > 0
+                  ? `${data.todayCompletedTasks} из ${data.todayTotalTasks} выполнено`
+                  : 'Список пуст'}
+              </Text>
+            </View>
+          </RipplePressable>
+
+          <View style={styles.cardHeaderRight}>
             {data.overdueCount > 0 ? (
               <View style={[styles.overduePill, { backgroundColor: colors.dangerBg }]}>
                 <Text style={[styles.overduePillText, { color: colors.danger }]}>
@@ -250,106 +453,113 @@ export default function HomeScreen() {
                 </Text>
               </View>
             ) : null}
-          </RipplePressable>
 
-          <RipplePressable
-            onPress={() => router.navigate((canTodos ? '/todos' : '/board') as never)}
-            style={styles.cardActionLink}>
-            <Text style={[styles.cardActionText, { color: colors.muted }]}>Все</Text>
-            <AppIcon name="arrowRight" size="xs" color={colors.muted} />
-          </RipplePressable>
+            <RipplePressable
+              onPress={() => router.navigate((canTodos ? '/todos' : '/board') as never)}
+              style={styles.cardActionLink}>
+              <Text style={[styles.cardActionText, { color: colors.muted }]}>Все</Text>
+              <AppIcon name="arrowRight" size="xs" color={colors.muted} />
+            </RipplePressable>
+          </View>
         </View>
 
-        {data.planItems.length === 0 ? (
-          <View style={[styles.emptyBox, { backgroundColor: colors.surfaceSubtle }]}>
-            <AppIcon name="checkCircle" size="md" color={colors.success} />
-            <Text style={[styles.emptyBoxTitle, { color: colors.text }]}>
-              На сегодня всё чисто
-            </Text>
-            <Text style={[styles.emptyBoxSub, { color: colors.muted }]}>
-              Добавь задачу в поле выше или запланируй дела в календаре
-            </Text>
+        {data.todayTotalTasks > 0 ? (
+          <View style={[styles.cardProgressTrack, { backgroundColor: colors.surfaceSubtle }]}>
+            <View
+              style={[
+                styles.cardProgressFill,
+                {
+                  width: `${taskProgressPct}%`,
+                  backgroundColor: taskProgressPct === 100 ? colors.success : colors.accent,
+                },
+              ]}
+            />
           </View>
-        ) : (
-          <View style={styles.planList}>
-            {data.planItems.map((item, idx) => {
-              const isLinkedToFocus = focus.linkedTarget?.id === item.id;
-              return (
-                <View
-                  key={item.key}
-                  style={[
-                    styles.planRow,
-                    idx > 0
-                      ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }
-                      : null,
-                  ]}>
-                  <RipplePressable
-                    onPress={() => handleTogglePlanItem(item)}
-                    style={styles.planRowMain}>
-                    {item.kind === 'todo' ? (
-                      <View
-                        style={[
-                          styles.todoCheckbox,
-                          { borderColor: item.isOverdue ? colors.danger : colors.muted },
-                        ]}
-                      />
-                    ) : (
-                      <View
-                        style={[
-                          styles.kanbanTagIcon,
-                          { backgroundColor: colors.surfaceSubtle },
-                        ]}>
-                        <AppIcon name="kanban" size={12} color={colors.muted} />
-                      </View>
-                    )}
+        ) : null}
 
-                    <View style={styles.planRowTexts}>
-                      <Text
-                        style={[styles.planRowTitle, { color: colors.text }]}
-                        numberOfLines={1}>
-                        {item.title}
-                      </Text>
-                      <View style={styles.planRowMeta}>
-                        <View
-                          style={[
-                            styles.priorityDot,
-                            { backgroundColor: PRIORITY_META[item.priority].dotColor },
-                          ]}
-                        />
-                        <Text style={[styles.planRowSub, { color: colors.muted }]} numberOfLines={1}>
-                          {item.subtitle}
-                        </Text>
-                        {item.isOverdue && item.dueDate ? (
-                          <Text style={[styles.planOverdueDate, { color: colors.danger }]}>
-                            · {formatDateKeyRu(item.dueDate)}
-                          </Text>
-                        ) : null}
-                      </View>
-                    </View>
-                  </RipplePressable>
-
-                  <RipplePressable
-                    accessibilityLabel={`Запустить фокус на «${item.title}»`}
-                    onPress={() => handleFocusPlanItem(item)}
-                    style={StyleSheet.flatten([
-                      styles.focusLaunchBtn,
-                      {
-                        backgroundColor: isLinkedToFocus
-                          ? colors.accent
-                          : colors.surfaceSubtle,
-                      },
-                    ])}>
-                    <AppIcon
-                      name={isLinkedToFocus && focus.isRunning ? 'pause' : 'play'}
-                      size={11}
-                      color={isLinkedToFocus ? colors.accentText : colors.muted}
-                    />
-                  </RipplePressable>
+        <View style={styles.cardBody}>
+          {data.planItems.length === 0 ? (
+            <View style={[styles.emptyBox, { backgroundColor: colors.surfaceSubtle }]}>
+              <AppIcon name="checkCircle" size="md" color={colors.success} />
+              <Text style={[styles.emptyBoxTitle, { color: colors.text }]}>
+                {data.completedTodayItems.length > 0
+                  ? 'Все задачи на сегодня выполнены'
+                  : 'На сегодня всё чисто'}
+              </Text>
+              <Text style={[styles.emptyBoxSub, { color: colors.muted }]}>
+                {data.completedTodayItems.length > 0
+                  ? 'Можно развернуть список выполненных ниже или добавить новую задачу'
+                  : 'Добавь задачу в поле выше или запланируй дела в календаре'}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.planSections}>
+              {overdueItems.length > 0 ? (
+                <View style={styles.planSubgroup}>
+                  <Text style={[styles.subgroupLabel, { color: colors.danger }]}>
+                    ПРОСРОЧЕНО ({overdueItems.length})
+                  </Text>
+                  <View
+                    style={[
+                      styles.planListBox,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                    ]}>
+                    {overdueItems.map((item, idx) => renderPlanRow(item, idx, false))}
+                  </View>
                 </View>
-              );
-            })}
-          </View>
-        )}
+              ) : null}
+
+              {activeTodayItems.length > 0 ? (
+                <View style={styles.planSubgroup}>
+                  {overdueItems.length > 0 ? (
+                    <Text style={[styles.subgroupLabel, { color: colors.muted }]}>
+                      СЕГОДНЯ ({activeTodayItems.length})
+                    </Text>
+                  ) : null}
+                  <View
+                    style={[
+                      styles.planListBox,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                    ]}>
+                    {activeTodayItems.map((item, idx) => renderPlanRow(item, idx, false))}
+                  </View>
+                </View>
+              ) : null}
+            </View>
+          )}
+
+          {/* Collapsible Completed Today Section */}
+          {data.completedTodayItems.length > 0 ? (
+            <View style={[styles.completedSection, { borderTopColor: colors.line }]}>
+              <RipplePressable
+                onPress={() => setShowCompleted((prev) => !prev)}
+                style={styles.completedToggleRow}>
+                <View style={styles.completedToggleLeft}>
+                  <AppIcon name="checkCircle" size="xs" color={colors.success} />
+                  <Text style={[styles.completedToggleText, { color: colors.muted }]}>
+                    Выполнено сегодня ({data.completedTodayItems.length})
+                  </Text>
+                </View>
+                <AppIcon
+                  name={showCompleted ? 'chevronUp' : 'chevronDown'}
+                  size="xs"
+                  color={colors.muted}
+                />
+              </RipplePressable>
+
+              {showCompleted ? (
+                <View
+                  style={[
+                    styles.planListBox,
+                    styles.completedListBox,
+                    { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                  ]}>
+                  {data.completedTodayItems.map((item, idx) => renderPlanRow(item, idx, true))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
       </View>
     ) : null;
 
@@ -359,21 +569,19 @@ export default function HomeScreen() {
         styles.card,
         { backgroundColor: colors.surface, borderColor: colors.line },
       ]}>
-      <View style={styles.cardHeader}>
+      <View style={[styles.cardHeader, { borderBottomColor: colors.line }]}>
         <RipplePressable
           onPress={() => router.navigate('/habits' as never)}
           style={styles.cardHeaderLeft}>
-          <AppIcon name="flame" size="sm" color={colors.warning} />
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Привычки</Text>
-          {habitsTotal > 0 ? (
-            <Text
-              style={[
-                styles.cardCounter,
-                { color: habitsDoneCount === habitsTotal ? colors.success : colors.muted },
-              ]}>
-              {habitsDoneCount}/{habitsTotal}
+          <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
+            <AppIcon name="flame" size="xs" color={colors.warning} />
+          </View>
+          <View style={styles.cardHeaderTitles}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Привычки на сегодня</Text>
+            <Text style={[styles.cardCaption, { color: colors.muted }]}>
+              {habitsTotal > 0 ? `${habitsDoneCount} из ${habitsTotal} отмечено` : 'Не настроены'}
             </Text>
-          ) : null}
+          </View>
         </RipplePressable>
 
         <RipplePressable
@@ -384,196 +592,201 @@ export default function HomeScreen() {
         </RipplePressable>
       </View>
 
-      {habitsTotal === 0 ? (
-        <RipplePressable
-          onPress={() => router.navigate('/habits' as never)}
-          style={StyleSheet.flatten([
-            styles.emptyInlineBtn,
-            { backgroundColor: colors.surfaceSubtle },
-          ])}>
-          <AppIcon name="plus" size="xs" color={colors.muted} />
-          <Text style={[styles.emptyInlineText, { color: colors.muted }]}>
-            Добавить первую привычку
-          </Text>
-        </RipplePressable>
-      ) : (
-        <>
-          <View style={[styles.thinTrack, { backgroundColor: colors.surfaceSubtle }]}>
-            <View
-              style={[
-                styles.thinFill,
-                {
-                  width: `${Math.round((habitsDoneCount / habitsTotal) * 100)}%`,
-                  backgroundColor:
-                    habitsDoneCount === habitsTotal ? colors.success : colors.accent,
-                },
-              ]}
-            />
-          </View>
+      {habitsTotal > 0 ? (
+        <View style={[styles.cardProgressTrack, { backgroundColor: colors.surfaceSubtle }]}>
+          <View
+            style={[
+              styles.cardProgressFill,
+              {
+                width: `${habitsProgressPct}%`,
+                backgroundColor: habitsProgressPct === 100 ? colors.success : colors.warning,
+              },
+            ]}
+          />
+        </View>
+      ) : null}
 
-          <View style={styles.habitsChips}>
-            {data.habits.map((habit) => (
-              <RipplePressable
-                key={habit.id}
-                onPress={() => handleToggleHabitToday(habit.id)}
-                style={StyleSheet.flatten([
-                  styles.habitPill,
-                  {
-                    backgroundColor: habit.completedToday
-                      ? `${habit.color}20`
-                      : colors.surfaceSubtle,
-                    borderColor: habit.completedToday ? habit.color : colors.line,
-                  },
-                ])}>
-                <View
-                  style={[
-                    styles.habitCheck,
+      <View style={styles.cardBody}>
+        {habitsTotal === 0 ? (
+          <RipplePressable
+            onPress={() => router.navigate('/habits' as never)}
+            style={StyleSheet.flatten([
+              styles.emptyInlineBtn,
+              { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+            ])}>
+            <AppIcon name="plus" size="xs" color={colors.text} />
+            <Text style={[styles.emptyInlineText, { color: colors.text }]}>
+              Добавить первую привычку
+            </Text>
+          </RipplePressable>
+        ) : (
+          <View style={styles.habitsWrap}>
+            {data.habits.map((habit) => {
+              const done = habit.completedToday;
+              return (
+                <RipplePressable
+                  key={habit.id}
+                  onPress={() => handleToggleHabitToday(habit.id)}
+                  style={StyleSheet.flatten([
+                    styles.habitChip,
                     {
-                      backgroundColor: habit.completedToday ? habit.color : 'transparent',
-                      borderColor: habit.completedToday ? habit.color : colors.muted,
+                      backgroundColor: done ? `${habit.color}1F` : colors.surfaceSubtle,
+                      borderColor: done ? `${habit.color}70` : colors.line,
                     },
-                  ]}>
-                  {habit.completedToday ? (
-                    <AppIcon name="check" size={10} color="#FFFFFF" strokeWidth={2.6} />
-                  ) : null}
-                </View>
-                <Text
-                  style={[
-                    styles.habitTitle,
-                    {
-                      color: colors.text,
-                      textDecorationLine: habit.completedToday ? 'line-through' : 'none',
-                      opacity: habit.completedToday ? 0.68 : 1,
-                    },
-                  ]}
-                  numberOfLines={1}>
-                  {habit.title}
-                </Text>
-                {habit.currentStreak > 0 ? (
-                  <View style={styles.streakWrap}>
-                    <AppIcon name="flame" size={11} color={colors.warning} />
-                    <Text style={[styles.streakNum, { color: colors.warning }]}>
-                      {habit.currentStreak}
-                    </Text>
+                  ])}>
+                  <View
+                    style={[
+                      styles.habitCheck,
+                      {
+                        backgroundColor: done ? habit.color : 'transparent',
+                        borderColor: done ? habit.color : colors.muted,
+                      },
+                    ]}>
+                    {done ? (
+                      <AppIcon name="check" size={10} color="#FFFFFF" strokeWidth={2.6} />
+                    ) : null}
                   </View>
-                ) : null}
-              </RipplePressable>
-            ))}
+                  <Text
+                    style={[styles.habitChipTitle, { color: colors.text }]}
+                    numberOfLines={1}>
+                    {habit.title}
+                  </Text>
+                  {habit.currentStreak > 0 ? (
+                    <Text style={[styles.habitStreakNum, { color: colors.muted }]}>
+                      {habit.currentStreak}д
+                    </Text>
+                  ) : null}
+                </RipplePressable>
+              );
+            })}
           </View>
-        </>
-      )}
+        )}
+      </View>
     </View>
   ) : null;
 
-  const focusCard = (
+  const focusCard = canFocus ? (
     <View
       style={[
         styles.card,
         { backgroundColor: colors.surface, borderColor: colors.line },
       ]}>
-      <View style={styles.cardHeader}>
+      <View style={[styles.cardHeader, { borderBottomColor: colors.line }]}>
         <RipplePressable
-          onPress={() => {
-            if (canFocus) router.navigate('/focus' as never);
-          }}
+          onPress={() => router.navigate('/focus' as never)}
           style={styles.cardHeaderLeft}>
-          <AppIcon name="timer" size="sm" color={colors.text} />
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Фокус</Text>
-        </RipplePressable>
-
-        {canFocus ? (
-          <RipplePressable
-            onPress={() => router.navigate('/focus' as never)}
-            style={styles.cardActionLink}>
-            <Text style={[styles.cardActionText, { color: colors.muted }]}>Открыть</Text>
-            <AppIcon name="arrowRight" size="xs" color={colors.muted} />
-          </RipplePressable>
-        ) : null}
-      </View>
-
-      <View style={styles.focusHeroRow}>
-        <View style={styles.focusRingBox}>
-          <Svg
-            width={focusRingSize}
-            height={focusRingSize}
-            style={styles.svgRotateUp}>
-            <Circle
-              cx={focusRingSize / 2}
-              cy={focusRingSize / 2}
-              r={focusRingRadius}
-              stroke={colors.surfaceSubtle}
-              strokeWidth={focusRingStroke}
-              fill="none"
-            />
-            <Circle
-              cx={focusRingSize / 2}
-              cy={focusRingSize / 2}
-              r={focusRingRadius}
-              stroke={focusRingColor}
-              strokeWidth={focusRingStroke}
-              strokeLinecap="round"
-              fill="none"
-              strokeDasharray={`${focusRingCirc} ${focusRingCirc}`}
-              strokeDashoffset={focusDashOffset}
-            />
-          </Svg>
-          <View style={styles.focusRingCenter} pointerEvents="none">
-            <Text style={[styles.focusRingPct, { color: colors.text }]}>
-              {focus.analytics.disciplineScore}
+          <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
+            <AppIcon name="timer" size="xs" color={colors.text} />
+          </View>
+          <View style={styles.cardHeaderTitles}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Фокус</Text>
+            <Text style={[styles.cardCaption, { color: colors.muted }]}>
+              {formatDurationCompact(focus.analytics.todayCompletedMinutes)} из{' '}
+              {formatDurationCompact(focus.analytics.dailyGoalMinutes)}
             </Text>
           </View>
-        </View>
-
-        <View style={styles.focusClockCol}>
-          <Text style={[styles.focusClockText, { color: colors.text }]}>
-            {formatClock(focus.secondsLeft)}
-          </Text>
-          <Text style={[styles.focusSubMeta, { color: colors.muted }]} numberOfLines={1}>
-            {focus.linkedTarget
-              ? focus.linkedTarget.title
-              : `${focus.analytics.stateMeta.emoji} ${focus.analytics.stateMeta.label}`}
-          </Text>
-        </View>
+        </RipplePressable>
 
         <RipplePressable
-          accessibilityLabel={focus.isRunning ? 'Пауза' : 'Старт'}
-          onPress={focus.toggle}
-          style={StyleSheet.flatten([
-            styles.focusPlayCircle,
-            { backgroundColor: colors.accent },
-          ])}>
-          <AppIcon
-            name={focus.isRunning ? 'pause' : 'play'}
-            size="sm"
-            color={colors.accentText}
-          />
+          onPress={() => router.navigate('/focus' as never)}
+          style={styles.cardActionLink}>
+          <Text style={[styles.cardActionText, { color: colors.muted }]}>Таймер</Text>
+          <AppIcon name="arrowRight" size="xs" color={colors.muted} />
         </RipplePressable>
       </View>
 
-      <View style={[styles.focusGoalBox, { backgroundColor: colors.surfaceSubtle }]}>
-        <View style={styles.focusGoalTop}>
-          <Text style={[styles.focusGoalLabel, { color: colors.muted }]}>
-            Цель дня: {focus.stats.todayMinutes}/{focus.analytics.dailyGoalMinutes}м
-          </Text>
-          <Text style={[styles.focusGoalLabel, { color: colors.text }]}>
-            {focus.analytics.todayGoalProgress}%
-          </Text>
-        </View>
-        <View style={[styles.thinTrack, { backgroundColor: colors.line }]}>
-          <View
-            style={[
-              styles.thinFill,
-              {
-                width: `${focus.analytics.todayGoalProgress}%`,
-                backgroundColor:
-                  focus.analytics.todayGoalProgress >= 100 ? colors.success : colors.accent,
-              },
-            ]}
-          />
+      <View style={styles.cardBody}>
+        <View style={styles.focusBody}>
+          <View style={{ width: focusRingSize, height: focusRingSize, position: 'relative' }}>
+            <Svg
+              width={focusRingSize}
+              height={focusRingSize}
+              style={{ transform: [{ rotate: '-90deg' }] }}>
+              <Circle
+                cx={focusRingSize / 2}
+                cy={focusRingSize / 2}
+                r={focusRingRadius}
+                stroke={colors.surfaceSubtle}
+                strokeWidth={focusRingStroke}
+                fill="none"
+              />
+              <Circle
+                cx={focusRingSize / 2}
+                cy={focusRingSize / 2}
+                r={focusRingRadius}
+                stroke={focusRingColor}
+                strokeWidth={focusRingStroke}
+                strokeLinecap="round"
+                fill="none"
+                strokeDasharray={`${focusRingCirc} ${focusRingCirc}`}
+                strokeDashoffset={focusDashOffset}
+              />
+            </Svg>
+            <View style={styles.focusRingCenter} pointerEvents="none">
+              <Text style={[styles.focusRingPct, { color: colors.text }]}>
+                {focus.analytics.disciplineScore}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.focusClockCol}>
+            <Text style={[styles.focusClockText, { color: colors.text }]}>
+              {formatClock(focus.secondsLeft)}
+            </Text>
+            {focus.linkedTarget ? (
+              <Text style={[styles.focusSubMeta, { color: colors.muted }]} numberOfLines={1}>
+                {focus.linkedTarget.title}
+              </Text>
+            ) : (
+              <View style={styles.inlineIconMeta}>
+                <AppIcon name={focus.analytics.stateMeta.icon} size={12} color={colors.muted} />
+                <Text style={[styles.focusSubMeta, { color: colors.muted }]} numberOfLines={1}>
+                  {focus.analytics.stateMeta.label}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <View style={styles.focusControlsRow}>
+            {focus.isRunning || focus.secondsLeft < focus.totalSeconds ? (
+              <RipplePressable
+                accessibilityLabel="Остановить и сбросить таймер"
+                onPress={() => focus.reset()}
+                style={StyleSheet.flatten([
+                  styles.focusResetCircle,
+                  { backgroundColor: colors.surfaceSubtle },
+                ])}>
+                <AppIcon name="reset" size="xs" color={colors.muted} />
+              </RipplePressable>
+            ) : null}
+            <RipplePressable
+              accessibilityLabel={focus.isRunning ? 'Пауза' : 'Старт'}
+              onPress={() => {
+                const starting = !focus.isRunning;
+                focus.toggle();
+                toast.show({
+                  title: starting ? 'Таймер запущен' : 'Таймер на паузе',
+                  description: focus.linkedTarget?.title,
+                  tone: 'info',
+                  icon: 'timer',
+                  durationMs: 2200,
+                });
+              }}
+              style={StyleSheet.flatten([
+                styles.focusPlayCircle,
+                { backgroundColor: colors.accent },
+              ])}>
+              <AppIcon
+                name={focus.isRunning ? 'pause' : 'play'}
+                size="sm"
+                color={colors.accentText}
+              />
+            </RipplePressable>
+          </View>
         </View>
       </View>
     </View>
-  );
+  ) : null;
 
   const languageCard =
     canLanguage && data.languageSummary ? (
@@ -582,15 +795,19 @@ export default function HomeScreen() {
           styles.card,
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
-        <View style={styles.cardHeader}>
+        <View style={[styles.cardHeader, { borderBottomColor: colors.line }]}>
           <RipplePressable
             onPress={() => router.navigate('/language' as never)}
             style={styles.cardHeaderLeft}>
-            <AppIcon name="study" size="sm" color={colors.text} />
-            <Text style={[styles.cardTitle, { color: colors.text }]}>Словарь</Text>
-            <View style={[styles.langCodeBadge, { backgroundColor: colors.surfaceSubtle }]}>
-              <Text style={[styles.langCodeText, { color: colors.muted }]}>
-                {data.languageSummary.languageCode.toUpperCase()}
+            <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
+              <AppIcon name="language" size="xs" color={colors.text} />
+            </View>
+            <View style={styles.cardHeaderTitles}>
+              <Text style={[styles.cardTitle, { color: colors.text }]}>
+                {data.languageSummary.languageName}
+              </Text>
+              <Text style={[styles.cardCaption, { color: colors.muted }]}>
+                {data.languageSummary.totalWords} слов в словаре
               </Text>
             </View>
           </RipplePressable>
@@ -598,293 +815,378 @@ export default function HomeScreen() {
           <RipplePressable
             onPress={() => router.navigate('/language' as never)}
             style={styles.cardActionLink}>
-            <Text style={[styles.cardActionText, { color: colors.muted }]}>Тренировка</Text>
+            <Text style={[styles.cardActionText, { color: colors.muted }]}>Словарь</Text>
             <AppIcon name="arrowRight" size="xs" color={colors.muted} />
           </RipplePressable>
         </View>
 
-        <View style={styles.langStatsRow}>
-          <View style={[styles.langStatBox, { backgroundColor: colors.surfaceSubtle }]}>
-            <Text
-              style={[
-                styles.langStatVal,
-                {
-                  color:
-                    data.languageSummary.dueReviewCount > 0 ? colors.warning : colors.success,
-                },
-              ]}>
-              {data.languageSummary.dueReviewCount}
-            </Text>
-            <Text style={[styles.langStatLbl, { color: colors.muted }]}>на повторение</Text>
-          </View>
+        <View style={styles.cardBody}>
+          <View style={styles.langRow}>
+            <View style={styles.langStats}>
+              <Text style={[styles.langBigNum, { color: colors.text }]}>
+                {data.languageSummary.dueReviewCount > 0
+                  ? `${data.languageSummary.dueReviewCount} к повторению`
+                  : 'Всё повторено'}
+              </Text>
+              <Text style={[styles.langSub, { color: colors.muted }]}>
+                Выучено: {data.languageSummary.knownCount} из {data.languageSummary.totalWords}
+              </Text>
+            </View>
 
-          <View style={[styles.langStatBox, { backgroundColor: colors.surfaceSubtle }]}>
-            <Text style={[styles.langStatVal, { color: colors.text }]}>
-              {data.languageSummary.knownCount}/{data.languageSummary.totalWords}
-            </Text>
-            <Text style={[styles.langStatLbl, { color: colors.muted }]}>выучено слов</Text>
+            <RipplePressable
+              onPress={() => router.navigate('/language' as never)}
+              style={StyleSheet.flatten([
+                styles.langCtaBtn,
+                {
+                  backgroundColor:
+                    data.languageSummary.dueReviewCount > 0
+                      ? colors.accent
+                      : colors.surfaceSubtle,
+                },
+              ])}>
+              <AppIcon
+                name="study"
+                size="xs"
+                color={
+                  data.languageSummary.dueReviewCount > 0 ? colors.accentText : colors.text
+                }
+              />
+              <Text
+                style={[
+                  styles.langCtaText,
+                  {
+                    color:
+                      data.languageSummary.dueReviewCount > 0
+                        ? colors.accentText
+                        : colors.text,
+                  },
+                ]}>
+                {data.languageSummary.dueReviewCount > 0 ? 'Учить' : 'Открыть'}
+              </Text>
+            </RipplePressable>
           </View>
         </View>
       </View>
     ) : null;
 
-  const recentNotesCard = canNotes ? (
+  const notesCard = canNotes ? (
     <View
       style={[
         styles.card,
         { backgroundColor: colors.surface, borderColor: colors.line },
       ]}>
-      <View style={styles.cardHeader}>
+      <View style={[styles.cardHeader, { borderBottomColor: colors.line }]}>
         <RipplePressable
           onPress={() => router.navigate('/notes' as never)}
           style={styles.cardHeaderLeft}>
-          <AppIcon name="notes" size="sm" color={colors.text} />
-          <Text style={[styles.cardTitle, { color: colors.text }]}>Заметки</Text>
+          <View style={[styles.cardHeaderIcon, { backgroundColor: colors.surfaceSubtle }]}>
+            <AppIcon name="notes" size="xs" color={colors.text} />
+          </View>
+          <View style={styles.cardHeaderTitles}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Заметки</Text>
+            <Text style={[styles.cardCaption, { color: colors.muted }]}>
+              Недавние страницы
+            </Text>
+          </View>
         </RipplePressable>
 
         <RipplePressable
-          onPress={() => router.navigate('/notes' as never)}
-          style={styles.cardActionLink}>
-          <Text style={[styles.cardActionText, { color: colors.muted }]}>Все</Text>
-          <AppIcon name="arrowRight" size="xs" color={colors.muted} />
+          accessibilityLabel="Новая заметка"
+          onPress={handleQuickCreateNote}
+          style={StyleSheet.flatten([
+            styles.newNoteMiniBtn,
+            { backgroundColor: colors.surfaceSubtle },
+          ])}>
+          <AppIcon name="plus" size={12} color={colors.text} />
+          <Text style={[styles.newNoteMiniText, { color: colors.text }]}>Новая</Text>
         </RipplePressable>
       </View>
 
-      {data.recentNotes.length === 0 ? (
-        <RipplePressable
-          onPress={handleQuickCreateNote}
-          style={StyleSheet.flatten([
-            styles.emptyInlineBtn,
-            { backgroundColor: colors.surfaceSubtle },
-          ])}>
-          <AppIcon name="plus" size="xs" color={colors.muted} />
-          <Text style={[styles.emptyInlineText, { color: colors.muted }]}>
-            Создать первую заметку
-          </Text>
-        </RipplePressable>
-      ) : (
-        <View style={styles.notesList}>
-          {data.recentNotes.map((note, idx) => (
-            <RipplePressable
-              key={note.id}
-              onPress={() => router.navigate('/notes' as never)}
-              style={StyleSheet.flatten([
-                styles.noteRow,
-                idx > 0
-                  ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }
-                  : null,
-              ])}>
-              <AppIcon
-                name={resolveNotePageIcon(note.icon)}
-                size={15}
-                color={colors.muted}
-              />
-              <Text style={[styles.noteTitle, { color: colors.text }]} numberOfLines={1}>
-                {note.title.trim() || 'Без названия'}
-              </Text>
-              {note.isFavorite ? (
-                <AppIcon name="star" size={11} color={colors.warning} fill={colors.warning} />
-              ) : null}
-              <Text style={[styles.noteTime, { color: colors.muted }]}>
-                {formatRelativeDate(note.updatedAt)}
-              </Text>
-            </RipplePressable>
-          ))}
-        </View>
-      )}
-    </View>
-  ) : null;
-
-  if (!homeReady) {
-    return <ScreenLoader />;
-  }
-
-  return (
-    <ContentFade>
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={[
-        styles.container,
-        isDesktop ? styles.containerDesktop : styles.containerMobile,
-      ]}
-      keyboardShouldPersistTaps="handled">
-      <View style={styles.inner}>
-        {/* Clean Hero Header + Day Pulse Ring */}
-        <View style={styles.heroRow}>
-          <View style={styles.heroTexts}>
-            <Text style={[styles.dateLabel, { color: colors.muted }]}>{dateLabel}</Text>
-            <Text style={[isDesktop ? styles.title : styles.titleMobile, { color: colors.text }]}>
-              {user ? `${greeting}, ${user.displayName}` : greeting}
+      <View style={styles.cardBody}>
+        {data.recentNotes.length === 0 ? (
+          <RipplePressable
+            onPress={handleQuickCreateNote}
+            style={StyleSheet.flatten([
+              styles.emptyInlineBtn,
+              { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+            ])}>
+            <AppIcon name="plus" size="xs" color={colors.text} />
+            <Text style={[styles.emptyInlineText, { color: colors.text }]}>
+              Создать первую заметку
             </Text>
-          </View>
-
+          </RipplePressable>
+        ) : (
           <View
             style={[
-              styles.pulseBadge,
-              { backgroundColor: colors.surface, borderColor: colors.line },
+              styles.planListBox,
+              { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
             ]}>
-            <View style={styles.pulseRingWrap}>
-              <Svg width={pulseSize} height={pulseSize} style={styles.svgRotateUp}>
-                <Circle
-                  cx={pulseSize / 2}
-                  cy={pulseSize / 2}
-                  r={pulseRadius}
-                  stroke={colors.surfaceSubtle}
-                  strokeWidth={pulseStroke}
-                  fill="none"
-                />
-                <Circle
-                  cx={pulseSize / 2}
-                  cy={pulseSize / 2}
-                  r={pulseRadius}
-                  stroke={dayPulsePct >= 80 ? colors.success : colors.accent}
-                  strokeWidth={pulseStroke}
-                  strokeLinecap="round"
-                  fill="none"
-                  strokeDasharray={`${pulseCirc} ${pulseCirc}`}
-                  strokeDashoffset={pulseOffset}
-                />
-              </Svg>
-              <View style={styles.pulseCenter} pointerEvents="none">
-                <Text style={[styles.pulsePctText, { color: colors.text }]}>{dayPulsePct}%</Text>
-              </View>
-            </View>
-            {isDesktop ? (
-              <View style={styles.pulseMeta}>
-                <Text style={[styles.pulseTitle, { color: colors.text }]}>Ритм дня</Text>
-                <Text style={[styles.pulseSub, { color: colors.muted }]}>
-                  Задачи · Привычки · Фокус
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-
-        {/* Mobile Compact Quick Navigation Strip (replaces giant 8-card wall!) */}
-        {!isDesktop && quickNavModules.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.quickNavRow}>
-            {quickNavModules.map((item) => (
+            {data.recentNotes.map((note, idx) => (
               <RipplePressable
-                key={item.key}
-                onPress={() => {
-                  if (item.route) router.navigate(item.route);
-                }}
+                key={note.id}
+                onPress={() => router.navigate('/notes' as never)}
                 style={StyleSheet.flatten([
-                  styles.quickNavPill,
-                  { backgroundColor: colors.surface, borderColor: colors.line },
+                  styles.noteRow,
+                  idx > 0
+                    ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }
+                    : null,
                 ])}>
-                <AppIcon name={item.icon} size={13} color={colors.muted} />
-                <Text style={[styles.quickNavText, { color: colors.text }]}>
-                  {item.shortTitle}
+                <AppIcon name={resolveNotePageIcon(note.icon)} size="xs" color={colors.muted} />
+                <Text style={[styles.noteTitle, { color: colors.text }]} numberOfLines={1}>
+                  {note.title.trim() || 'Без названия'}
+                </Text>
+                {note.isFavorite ? (
+                  <AppIcon name="star" size={11} color={colors.warning} fill={colors.warning} />
+                ) : null}
+                <Text style={[styles.noteTime, { color: colors.muted }]}>
+                  {formatRelativeDate(note.updatedAt)}
                 </Text>
               </RipplePressable>
             ))}
-          </ScrollView>
-        ) : null}
-
-        {/* Quick Capture Bar */}
-        {canTodos || canNotes ? (
-          <View
-            style={[
-              styles.captureBar,
-              { backgroundColor: colors.surface, borderColor: colors.line },
-            ]}>
-            {canTodos ? (
-              <View style={styles.captureInputWrap}>
-                <AppIcon name="plus" size="xs" color={colors.muted} />
-                <TextInput
-                  value={quickTask}
-                  onChangeText={setQuickTask}
-                  onSubmitEditing={handleQuickAddTask}
-                  placeholder="Быстрая задача на сегодня…"
-                  placeholderTextColor={colors.muted}
-                  returnKeyType="done"
-                  style={[styles.captureInput, { color: colors.text }]}
-                />
-                {quickTask.trim().length > 0 ? (
-                  <RipplePressable
-                    onPress={handleQuickAddTask}
-                    style={StyleSheet.flatten([
-                      styles.captureSubmitBtn,
-                      { backgroundColor: colors.accent },
-                    ])}>
-                    <Text style={[styles.captureSubmitText, { color: colors.accentText }]}>
-                      Добавить
-                    </Text>
-                  </RipplePressable>
-                ) : null}
-              </View>
-            ) : null}
-
-            {canNotes && quickTask.trim().length === 0 ? (
-              <RipplePressable
-                onPress={handleQuickCreateNote}
-                style={StyleSheet.flatten([
-                  styles.captureNoteBtn,
-                  { backgroundColor: colors.surfaceSubtle },
-                ])}>
-                <AppIcon name="filePlus" size="xs" color={colors.text} />
-                {isDesktop ? (
-                  <Text style={[styles.captureNoteText, { color: colors.text }]}>Заметка</Text>
-                ) : null}
-              </RipplePressable>
-            ) : null}
-          </View>
-        ) : null}
-
-        {/* Live Bento Dashboard */}
-        {isDesktop ? (
-          <View style={styles.bentoDesktop}>
-            <View style={styles.bentoLeftCol}>
-              {todayPlanCard}
-              {habitsCard}
-            </View>
-            <View style={styles.bentoRightCol}>
-              {focusCard}
-              {languageCard}
-              {recentNotesCard}
-            </View>
-          </View>
-        ) : (
-          <View style={styles.bentoMobile}>
-            {todayPlanCard}
-            {habitsCard}
-            {focusCard}
-            {languageCard}
-            {recentNotesCard}
           </View>
         )}
       </View>
-    </ScrollView>
-    </ContentFade>
+    </View>
+  ) : null;
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {!homeReady ? (
+        <ScreenLoader />
+      ) : (
+        <ContentFade>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollOuter}
+            keyboardShouldPersistTaps="handled">
+            {/* Architectural Day Header Band */}
+            <View
+              style={[
+                styles.heroBand,
+                isDesktop ? styles.heroBandDesktop : styles.heroBandMobile,
+                { backgroundColor: colors.surface, borderBottomColor: colors.line },
+              ]}>
+              <View style={styles.heroInner}>
+                <View style={styles.heroTopRow}>
+                  <View style={styles.heroTexts}>
+                    <Text style={[styles.dateOverline, { color: colors.muted }]}>
+                      {dateLabel}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.greetingTitle,
+                        isDesktop ? styles.greetingDesktop : styles.greetingMobile,
+                        { color: colors.text },
+                      ]}
+                      numberOfLines={1}>
+                      {greeting}, {user?.displayName || 'друг'}
+                    </Text>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.pulseCard,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                    ]}>
+                    <View style={{ width: pulseSize, height: pulseSize, position: 'relative' }}>
+                      <Svg
+                        width={pulseSize}
+                        height={pulseSize}
+                        style={{ transform: [{ rotate: '-90deg' }] }}>
+                        <Circle
+                          cx={pulseSize / 2}
+                          cy={pulseSize / 2}
+                          r={pulseRadius}
+                          stroke={colors.line}
+                          strokeWidth={pulseStroke}
+                          fill="none"
+                        />
+                        <Circle
+                          cx={pulseSize / 2}
+                          cy={pulseSize / 2}
+                          r={pulseRadius}
+                          stroke={dayPulsePct >= 80 ? colors.success : colors.accent}
+                          strokeWidth={pulseStroke}
+                          strokeLinecap="round"
+                          fill="none"
+                          strokeDasharray={`${pulseCirc} ${pulseCirc}`}
+                          strokeDashoffset={pulseOffset}
+                        />
+                      </Svg>
+                      <View style={styles.pulseCenter} pointerEvents="none">
+                        <Text style={[styles.pulsePctText, { color: colors.text }]}>
+                          {dayPulsePct}%
+                        </Text>
+                      </View>
+                    </View>
+                    {isDesktop ? (
+                      <View style={styles.pulseMeta}>
+                        <Text style={[styles.pulseLabel, { color: colors.text }]}>Пульс дня</Text>
+                        <Text style={[styles.pulseSub, { color: colors.muted }]}>
+                          {dayPulsePct >= 80
+                            ? 'Отличный темп'
+                            : dayPulsePct >= 40
+                              ? 'В процессе'
+                              : 'Начало дня'}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+
+                {/* Compact Live KPI Chips */}
+                <View style={styles.kpiStrip}>
+                  {canTodos || canKanban ? (
+                    <View style={[styles.kpiChip, { backgroundColor: colors.surfaceSubtle }]}>
+                      <AppIcon name="todos" size={12} color={colors.muted} />
+                      <Text style={[styles.kpiChipText, { color: colors.text }]}>
+                        Задачи: {data.todayCompletedTasks}/{data.todayTotalTasks}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {canHabits ? (
+                    <View style={[styles.kpiChip, { backgroundColor: colors.surfaceSubtle }]}>
+                      <AppIcon name="flame" size={12} color={colors.warning} />
+                      <Text style={[styles.kpiChipText, { color: colors.text }]}>
+                        Привычки: {habitsDoneCount}/{habitsTotal}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {canFocus ? (
+                    <View style={[styles.kpiChip, { backgroundColor: colors.surfaceSubtle }]}>
+                      <AppIcon name="timer" size={12} color={colors.muted} />
+                      <Text style={[styles.kpiChipText, { color: colors.text }]}>
+                        Фокус: {formatDurationCompact(focus.analytics.todayCompletedMinutes)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            </View>
+
+            {/* Main Workspace Canvas */}
+            <View
+              style={[
+                styles.mainContent,
+                isDesktop ? styles.mainContentDesktop : styles.mainContentMobile,
+              ]}>
+              {/* Quick Capture Bar */}
+              {canTodos ? (
+                <View
+                  style={[
+                    styles.captureBar,
+                    { backgroundColor: colors.surface, borderColor: colors.line },
+                  ]}>
+                  <AppIcon name="plus" size="sm" color={colors.muted} />
+                  <TextInput
+                    value={quickTask}
+                    onChangeText={setQuickTask}
+                    onSubmitEditing={handleQuickAddTask}
+                    placeholder="Быстро добавить задачу на сегодня…"
+                    placeholderTextColor={colors.muted}
+                    returnKeyType="done"
+                    style={[styles.captureInput, { color: colors.text }]}
+                  />
+                  {quickTask.trim().length > 0 ? (
+                    <RipplePressable
+                      disabled={submittingTask}
+                      onPress={handleQuickAddTask}
+                      style={StyleSheet.flatten([
+                        styles.captureSubmitBtn,
+                        { backgroundColor: colors.accent },
+                      ])}>
+                      <Text style={[styles.captureSubmitText, { color: colors.accentText }]}>
+                        Добавить
+                      </Text>
+                    </RipplePressable>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {/* Mobile 1-row Quick Access Strip */}
+              {!isDesktop && quickNavModules.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.quickNavScroll}
+                  contentContainerStyle={styles.quickNavRow}>
+                  {quickNavModules.map((mod) => (
+                    <RipplePressable
+                      key={mod.key}
+                      onPress={() => {
+                        if (mod.route) router.navigate(mod.route);
+                      }}
+                      style={StyleSheet.flatten([
+                        styles.quickNavChip,
+                        { backgroundColor: colors.surface, borderColor: colors.line },
+                      ])}>
+                      <AppIcon name={mod.icon} size="xs" color={colors.text} />
+                      <Text style={[styles.quickNavLabel, { color: colors.text }]}>
+                        {mod.shortTitle}
+                      </Text>
+                    </RipplePressable>
+                  ))}
+                </ScrollView>
+              ) : null}
+
+              {/* Two-Zone Split on Desktop (Primary 62% | Context 38%) */}
+              {isDesktop ? (
+                <View style={styles.bentoDesktopRow}>
+                  <View style={styles.bentoLeftCol}>
+                    {todayPlanCard}
+                    {habitsCard}
+                  </View>
+                  <View style={styles.bentoRightCol}>
+                    {focusCard}
+                    {languageCard}
+                    {notesCard}
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.bentoMobileCol}>
+                  {todayPlanCard}
+                  {habitsCard}
+                  {focusCard}
+                  {languageCard}
+                  {notesCard}
+                </View>
+              )}
+            </View>
+          </ScrollView>
+        </ContentFade>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
   scroll: {
     flex: 1,
   },
-  container: {
-    paddingBottom: 36,
+  scrollOuter: {
+    paddingBottom: 40,
   },
-  containerDesktop: {
+  heroBand: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  heroBandDesktop: {
     paddingHorizontal: 32,
-    paddingTop: 26,
+    paddingVertical: 18,
   },
-  containerMobile: {
+  heroBandMobile: {
     paddingHorizontal: 14,
-    paddingTop: 14,
+    paddingVertical: 14,
   },
-  inner: {
+  heroInner: {
     width: '100%',
-    maxWidth: 1060,
+    maxWidth: 1120,
     alignSelf: 'center',
-    gap: 16,
+    gap: 12,
   },
-  heroRow: {
+  heroTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -895,40 +1197,30 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
-  dateLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+  dateOverline: {
+    fontSize: 11,
+    fontWeight: '700',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.7,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.7,
+  greetingTitle: {
+    fontWeight: '700',
+    letterSpacing: -0.5,
   },
-  titleMobile: {
-    fontSize: 21,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+  greetingDesktop: {
+    fontSize: 24,
   },
-  pulseBadge: {
+  greetingMobile: {
+    fontSize: 20,
+  },
+  pulseCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 6,
-    paddingRight: 12,
-    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
-  },
-  pulseRingWrap: {
-    width: 46,
-    height: 46,
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  svgRotateUp: {
-    transform: [{ rotate: '-90deg' }],
   },
   pulseCenter: {
     ...StyleSheet.absoluteFill,
@@ -943,86 +1235,99 @@ const styles = StyleSheet.create({
   pulseMeta: {
     gap: 1,
   },
-  pulseTitle: {
-    fontSize: 13,
+  pulseLabel: {
+    fontSize: 12,
     fontWeight: '700',
   },
   pulseSub: {
     fontSize: 11,
+    fontWeight: '500',
   },
-  quickNavRow: {
+  kpiStrip: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingVertical: 1,
+    flexWrap: 'wrap',
+    gap: 8,
   },
-  quickNavPill: {
+  kpiChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 34,
-    paddingHorizontal: 11,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
   },
-  quickNavText: {
+  kpiChipText: {
     fontSize: 12,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  mainContent: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    gap: 16,
+  },
+  mainContentDesktop: {
+    paddingHorizontal: 32,
+    paddingTop: 20,
+  },
+  mainContentMobile: {
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    gap: 12,
   },
   captureBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    borderRadius: 14,
+    gap: 10,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 14,
-    paddingRight: 7,
-    height: 46,
-  },
-  captureInputWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    minWidth: 0,
+    paddingRight: 8,
+    height: 44,
   },
   captureInput: {
     flex: 1,
     fontSize: 14,
-    paddingVertical: 0,
-    minWidth: 0,
+    paddingVertical: 8,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   captureSubmitBtn: {
     paddingHorizontal: 12,
-    height: 32,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 6,
+    borderRadius: 8,
   },
   captureSubmitText: {
     fontSize: 12,
     fontWeight: '700',
   },
-  captureNoteBtn: {
+  quickNavScroll: {
+    flexGrow: 0,
+  },
+  quickNavRow: {
+    flexDirection: 'row',
+    gap: 7,
+  },
+  quickNavChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 11,
-    height: 32,
-    borderRadius: 9,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  captureNoteText: {
+  quickNavLabel: {
     fontSize: 12,
     fontWeight: '600',
   },
-  bentoDesktop: {
+  bentoDesktopRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 16,
+    gap: 18,
   },
   bentoLeftCol: {
-    flex: 1.35,
+    flex: 1.55,
     minWidth: 0,
     gap: 16,
   },
@@ -1031,35 +1336,54 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 16,
   },
-  bentoMobile: {
+  bentoMobileCol: {
     gap: 12,
   },
   card: {
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    gap: 12,
+    overflow: 'hidden',
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   cardHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  cardHeaderIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardHeaderTitles: {
+    gap: 1,
     flexShrink: 1,
   },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: -0.2,
+  cardHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 0,
   },
-  cardCounter: {
-    fontSize: 12,
+  cardTitle: {
+    fontSize: 14,
     fontWeight: '700',
+  },
+  cardCaption: {
+    fontSize: 11,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   cardActionLink: {
@@ -1073,9 +1397,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  cardProgressTrack: {
+    height: 2.5,
+    width: '100%',
+  },
+  cardProgressFill: {
+    height: '100%',
+  },
+  cardBody: {
+    padding: 14,
+    gap: 12,
+  },
   overduePill: {
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 999,
   },
   overduePillText: {
@@ -1084,41 +1419,58 @@ const styles = StyleSheet.create({
   },
   emptyBox: {
     borderRadius: 12,
-    padding: 18,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
     alignItems: 'center',
     gap: 5,
   },
   emptyBoxTitle: {
     fontSize: 14,
     fontWeight: '700',
-    marginTop: 2,
   },
   emptyBoxSub: {
     fontSize: 12,
     textAlign: 'center',
     lineHeight: 17,
   },
-  planList: {
-    gap: 0,
+  planSections: {
+    gap: 12,
+  },
+  planSubgroup: {
+    gap: 6,
+  },
+  subgroupLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    paddingHorizontal: 4,
+  },
+  planListBox: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
   planRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   planRowMain: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minWidth: 0,
   },
   todoCheckbox: {
-    width: 20,
-    height: 20,
+    width: 19,
+    height: 19,
     borderRadius: 6,
-    borderWidth: 1.8,
+    borderWidth: 1.6,
+    alignItems: 'center',
+    justifyContent: 'center',
     flexShrink: 0,
   },
   kanbanTagIcon: {
@@ -1132,16 +1484,31 @@ const styles = StyleSheet.create({
   planRowTexts: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 3,
   },
   planRowTitle: {
     fontSize: 14,
     fontWeight: '600',
   },
+  planRowTitleDone: {
+    textDecorationLine: 'line-through',
+  },
   planRowMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
+  },
+  projectBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 5,
+  },
+  projectBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   priorityDot: {
     width: 6,
@@ -1150,52 +1517,56 @@ const styles = StyleSheet.create({
   },
   planRowSub: {
     fontSize: 11,
+    fontWeight: '500',
     flexShrink: 1,
   },
-  planOverdueDate: {
+  overdueDateTag: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
   },
-  focusLaunchBtn: {
+  rowFocusBtn: {
     width: 28,
     height: 28,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    flexShrink: 0,
   },
-  thinTrack: {
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
+  completedSection: {
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 8,
   },
-  thinFill: {
-    height: '100%',
-    borderRadius: 2,
-  },
-  emptyInlineBtn: {
+  completedToggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    borderRadius: 10,
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+    borderRadius: 8,
   },
-  emptyInlineText: {
-    fontSize: 13,
-    fontWeight: '500',
+  completedToggleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
   },
-  habitsChips: {
+  completedToggleText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  completedListBox: {
+    opacity: 0.85,
+  },
+  habitsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  habitPill: {
+  habitChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    gap: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
     maxWidth: '100%',
@@ -1208,32 +1579,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  habitTitle: {
+  habitChipTitle: {
     fontSize: 13,
     fontWeight: '600',
     flexShrink: 1,
   },
-  streakWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  streakNum: {
+  habitStreakNum: {
     fontSize: 11,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  focusHeroRow: {
+  emptyInlineBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  emptyInlineText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  focusBody: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-  focusRingBox: {
-    width: 54,
-    height: 54,
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   focusRingCenter: {
     ...StyleSheet.absoluteFill,
@@ -1248,76 +1620,91 @@ const styles = StyleSheet.create({
   focusClockCol: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 3,
   },
   focusClockText: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
+  },
+  inlineIconMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   focusSubMeta: {
     fontSize: 12,
     fontWeight: '500',
   },
-  focusPlayCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  focusControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  focusResetCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  focusGoalBox: {
-    borderRadius: 10,
-    padding: 10,
-    gap: 6,
+  focusPlayCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  focusGoalTop: {
+  langRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
   },
-  focusGoalLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  langCodeBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  langCodeText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  langStatsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  langStatBox: {
+  langStats: {
     flex: 1,
-    borderRadius: 10,
-    padding: 11,
+    minWidth: 0,
     gap: 2,
   },
-  langStatVal: {
-    fontSize: 18,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+  langBigNum: {
+    fontSize: 15,
+    fontWeight: '700',
   },
-  langStatLbl: {
-    fontSize: 11,
+  langSub: {
+    fontSize: 12,
     fontWeight: '500',
   },
-  notesList: {
-    gap: 0,
+  langCtaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 9,
+  },
+  langCtaText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  newNoteMiniBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  newNoteMiniText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   noteRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    paddingVertical: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   noteTitle: {
     flex: 1,
@@ -1326,6 +1713,7 @@ const styles = StyleSheet.create({
   },
   noteTime: {
     fontSize: 11,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
 });

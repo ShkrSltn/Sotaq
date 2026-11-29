@@ -24,6 +24,7 @@ import {
   getModuleDataCounts,
   getRoleFeatureMatrix,
   getUserFeatureOverrides,
+  listLoginLogs,
   listUsers,
   setRoleFeatureEnabled,
   setUserFeatureOverride,
@@ -32,6 +33,7 @@ import {
 import {
   CONTROLLABLE_FEATURE_KEYS,
   type ControllableFeatureKey,
+  type LoginLogRecord,
   type ModuleDataCounts,
   type RoleFeatureMatrix,
   type UserFeatureOverridesMap,
@@ -42,7 +44,62 @@ import { FEATURES } from '@/features/registry';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
-type AdminTab = 'pages' | 'roles' | 'users';
+type AdminTab = 'pages' | 'roles' | 'users' | 'logins';
+type LoginLogFilter = 'all' | 'success' | 'failed';
+
+function formatLoginTime(iso: string | null | undefined): string {
+  if (!iso) return 'Ещё не заходил';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const day = d.getDate();
+  const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${day} ${months[d.getMonth()]}, ${hh}:${mm}`;
+}
+
+function summarizeUserAgent(ua: string): string {
+  if (!ua) return 'Устройство не определено';
+  const os = /iPhone|iPad|iOS/i.test(ua)
+    ? 'iOS'
+    : /Android/i.test(ua)
+      ? 'Android'
+      : /Mac OS X|Macintosh/i.test(ua)
+        ? 'macOS'
+        : /Windows/i.test(ua)
+          ? 'Windows'
+          : /Linux/i.test(ua)
+            ? 'Linux'
+            : '';
+  const browser = /Edg\//i.test(ua)
+    ? 'Edge'
+    : /OPR\//i.test(ua)
+      ? 'Opera'
+      : /Chrome\//i.test(ua)
+        ? 'Chrome'
+        : /Firefox\//i.test(ua)
+          ? 'Firefox'
+          : /Safari\//i.test(ua)
+            ? 'Safari'
+            : /okhttp|Expo|Dalvik/i.test(ua)
+              ? 'App'
+              : '';
+  const parts = [browser, os].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : ua.slice(0, 32);
+}
+
+function formatFailureReason(reason: string | null): string {
+  switch (reason) {
+    case 'invalid_password':
+      return 'Неверный пароль';
+    case 'account_disabled':
+      return 'Аккаунт отключён';
+    case 'unknown_user':
+      return 'Нет такого логина';
+    default:
+      return 'Ошибка входа';
+  }
+}
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -73,6 +130,8 @@ export function AdminWorkspace() {
 
   const [tab, setTab] = useState<AdminTab>('pages');
   const [users, setUsers] = useState<UserRecord[]>([]);
+  const [loginLogs, setLoginLogs] = useState<LoginLogRecord[]>([]);
+  const [loginFilter, setLoginFilter] = useState<LoginLogFilter>('all');
   const [matrix, setMatrix] = useState<RoleFeatureMatrix | null>(null);
   const [counts, setCounts] = useState<ModuleDataCounts | null>(null);
   const [userSearch, setUserSearch] = useState('');
@@ -85,14 +144,16 @@ export function AdminWorkspace() {
   } | null>(null);
 
   const loadAdminData = useCallback(async () => {
-    const [nextUsers, nextMatrix, nextCounts] = await Promise.all([
+    const [nextUsers, nextMatrix, nextCounts, nextLogs] = await Promise.all([
       listUsers(db),
       getRoleFeatureMatrix(db),
       currentUser ? getModuleDataCounts(db, currentUser.id) : Promise.resolve(null),
+      listLoginLogs(db, 100).catch(() => []),
     ]);
     setUsers(nextUsers);
     setMatrix(nextMatrix);
     setCounts(nextCounts);
+    setLoginLogs(nextLogs);
   }, [db, currentUser]);
 
   useEffect(() => {
@@ -239,6 +300,7 @@ export function AdminWorkspace() {
                 { key: 'pages', label: `${t('Страницы ({n})', { n: enabledMyPagesCount })}` },
                 { key: 'roles', label: t('Роли') },
                 { key: 'users', label: `${t('Люди ({n})', { n: stats.total })}` },
+                { key: 'logins', label: `${t('Входы')} (${loginLogs.length})` },
               ] as const
             ).map((item) => {
               const active = tab === item.key;
@@ -524,7 +586,7 @@ export function AdminWorkspace() {
               </View>
             </View>
           </View>
-        ) : (
+        ) : tab === 'users' ? (
           /* TAB 3: USERS MANAGEMENT */
           <View style={styles.section}>
             <View style={styles.barRow}>
@@ -632,8 +694,11 @@ export function AdminWorkspace() {
                           </View>
                         ) : null}
                       </View>
-                      <Text style={[styles.userHandle, { color: colors.muted }]}>
-                        @{item.username}
+                      <Text style={[styles.userHandle, { color: colors.muted }]} numberOfLines={1}>
+                        @{item.username} ·{' '}
+                        {item.lastLoginAt
+                          ? `${formatLoginTime(item.lastLoginAt)} (${item.loginCount ?? 1})`
+                          : 'Ещё не заходил'}
                       </Text>
                     </View>
 
@@ -669,6 +734,132 @@ export function AdminWorkspace() {
                   </Animated.View>
                 );
               })}
+            </View>
+          </View>
+        ) : (
+          <View style={styles.section}>
+            <View style={styles.barRow}>
+              <View style={styles.loginFiltersRow}>
+                {(
+                  [
+                    { key: 'all', label: 'Все' },
+                    { key: 'success', label: 'Успешные' },
+                    { key: 'failed', label: 'Ошибки' },
+                  ] as const
+                ).map((f) => {
+                  const active = loginFilter === f.key;
+                  return (
+                    <RipplePressable
+                      key={f.key}
+                      onPress={() => setLoginFilter(f.key)}
+                      style={StyleSheet.flatten([
+                        styles.loginFilterChip,
+                        {
+                          backgroundColor: active ? colors.surfaceActive : colors.surface,
+                          borderColor: active ? colors.text : colors.line,
+                        },
+                      ])}>
+                      <Text
+                        style={[
+                          styles.loginFilterText,
+                          { color: active ? colors.text : colors.muted },
+                        ]}>
+                        {f.label}
+                      </Text>
+                    </RipplePressable>
+                  );
+                })}
+              </View>
+
+              <RipplePressable
+                onPress={() => void loadAdminData()}
+                style={StyleSheet.flatten([
+                  styles.editBtn,
+                  { backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+                ])}>
+                <Text style={[styles.editBtnText, { color: colors.text }]}>Обновить</Text>
+              </RipplePressable>
+            </View>
+
+            <View
+              style={[
+                styles.panel,
+                { backgroundColor: colors.surface, borderColor: colors.line },
+              ]}>
+              {loginLogs.filter((l) =>
+                loginFilter === 'all' ? true : loginFilter === 'success' ? l.success : !l.success,
+              ).length === 0 ? (
+                <View style={styles.emptyLogBox}>
+                  <Text style={[styles.emptyLogText, { color: colors.muted }]}>
+                    Записей о входах пока нет.
+                  </Text>
+                </View>
+              ) : (
+                loginLogs
+                  .filter((l) =>
+                    loginFilter === 'all'
+                      ? true
+                      : loginFilter === 'success'
+                        ? l.success
+                        : !l.success,
+                  )
+                  .map((log, index) => (
+                    <View
+                      key={log.id}
+                      style={[
+                        styles.loginLogRow,
+                        index > 0
+                          ? {
+                              borderTopWidth: StyleSheet.hairlineWidth,
+                              borderTopColor: colors.line,
+                            }
+                          : null,
+                      ]}>
+                      <View
+                        style={[
+                          styles.loginStatusDot,
+                          { backgroundColor: log.success ? colors.success : colors.danger },
+                        ]}
+                      />
+                      <View style={styles.userMeta}>
+                        <View style={styles.userNameLine}>
+                          <Text style={[styles.userName, { color: colors.text }]} numberOfLines={1}>
+                            @{log.username}
+                          </Text>
+                          {log.displayName ? (
+                            <Text style={[styles.logDisplayName, { color: colors.muted }]} numberOfLines={1}>
+                              {log.displayName}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <Text style={[styles.userHandle, { color: colors.muted }]} numberOfLines={1}>
+                          {summarizeUserAgent(log.userAgent)}
+                          {log.ipAddress ? ` · ${log.ipAddress}` : ''}
+                        </Text>
+                      </View>
+                      <View style={styles.loginLogRight}>
+                        <View
+                          style={[
+                            styles.rolePill,
+                            {
+                              backgroundColor: log.success ? colors.successBg : colors.dangerBg,
+                            },
+                          ]}>
+                          <Text
+                            style={[
+                              styles.rolePillText,
+                              { color: log.success ? colors.success : colors.danger },
+                            ]}>
+                            {log.success ? 'Вход' : formatFailureReason(log.failureReason)}
+                          </Text>
+                        </View>
+                        <Text style={[styles.loginLogTime, { color: colors.muted }]}>
+                          {formatLoginTime(log.createdAt)}
+                        </Text>
+                      </View>
+                    </View>
+                  ))
+              )}
             </View>
           </View>
         )}
@@ -1058,5 +1249,54 @@ const styles = StyleSheet.create({
   editBtnText: {
     fontSize: 12,
     fontWeight: '600',
+  },
+  loginFiltersRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  loginFilterChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  loginFilterText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  emptyLogBox: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  emptyLogText: {
+    fontSize: 13,
+  },
+  loginLogRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  loginStatusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+  },
+  logDisplayName: {
+    fontSize: 12,
+    fontWeight: '500',
+    flexShrink: 1,
+  },
+  loginLogRight: {
+    alignItems: 'flex-end',
+    gap: 4,
+    flexShrink: 0,
+  },
+  loginLogTime: {
+    fontSize: 11,
+    fontVariant: ['tabular-nums'],
   },
 });

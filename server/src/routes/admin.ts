@@ -1,16 +1,18 @@
 import { zValidator } from '@hono/zod-validator';
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { db } from '../db/index.js';
 import {
+  authLoginLogs,
   focusSessions,
   habits,
   kanbanBoards,
   languages,
   notePages,
   roleFeatures,
+  sessions,
   todos,
   userFeatureOverrides,
   users,
@@ -50,8 +52,79 @@ function formatUser(row: typeof users.$inferSelect) {
 }
 
 adminRouter.get('/users', async (c) => {
-  const rows = await db.select().from(users).orderBy(asc(users.createdAt));
-  return c.json({ users: rows.map(formatUser) });
+  const [rows, successLogs, activeSessions] = await Promise.all([
+    db.select().from(users).orderBy(asc(users.createdAt)),
+    db
+      .select({
+        userId: authLoginLogs.userId,
+        createdAt: authLoginLogs.createdAt,
+      })
+      .from(authLoginLogs)
+      .where(eq(authLoginLogs.success, true))
+      .orderBy(desc(authLoginLogs.createdAt)),
+    db.select({ userId: sessions.userId, expiresAt: sessions.expiresAt }).from(sessions),
+  ]);
+
+  const nowMs = Date.now();
+  const lastLoginByUser = new Map<string, string>();
+  const loginCountByUser = new Map<string, number>();
+  for (const log of successLogs) {
+    if (!log.userId) continue;
+    if (!lastLoginByUser.has(log.userId)) {
+      lastLoginByUser.set(log.userId, log.createdAt);
+    }
+    loginCountByUser.set(log.userId, (loginCountByUser.get(log.userId) ?? 0) + 1);
+  }
+
+  const sessionsByUser = new Map<string, number>();
+  for (const s of activeSessions) {
+    if (new Date(s.expiresAt).getTime() > nowMs) {
+      sessionsByUser.set(s.userId, (sessionsByUser.get(s.userId) ?? 0) + 1);
+    }
+  }
+
+  return c.json({
+    users: rows.map((row) => ({
+      ...formatUser(row),
+      lastLoginAt: lastLoginByUser.get(row.id) ?? null,
+      loginCount: loginCountByUser.get(row.id) ?? 0,
+      activeSessionCount: sessionsByUser.get(row.id) ?? 0,
+    })),
+  });
+});
+
+adminRouter.get('/login-logs', async (c) => {
+  const rawLimit = Number(c.req.query('limit') ?? 100);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(200, Math.floor(rawLimit))) : 100;
+
+  const [logs, allUsers] = await Promise.all([
+    db
+      .select()
+      .from(authLoginLogs)
+      .orderBy(desc(authLoginLogs.createdAt))
+      .limit(limit),
+    db.select({ id: users.id, displayName: users.displayName, role: users.role }).from(users),
+  ]);
+
+  const userMap = new Map(allUsers.map((u) => [u.id, u]));
+
+  return c.json({
+    logs: logs.map((log) => {
+      const u = log.userId ? userMap.get(log.userId) : undefined;
+      return {
+        id: log.id,
+        userId: log.userId,
+        username: log.username,
+        displayName: u?.displayName ?? null,
+        role: u ? (u.role === 'admin' ? 'admin' : 'user') : null,
+        success: log.success,
+        failureReason: log.failureReason,
+        ipAddress: log.ipAddress,
+        userAgent: log.userAgent,
+        createdAt: log.createdAt,
+      };
+    }),
+  });
 });
 
 adminRouter.post(

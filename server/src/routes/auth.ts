@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { db } from '../db/index.js';
 import { apiError, APP_LOCALES, normalizeLocale } from '../i18n/index.js';
-import { sessions, userPagePrefs, users } from '../db/schema.js';
+import { authLoginLogs, sessions, userPagePrefs, users } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { REFRESH_TOKEN_TTL_MS, signAccessToken } from '../lib/jwt.js';
 import {
@@ -25,7 +25,7 @@ import {
   type UserPagePrefsMap,
 } from '../lib/rbac.js';
 import { type AppEnv, requireAuth } from '../middleware/auth.js';
-import { createRateLimiter } from '../middleware/rate-limit.js';
+import { createRateLimiter, getClientIp } from '../middleware/rate-limit.js';
 const authRouter = new Hono<AppEnv>();
 
 const loginRateLimit = createRateLimiter({
@@ -170,6 +170,14 @@ authRouter.post(
     const allowedFeatures = await computeEffectiveFeatures(created.id, 'user');
     const pagePrefs = await getUserPagePrefsMap(created.id);
 
+    await recordLoginEvent({
+      userId: created.id,
+      username: created.username,
+      success: true,
+      ipAddress: getClientIp(c),
+      userAgent: c.req.header('user-agent') ?? '',
+    });
+
     return c.json(
       {
         user: formatUser(created),
@@ -182,6 +190,30 @@ authRouter.post(
     );
   },
 );
+
+async function recordLoginEvent(params: {
+  userId: string | null;
+  username: string;
+  success: boolean;
+  failureReason?: string | null;
+  ipAddress: string;
+  userAgent: string;
+}) {
+  try {
+    await db.insert(authLoginLogs).values({
+      id: createId(),
+      userId: params.userId,
+      username: params.username.slice(0, 64),
+      success: params.success,
+      failureReason: params.failureReason ?? null,
+      ipAddress: params.ipAddress.slice(0, 64),
+      userAgent: params.userAgent.slice(0, 240),
+      createdAt: nowIso(),
+    });
+  } catch {
+    // Audit logging must never break auth flow
+  }
+}
 
 authRouter.post(
   '/login',
@@ -196,18 +228,44 @@ authRouter.post(
   async (c) => {
     const { username, password } = c.req.valid('json');
     const normalized = username.toLowerCase();
+    const ipAddress = getClientIp(c);
+    const userAgent = c.req.header('user-agent') ?? '';
 
     const rows = await db.select().from(users).where(eq(users.username, normalized)).limit(1);
     const row = rows[0];
     if (!row) {
+      await recordLoginEvent({
+        userId: null,
+        username: normalized,
+        success: false,
+        failureReason: 'unknown_user',
+        ipAddress,
+        userAgent,
+      });
       return apiError(c, 'Неверный логин или пароль', 401);
     }
     if (!row.isActive) {
+      await recordLoginEvent({
+        userId: row.id,
+        username: row.username,
+        success: false,
+        failureReason: 'account_disabled',
+        ipAddress,
+        userAgent,
+      });
       return apiError(c, 'Аккаунт отключён администратором', 403);
     }
 
     const valid = await verifyPassword(password, row.passwordHash, row.passwordSalt);
     if (!valid) {
+      await recordLoginEvent({
+        userId: row.id,
+        username: row.username,
+        success: false,
+        failureReason: 'invalid_password',
+        ipAddress,
+        userAgent,
+      });
       return apiError(c, 'Неверный логин или пароль', 401);
     }
 
@@ -215,6 +273,14 @@ authRouter.post(
     const tokens = await issueSessionTokens(row.id, role);
     const allowedFeatures = await computeEffectiveFeatures(row.id, role);
     const pagePrefs = await getUserPagePrefsMap(row.id);
+
+    await recordLoginEvent({
+      userId: row.id,
+      username: row.username,
+      success: true,
+      ipAddress,
+      userAgent,
+    });
 
     return c.json({
       user: formatUser(row),

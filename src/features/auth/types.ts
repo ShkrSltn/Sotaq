@@ -10,8 +10,24 @@ export type UserRecord = {
   locale: 'ru' | 'en' | 'tr';
   isActive: boolean;
   isPrimaryAdmin?: boolean;
+  lastLoginAt?: string | null;
+  loginCount?: number;
+  activeSessionCount?: number;
   createdAt: string;
   updatedAt: string;
+};
+
+export type LoginLogRecord = {
+  id: string;
+  userId: string | null;
+  username: string;
+  displayName: string | null;
+  role: UserRole | null;
+  success: boolean;
+  failureReason: string | null;
+  ipAddress: string;
+  userAgent: string;
+  createdAt: string;
 };
 
 export type ControllableFeatureKey = Exclude<FeatureKey, 'home' | 'admin'>;

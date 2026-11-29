@@ -98,6 +98,24 @@ export const userAiSettings = pgTable('user_ai_settings', {
   updatedAt: text('updated_at').notNull(),
 });
 
+export const authLoginLogs = pgTable(
+  'auth_login_logs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    username: text('username').notNull(),
+    success: boolean('success').notNull(),
+    failureReason: text('failure_reason'),
+    ipAddress: text('ip_address').notNull().default(''),
+    userAgent: text('user_agent').notNull().default(''),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => [
+    index('idx_auth_login_logs_created').on(table.createdAt),
+    index('idx_auth_login_logs_user').on(table.userId, table.createdAt),
+  ],
+);
+
 // ============================================================================
 // 2. KANBAN
 // ============================================================================

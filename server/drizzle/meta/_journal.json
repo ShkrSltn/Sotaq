@@ -29,6 +29,13 @@
       "when": 1795972000000,
       "tag": "0003_kanban_board_accent",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795976000000,
+      "tag": "0004_login_audit",
+      "breakpoints": true
     }
   ]
 }

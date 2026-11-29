@@ -3,6 +3,7 @@ import {
   CONTROLLABLE_FEATURE_KEYS,
   type ControllableFeatureKey,
   type FeatureAccessMap,
+  type LoginLogRecord,
   type ModuleDataCounts,
   type RoleFeatureMatrix,
   type UserFeatureOverridesMap,
@@ -179,6 +180,11 @@ export async function computeEffectiveFeatures(
 export async function listUsers(_db?: DbHandle): Promise<UserRecord[]> {
   const res = await apiClient.get<{ users: UserRecord[] }>('/admin/users');
   return res.users;
+}
+
+export async function listLoginLogs(_db?: DbHandle, limit = 100): Promise<LoginLogRecord[]> {
+  const res = await apiClient.get<{ logs: LoginLogRecord[] }>(`/admin/login-logs?limit=${limit}`);
+  return res.logs;
 }
 
 export async function createUserByAdmin(

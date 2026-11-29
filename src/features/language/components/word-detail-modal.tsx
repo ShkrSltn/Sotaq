@@ -289,7 +289,7 @@ function WordDetailModalContent({
                       ]}
                     />
                     <Text style={[styles.statusPillText, { color: sc.fg }]}>
-                      {VOCAB_STATUS_META[item].label}
+                      {t(VOCAB_STATUS_META[item].label)}
                     </Text>
                   </RipplePressable>
                 );
@@ -421,9 +421,7 @@ function WordDetailModalContent({
                   ) : (
                     <View style={styles.aiBtnRow}>
                       <AppIcon name="sparkles" size="xs" color={colors.text} />
-                      <Text style={[styles.aiSmallBtnText, { color: colors.text }]}>
-                        Примеры от ИИ
-                      </Text>
+                      <Text style={[styles.aiSmallBtnText, { color: colors.text }]}>{t('Примеры от ИИ')}</Text>
                     </View>
                   )}
                 </RipplePressable>
@@ -431,9 +429,7 @@ function WordDetailModalContent({
 
               <View style={styles.examplesList}>
                 {word.examples.length === 0 ? (
-                  <Text style={[styles.emptyHint, { color: colors.muted }]}>
-                    Примеров пока нет — сгенерируйте через ИИ или добавьте свой ниже.
-                  </Text>
+                  <Text style={[styles.emptyHint, { color: colors.muted }]}>{t('Примеров пока нет — сгенерируйте через ИИ или добавьте свой ниже.')}</Text>
                 ) : (
                   word.examples.map((ex, idx) => {
                     const dropPos =

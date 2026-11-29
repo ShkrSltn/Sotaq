@@ -115,9 +115,9 @@ export const HabitGridYear = memo(function HabitGridYear({
           seenMonths.add(m);
           const prevLabel = labels[labels.length - 1];
           if (!prevLabel || colIdx - prevLabel.colIndex >= 2) {
-            labels.push({ colIndex: colIdx, label: SHORT_MONTHS_RU[m] });
+            labels.push({ colIndex: colIdx, label: t(SHORT_MONTHS_RU[m]) });
           } else {
-            labels.push({ colIndex: colIdx + 1, label: SHORT_MONTHS_RU[m] });
+            labels.push({ colIndex: colIdx + 1, label: t(SHORT_MONTHS_RU[m]) });
           }
         }
 
@@ -206,7 +206,7 @@ export const HabitGridYear = memo(function HabitGridYear({
       <View style={[styles.monthLabelsRow, { marginLeft: axisWidth + 6, width: gridTotalWidth }]}>
         {monthLabels.map((item) => (
           <Text
-            key={`${item.label}-${item.colIndex}`}
+            key={`${t(item.label)}-${item.colIndex}`}
             style={[
               styles.monthLabel,
               {
@@ -214,7 +214,7 @@ export const HabitGridYear = memo(function HabitGridYear({
                 left: item.colIndex * colStep,
               },
             ]}>
-            {item.label}
+            {t(item.label)}
           </Text>
         ))}
       </View>

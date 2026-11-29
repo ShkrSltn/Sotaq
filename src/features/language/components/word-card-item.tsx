@@ -231,7 +231,7 @@ export function WordCardItem({
                   ]}
                 />
                 <Text style={[styles.statusBadgeText, { color: statusColors.fg }]}>
-                  {VOCAB_STATUS_META[word.status].label}
+                  {t(VOCAB_STATUS_META[word.status].label)}
                 </Text>
               </RipplePressable>
             </View>
@@ -319,7 +319,7 @@ export function WordCardItem({
                   active ? { backgroundColor: colors.surfaceActive } : null,
                 ])}>
                 <View style={[styles.statusDot, { backgroundColor: meta.dotColor }]} />
-                <Text style={[styles.menuRowText, { color: colors.text }]}>{meta.label}</Text>
+                <Text style={[styles.menuRowText, { color: colors.text }]}>{t(meta.label)}</Text>
                 {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
               </RipplePressable>
             );

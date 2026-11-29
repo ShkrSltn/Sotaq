@@ -59,7 +59,7 @@ export function DailyFocusBarChart({
       ]}>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleCol}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{'Фокус по дням'}</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Фокус по дням')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
             {formatDurationCompact(totalRangeMinutes)} за {range} дн.
             {totalRangeAbandoned > 0 ? ` · ${totalRangeAbandoned} срыв.` : ''}
@@ -276,11 +276,11 @@ export function DailyFocusBarChart({
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: colors.accent }]} />
-          <Text style={[styles.legendText, { color: colors.muted }]}>{'Завершено'}</Text>
+          <Text style={[styles.legendText, { color: colors.muted }]}>{t('Завершено')}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: colors.danger }]} />
-          <Text style={[styles.legendText, { color: colors.muted }]}>{'Срыв'}</Text>
+          <Text style={[styles.legendText, { color: colors.muted }]}>{t('Срыв')}</Text>
         </View>
       </View>
     </View>
@@ -354,10 +354,8 @@ export function DisciplineDonutCard({
       ]}>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleCol}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{'Завершено vs Брошено'}</Text>
-          <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
-            Надёжность и кривая индекса дисциплины
-          </Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Завершено vs Брошено')}</Text>
+          <Text style={[styles.cardSubtitle, { color: colors.muted }]}>{t('Надёжность и кривая индекса дисциплины')}</Text>
         </View>
       </View>
 
@@ -405,7 +403,7 @@ export function DisciplineDonutCard({
               <Text style={[styles.donutPct, { color: colors.text }]}>
                 {totalAttempts > 0 ? `${analytics.completionRate}%` : '—'}
               </Text>
-              <Text style={[styles.donutSub, { color: colors.muted }]}>{'до конца'}</Text>
+              <Text style={[styles.donutSub, { color: colors.muted }]}>{t('до конца')}</Text>
             </View>
           </View>
 
@@ -428,7 +426,7 @@ export function DisciplineDonutCard({
         {/* Right: Discipline Trend Sparkline */}
         <View style={styles.sparkCol}>
           <View style={styles.sparkHeaderRow}>
-            <Text style={[styles.sparkTitle, { color: colors.muted }]}>{'Тренд дисциплины'}</Text>
+            <Text style={[styles.sparkTitle, { color: colors.muted }]}>{t('Тренд дисциплины')}</Text>
             <Text style={[styles.sparkScoreNow, { color: trendColor }]}>
               {analytics.disciplineScore}/100
             </Text>
@@ -492,7 +490,7 @@ export function DisciplineDonutCard({
               ? `Серия срывов (${analytics.consecutiveAbandons} подряд) — дисциплина быстро падает`
               : analytics.currentCombo >= 3
                 ? `Отличный темп: комбо ×${analytics.currentCombo} без срывов`
-                : 'Зелёные точки — завершённые, красные — брошенные'}
+                : t('Зелёные точки — завершённые, красные — брошенные')}
           </Text>
         </View>
       </View>
@@ -503,19 +501,19 @@ export function DisciplineDonutCard({
           <Text style={[styles.miniStatVal, { color: colors.text }]}>
             {formatDurationCompact(analytics.totalCompletedMinutes)}
           </Text>
-          <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{'Всего фокуса'}</Text>
+          <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{t('Всего фокуса')}</Text>
         </View>
         <View style={[styles.miniStatCell, { backgroundColor: colors.surfaceSubtle }]}>
           <Text style={[styles.miniStatVal, { color: colors.text }]}>
             {avgMinutes > 0 ? `${avgMinutes}м` : '—'}
           </Text>
-          <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{'Средняя сессия'}</Text>
+          <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{t('Средняя сессия')}</Text>
         </View>
         <View style={[styles.miniStatCell, { backgroundColor: colors.surfaceSubtle }]}>
           <Text style={[styles.miniStatVal, { color: colors.text }]}>
             ×{analytics.bestCombo}
           </Text>
-          <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{'Лучшее комбо'}</Text>
+          <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{t('Лучшее комбо')}</Text>
         </View>
       </View>
     </View>
@@ -548,11 +546,11 @@ export function ProductivityBreakdownCard({
       ]}>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleCol}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{'Пики времени и задачи'}</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Пики времени и задачи')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
             {peakHour && peakHour.minutes > 0
               ? `Лучше всего идёт: ${peakHour.label.toLowerCase()} (${peakHour.range})`
-              : 'Появится после первых завершённых сессий'}
+              : t('Появится после первых завершённых сессий')}
           </Text>
         </View>
       </View>
@@ -589,13 +587,9 @@ export function ProductivityBreakdownCard({
 
       {/* Top Linked Tasks */}
       <View style={[styles.tasksDivider, { borderTopColor: colors.line }]}>
-        <Text style={[styles.subSectionLabel, { color: colors.muted }]}>
-          ТОП ЗАДАЧ ПО ФОКУСУ
-        </Text>
+        <Text style={[styles.subSectionLabel, { color: colors.muted }]}>{t('ТОП ЗАДАЧ ПО ФОКУСУ')}</Text>
         {analytics.topTasks.length === 0 ? (
-          <Text style={[styles.emptyHint, { color: colors.muted }]}>
-            Привязывай задачи или карточки Канбана к таймеру — здесь появится распределение времени.
-          </Text>
+          <Text style={[styles.emptyHint, { color: colors.muted }]}>{t('Привязывай задачи или карточки Канбана к таймеру — здесь появится распределение времени.')}</Text>
         ) : (
           <View style={styles.breakdownSection}>
             {analytics.topTasks.map((task) => {
@@ -676,7 +670,7 @@ export function FocusHeatmapCard({
       ]}>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleCol}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{'Ритм за 28 дней'}</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Ритм за 28 дней')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
             Активных дней: {activeDaysCount} из 28 · Лучшая серия: {analytics.bestDayStreak} дн.
           </Text>
@@ -718,19 +712,19 @@ export function FocusHeatmapCard({
       <View style={styles.legendRow}>
         <View style={styles.legendItem}>
           <View style={[styles.legendSquare, { backgroundColor: colors.surfaceSubtle }]} />
-          <Text style={[styles.legendText, { color: colors.muted }]}>{'0м'}</Text>
+          <Text style={[styles.legendText, { color: colors.muted }]}>{t('0м')}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendSquare, { backgroundColor: `${colors.success}55` }]} />
-          <Text style={[styles.legendText, { color: colors.muted }]}>{'Частично'}</Text>
+          <Text style={[styles.legendText, { color: colors.muted }]}>{t('Частично')}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendSquare, { backgroundColor: colors.success }]} />
-          <Text style={[styles.legendText, { color: colors.muted }]}>{'Цель'}</Text>
+          <Text style={[styles.legendText, { color: colors.muted }]}>{t('Цель')}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: colors.danger }]} />
-          <Text style={[styles.legendText, { color: colors.muted }]}>{'Были срывы'}</Text>
+          <Text style={[styles.legendText, { color: colors.muted }]}>{t('Были срывы')}</Text>
         </View>
       </View>
     </View>

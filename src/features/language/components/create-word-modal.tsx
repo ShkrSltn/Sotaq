@@ -279,7 +279,7 @@ function CreateWordModalContent({
                           styles.statusChipText,
                           { color: selected ? colors.text : colors.muted },
                         ]}>
-                        {meta.label}
+                        {t(meta.label)}
                       </Text>
                     </RipplePressable>
                   );

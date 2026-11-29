@@ -275,7 +275,7 @@ function FlashcardStudyModalContent({
                         styles.deckPillText,
                         { color: active ? colors.text : colors.muted },
                       ]}>
-                      {item.label}
+                      {t(item.label)}
                     </Text>
                   </RipplePressable>
                 );
@@ -359,7 +359,7 @@ function FlashcardStudyModalContent({
                         ]}
                       />
                       <Text style={[styles.statusLabel, { color: colors.muted }]}>
-                        {VOCAB_STATUS_META[currentWord.status].label} · повторов: {currentWord.reviewCount}
+                        {t(VOCAB_STATUS_META[currentWord.status].label)} · повторов: {currentWord.reviewCount}
                       </Text>
                     </View>
 
@@ -517,9 +517,7 @@ function FlashcardStudyModalContent({
                       styles.revealBtn,
                       { backgroundColor: colors.accent },
                     ])}>
-                    <Text style={[styles.revealBtnText, { color: colors.accentText }]}>
-                      Показать ответ
-                    </Text>
+                    <Text style={[styles.revealBtnText, { color: colors.accentText }]}>{t('Показать ответ')}</Text>
                   </RipplePressable>
                 ) : (
                   <View style={styles.rateRow}>

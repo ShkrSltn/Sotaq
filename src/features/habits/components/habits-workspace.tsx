@@ -475,9 +475,7 @@ export function HabitsWorkspace() {
           {isDesktop ? (
             <View style={styles.titleBlock}>
               <Text style={[styles.title, { color: colors.text }]}>{t('Привычки')}</Text>
-              <Text style={[styles.subtitle, { color: colors.muted }]}>
-                Карта ритма по дням
-              </Text>
+              <Text style={[styles.subtitle, { color: colors.muted }]}>{t('Карта ритма по дням')}</Text>
             </View>
           ) : null}
 
@@ -537,7 +535,7 @@ export function HabitsWorkspace() {
                       styles.modeSwitchText,
                       { color: active ? colors.text : colors.muted },
                     ]}>
-                    {item.label}
+                    {t(item.label)}
                   </Text>
                 </RipplePressable>
               );
@@ -622,12 +620,8 @@ export function HabitsWorkspace() {
               <View style={[styles.emptyIconBox, { backgroundColor: colors.surfaceSubtle }]}>
                 <AppIcon name="flame" size="lg" color={colors.muted} />
               </View>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                Пока нет ни одной привычки
-              </Text>
-              <Text style={[styles.emptyDesc, { color: colors.muted }]}>
-                Создай первую привычку — каждый выполненный день зажжёт ячейку на карте Вороного.
-              </Text>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>{t('Пока нет ни одной привычки')}</Text>
+              <Text style={[styles.emptyDesc, { color: colors.muted }]}>{t('Создай первую привычку — каждый выполненный день зажжёт ячейку на карте Вороного.')}</Text>
               <RipplePressable
                 onPress={() => setDialog({ open: true, mode: 'create', habit: null })}
                 style={StyleSheet.flatten([
@@ -635,9 +629,7 @@ export function HabitsWorkspace() {
                   { backgroundColor: colors.accent },
                 ])}>
                 <AppIcon name="plus" size="xs" color={colors.accentText} />
-                <Text style={[styles.emptyCtaText, { color: colors.accentText }]}>
-                  Создать привычку
-                </Text>
+                <Text style={[styles.emptyCtaText, { color: colors.accentText }]}>{t('Создать привычку')}</Text>
               </RipplePressable>
             </View>
           ) : (
@@ -820,9 +812,7 @@ export function HabitsWorkspace() {
                             <Text style={[styles.footerStatVal, { color: colors.warning }]}>
                               {yearStats.currentStreak} дн.
                             </Text>
-                            <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                              текущая серия
-                            </Text>
+                            <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('текущая серия')}</Text>
                           </View>
 
                           <View
@@ -833,17 +823,13 @@ export function HabitsWorkspace() {
                             <Text style={[styles.footerStatVal, { color: colors.success }]}>
                               {yearStats.bestStreak} дн.
                             </Text>
-                            <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                              лучшая серия
-                            </Text>
+                            <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('лучшая серия')}</Text>
                           </View>
                         </View>
 
                         {/* Per-habit breakdown for this month */}
                         <View style={styles.perHabitSection}>
-                          <Text style={[styles.perHabitHeading, { color: colors.muted }]}>
-                            ПРИВЫЧКИ В ЭТОМ МЕСЯЦЕ
-                          </Text>
+                          <Text style={[styles.perHabitHeading, { color: colors.muted }]}>{t('ПРИВЫЧКИ В ЭТОМ МЕСЯЦЕ')}</Text>
                           <View style={styles.perHabitList}>
                             {monthBreakdown.perHabit.map(({ habit, count, pct }) => {
                               const isSelected = activeSelectedHabitId === habit.id;
@@ -951,9 +937,7 @@ export function HabitsWorkspace() {
                           <Text style={[styles.footerStatVal, { color: colors.warning }]}>
                             {yearStats.currentStreak} дн.
                           </Text>
-                          <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                            серия
-                          </Text>
+                          <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('серия')}</Text>
                         </View>
 
                         <View
@@ -964,9 +948,7 @@ export function HabitsWorkspace() {
                           <Text style={[styles.footerStatVal, { color: colors.success }]}>
                             {yearStats.bestStreak} дн.
                           </Text>
-                          <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                            рекорд
-                          </Text>
+                          <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('рекорд')}</Text>
                         </View>
                       </View>
                     </View>
@@ -1026,9 +1008,7 @@ export function HabitsWorkspace() {
                         <Text style={[styles.footerStatVal, { color: colors.warning }]}>
                           {yearStats.currentStreak} дн.
                         </Text>
-                        <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                          текущая серия
-                        </Text>
+                        <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('текущая серия')}</Text>
                       </View>
 
                       <View
@@ -1036,9 +1016,7 @@ export function HabitsWorkspace() {
                         <Text style={[styles.footerStatVal, { color: colors.success }]}>
                           {yearStats.bestStreak} дн.
                         </Text>
-                        <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                          лучшая серия
-                        </Text>
+                        <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('лучшая серия')}</Text>
                       </View>
                     </View>
                   </View>
@@ -1085,10 +1063,10 @@ export function HabitsWorkspace() {
                 </View>
                 <View style={styles.stylePopoverTexts}>
                   <Text style={[styles.stylePopoverTitle, { color: colors.text }]}>
-                    {item.label}
+                    {t(item.label)}
                   </Text>
                   <Text style={[styles.stylePopoverSub, { color: colors.muted }]} numberOfLines={1}>
-                    {item.subtitle}
+                    {t(item.subtitle)}
                   </Text>
                 </View>
                 {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
@@ -1267,9 +1245,7 @@ export function HabitsWorkspace() {
                           styles.dayModalDoneBtn,
                           { backgroundColor: colors.surfaceSubtle },
                         ])}>
-                        <Text style={[styles.dayModalDoneText, { color: colors.text }]}>
-                          Готово
-                        </Text>
+                        <Text style={[styles.dayModalDoneText, { color: colors.text }]}>{t('Готово')}</Text>
                       </RipplePressable>
                     </View>
                   ) : null}

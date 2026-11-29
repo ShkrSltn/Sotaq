@@ -144,9 +144,7 @@ export default function LoginScreen() {
                   style={[
                     styles.modeTabText,
                     { color: activeTab === 'login' ? colors.text : colors.muted },
-                  ]}>
-                  Вход
-                </Text>
+                  ]}>{t('Вход')}</Text>
               </Pressable>
               <Pressable
                 onPress={() => switchTab('register')}
@@ -160,9 +158,7 @@ export default function LoginScreen() {
                   style={[
                     styles.modeTabText,
                     { color: activeTab === 'register' ? colors.text : colors.muted },
-                  ]}>
-                  Регистрация
-                </Text>
+                  ]}>{t('Регистрация')}</Text>
               </Pressable>
             </View>
           ) : null}

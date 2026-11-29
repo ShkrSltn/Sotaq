@@ -128,7 +128,7 @@ export function DatePickerField({ value, onChange, label = t('Дата') }: Prop
           const selected = value === preset.value;
           return (
             <RipplePressable
-              key={preset.label}
+              key={t(preset.label)}
               onPress={() => handleSelectDate(selected ? null : preset.value)}
               style={StyleSheet.flatten([
                 styles.pill,
@@ -142,7 +142,7 @@ export function DatePickerField({ value, onChange, label = t('Дата') }: Prop
                   styles.pillText,
                   { color: selected ? colors.accentText : colors.text },
                 ]}>
-                {preset.label}
+                {t(preset.label)}
               </Text>
             </RipplePressable>
           );
@@ -207,7 +207,7 @@ export function DatePickerField({ value, onChange, label = t('Дата') }: Prop
             </RipplePressable>
 
             <Text style={[styles.monthTitle, { color: colors.text }]}>
-              {MONTHS_RU[viewYm.month]} {viewYm.year}
+              {t(MONTHS_RU[viewYm.month])} {viewYm.year}
             </Text>
 
             <RipplePressable
@@ -224,7 +224,7 @@ export function DatePickerField({ value, onChange, label = t('Дата') }: Prop
           <View style={styles.weekdaysRow}>
             {WEEKDAYS_RU.map((day) => (
               <Text key={day} style={[styles.weekdayText, { color: colors.muted }]}>
-                {day}
+                {t(day)}
               </Text>
             ))}
           </View>

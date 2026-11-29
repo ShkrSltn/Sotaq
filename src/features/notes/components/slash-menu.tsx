@@ -138,9 +138,7 @@ export function SlashMenu({
           <>
             <Text style={[styles.groupCaption, { color: colors.muted }]}>{t('Базовые блоки')}</Text>
             {basicItems.map((item, idx) => renderItem(item, idx))}
-            <Text style={[styles.groupCaption, styles.groupSpacer, { color: colors.muted }]}>
-              Выделение и структура
-            </Text>
+            <Text style={[styles.groupCaption, styles.groupSpacer, { color: colors.muted }]}>{t('Выделение и структура')}</Text>
             {accentItems.map((item, idx) => renderItem(item, basicItems.length + idx))}
           </>
         ) : (

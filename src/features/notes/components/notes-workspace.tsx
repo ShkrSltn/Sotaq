@@ -1191,9 +1191,7 @@ export function NotesWorkspace() {
                     ])}
                   >
                     <AppIcon name="arrowLeft" size="xs" color={colors.text} />
-                    <Text style={[styles.backBtnText, { color: colors.text }]}>
-                      Страницы
-                    </Text>
+                    <Text style={[styles.backBtnText, { color: colors.text }]}>{t('Страницы')}</Text>
                   </RipplePressable>
                 )}
 
@@ -1399,9 +1397,7 @@ export function NotesWorkspace() {
                       >
                         <Text
                           style={[styles.coverBtnText, { color: colors.text }]}
-                        >
-                          Обложка
-                        </Text>
+                        >{t('Обложка')}</Text>
                       </RipplePressable>
                     </View>
                     <RipplePressable
@@ -1418,9 +1414,7 @@ export function NotesWorkspace() {
                     >
                       <Text
                         style={[styles.coverBtnText, { color: colors.muted }]}
-                      >
-                        Убрать
-                      </Text>
+                      >{t('Убрать')}</Text>
                     </RipplePressable>
                   </View>
                 </View>
@@ -1497,9 +1491,7 @@ export function NotesWorkspace() {
                                 styles.headerGhostText,
                                 { color: colors.muted },
                               ]}
-                            >
-                              Добавить обложку
-                            </Text>
+                            >{t('Добавить обложку')}</Text>
                           </RipplePressable>
                         </View>
                       ) : null}
@@ -1518,9 +1510,7 @@ export function NotesWorkspace() {
                             styles.headerGhostText,
                             { color: colors.muted },
                           ]}
-                        >
-                          Подстраница
-                        </Text>
+                        >{t('Подстраница')}</Text>
                       </RipplePressable>
                     </View>
                   </View>
@@ -1738,9 +1728,7 @@ export function NotesWorkspace() {
                       },
                     ]}
                   >
-                    <Text style={[styles.tailHint, { color: colors.muted }]}>
-                      Нажмите, чтобы продолжить, или введите / для команд…
-                    </Text>
+                    <Text style={[styles.tailHint, { color: colors.muted }]}>{t('Нажмите, чтобы продолжить, или введите / для команд…')}</Text>
                   </Pressable>
                 </WebDragBox>
 
@@ -1758,9 +1746,7 @@ export function NotesWorkspace() {
                   >
                     <Text
                       style={[styles.subpagesLabel, { color: colors.muted }]}
-                    >
-                      Вложенные страницы
-                    </Text>
+                    >{t('Вложенные страницы')}</Text>
                     <View style={styles.subpagesList}>
                       {childPages.map((child) => (
                         <RipplePressable
@@ -1814,9 +1800,7 @@ export function NotesWorkspace() {
                 >
                   <Text
                     style={[styles.mobileReorderHint, { color: colors.muted }]}
-                  >
-                    Меняйте порядок и вложенность блоков
-                  </Text>
+                  >{t('Меняйте порядок и вложенность блоков')}</Text>
                   <RipplePressable
                     onPress={() => setMobileReorderMode(false)}
                     style={StyleSheet.flatten([
@@ -1829,9 +1813,7 @@ export function NotesWorkspace() {
                         styles.reorderDoneText,
                         { color: colors.accentText },
                       ]}
-                    >
-                      Готово
-                    </Text>
+                    >{t('Готово')}</Text>
                   </RipplePressable>
                 </View>
               ) : (
@@ -1966,7 +1948,7 @@ export function NotesWorkspace() {
                       return (
                         <RipplePressable
                           key={item.type}
-                          accessibilityLabel={item.label}
+                          accessibilityLabel={t(item.label)}
                           onPress={() => handleMobileFormat(item.type)}
                           style={StyleSheet.flatten([
                             styles.toolChip,
@@ -2138,9 +2120,7 @@ export function NotesWorkspace() {
               ]}
             >
               <AppIcon name="filePlus" size="xs" color={colors.muted} />
-              <Text style={[styles.optionLabel, { color: colors.text }]}>
-                Добавить подстраницу
-              </Text>
+              <Text style={[styles.optionLabel, { color: colors.text }]}>{t('Добавить подстраницу')}</Text>
             </Pressable>
 
             <Pressable
@@ -2154,9 +2134,7 @@ export function NotesWorkspace() {
               ]}
             >
               <AppIcon name="copy" size="xs" color={colors.muted} />
-              <Text style={[styles.optionLabel, { color: colors.text }]}>
-                Дублировать страницу
-              </Text>
+              <Text style={[styles.optionLabel, { color: colors.text }]}>{t('Дублировать страницу')}</Text>
             </Pressable>
 
             <Pressable
@@ -2215,7 +2193,7 @@ export function NotesWorkspace() {
                   ])}
                 >
                   <Text style={[styles.coverChipText, { color: colors.text }]}>
-                    {preset.label}
+                    {t(preset.label)}
                   </Text>
                 </RipplePressable>
               );

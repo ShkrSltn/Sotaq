@@ -111,9 +111,9 @@ function CreateTodoModalContent({
           ) : null}
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>{'Новая задача'}</Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Новая задача')}</Text>
             <RipplePressable
-              accessibilityLabel={'Закрыть'}
+              accessibilityLabel={t('Закрыть')}
               onPress={onClose}
               style={StyleSheet.flatten([
                 styles.iconCloseBtn,
@@ -132,7 +132,7 @@ function CreateTodoModalContent({
               onChangeText={setTitle}
               onSubmitEditing={handleSubmit}
               autoFocus
-              placeholder={'Что нужно сделать?'}
+              placeholder={t('Что нужно сделать?')}
               placeholderTextColor={colors.muted}
               returnKeyType="done"
               style={[styles.titleInput, { color: colors.text }]}
@@ -141,7 +141,7 @@ function CreateTodoModalContent({
             <TextInput
               value={notes}
               onChangeText={setNotes}
-              placeholder={'Заметка, контекст или детали (необязательно)…'}
+              placeholder={t('Заметка, контекст или детали (необязательно)…')}
               placeholderTextColor={colors.muted}
               multiline
               textAlignVertical="top"
@@ -158,7 +158,7 @@ function CreateTodoModalContent({
             {/* List Picker */}
             {lists.length > 0 ? (
               <View style={styles.fieldGroup}>
-                <Text style={[styles.fieldLabel, { color: colors.muted }]}>{'Список'}</Text>
+                <Text style={[styles.fieldLabel, { color: colors.muted }]}>{t('Список')}</Text>
                 <View style={styles.pillRow}>
                   {lists.map((item) => {
                     const selected = listId === item.id;
@@ -203,7 +203,7 @@ function CreateTodoModalContent({
                 styles.footerBtn,
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
-              <Text style={[styles.footerBtnText, { color: colors.text }]}>{'Отмена'}</Text>
+              <Text style={[styles.footerBtnText, { color: colors.text }]}>{t('Отмена')}</Text>
             </RipplePressable>
 
             <RipplePressable
@@ -216,9 +216,7 @@ function CreateTodoModalContent({
                 !canSubmit ? styles.disabled : null,
               ])}>
               <AppIcon name="plus" size="xs" color={colors.accentText} />
-              <Text style={[styles.footerBtnText, { color: colors.accentText }]}>
-                Создать задачу
-              </Text>
+              <Text style={[styles.footerBtnText, { color: colors.accentText }]}>{t('Создать задачу')}</Text>
             </RipplePressable>
           </View>
         </Animated.View>

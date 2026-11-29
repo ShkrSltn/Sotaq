@@ -256,7 +256,7 @@ export default function HomeScreen() {
 
   const now = new Date();
   const greeting = getGreetingByHour(now.getHours());
-  const dateLabel = `${WEEKDAYS_FULL_RU[now.getDay()]}, ${formatDateKeyRu(todayKey())}`;
+  const dateLabel = `${t(WEEKDAYS_FULL_RU[now.getDay()])}, ${formatDateKeyRu(todayKey())}`;
 
   const habitsDoneCount = data.habits.filter((h) => h.completedToday).length;
   const habitsTotal = data.habits.length;
@@ -392,7 +392,7 @@ export default function HomeScreen() {
                 </View>
               ) : null}
               <Text style={[styles.planRowSub, { color: colors.muted }]} numberOfLines={1}>
-                {item.subtitle}
+                {t(item.subtitle)}
               </Text>
               {item.isOverdue && item.dueDate ? (
                 <Text style={[styles.overdueDateTag, { color: colors.danger }]}>
@@ -627,9 +627,7 @@ export default function HomeScreen() {
               { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
             ])}>
             <AppIcon name="plus" size="xs" color={colors.text} />
-            <Text style={[styles.emptyInlineText, { color: colors.text }]}>
-              Добавить первую привычку
-            </Text>
+            <Text style={[styles.emptyInlineText, { color: colors.text }]}>{t('Добавить первую привычку')}</Text>
           </RipplePressable>
         ) : (
           <View style={styles.habitsWrap}>
@@ -908,9 +906,7 @@ export default function HomeScreen() {
           </View>
           <View style={styles.cardHeaderTitles}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Заметки')}</Text>
-            <Text style={[styles.cardCaption, { color: colors.muted }]}>
-              Недавние страницы
-            </Text>
+            <Text style={[styles.cardCaption, { color: colors.muted }]}>{t('Недавние страницы')}</Text>
           </View>
         </RipplePressable>
 
@@ -935,9 +931,7 @@ export default function HomeScreen() {
               { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
             ])}>
             <AppIcon name="plus" size="xs" color={colors.text} />
-            <Text style={[styles.emptyInlineText, { color: colors.text }]}>
-              Создать первую заметку
-            </Text>
+            <Text style={[styles.emptyInlineText, { color: colors.text }]}>{t('Создать первую заметку')}</Text>
           </RipplePressable>
         ) : (
           <View
@@ -1119,9 +1113,7 @@ export default function HomeScreen() {
                         styles.captureSubmitBtn,
                         { backgroundColor: colors.accent },
                       ])}>
-                      <Text style={[styles.captureSubmitText, { color: colors.accentText }]}>
-                        Добавить
-                      </Text>
+                      <Text style={[styles.captureSubmitText, { color: colors.accentText }]}>{t('Добавить')}</Text>
                     </RipplePressable>
                   ) : null}
                 </View>

@@ -273,9 +273,7 @@ export function SentenceCardItem({
                       </Text>
                     </RipplePressable>
                   ) : (
-                    <Text style={[styles.allSavedText, { color: colors.success }]}>
-                      Все в словаре
-                    </Text>
+                    <Text style={[styles.allSavedText, { color: colors.success }]}>{t('Все в словаре')}</Text>
                   )}
                 </View>
 
@@ -304,13 +302,11 @@ export function SentenceCardItem({
                           {savedWord && st ? (
                             <View style={[styles.tokenBadge, { backgroundColor: st.bg }]}>
                               <Text style={[styles.tokenBadgeText, { color: st.fg }]}>
-                                {VOCAB_STATUS_META[savedWord.status].label}
+                                {t(VOCAB_STATUS_META[savedWord.status].label)}
                               </Text>
                             </View>
                           ) : (
-                            <Text style={[styles.tokenPlus, { color: colors.muted }]}>
-                              + словарь
-                            </Text>
+                            <Text style={[styles.tokenPlus, { color: colors.muted }]}>{t('+ словарь')}</Text>
                           )}
                         </View>
                         <Text style={[styles.tokenMeta, { color: colors.muted }]}>
@@ -331,9 +327,7 @@ export function SentenceCardItem({
             {/* Grammar rules */}
             {sentence.rules.length > 0 ? (
               <View style={styles.subBlock}>
-                <Text style={[styles.subBlockLabel, { color: colors.muted }]}>
-                  Правила и грамматика
-                </Text>
+                <Text style={[styles.subBlockLabel, { color: colors.muted }]}>{t('Правила и грамматика')}</Text>
                 <View style={styles.rulesList}>
                   {sentence.rules.map((rule, idx) => (
                     <View

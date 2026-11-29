@@ -91,9 +91,7 @@ export function VoronoiYearMap({
               : t('Нажми на заголовок месяца, чтобы открыть его крупно')}
           </Text>
         ) : (
-          <Text style={[styles.hoverHint, { color: colors.muted }]}>
-            Тап по месяцу — открыть
-          </Text>
+          <Text style={[styles.hoverHint, { color: colors.muted }]}>{t('Тап по месяцу — открыть')}</Text>
         )}
       </View>
 

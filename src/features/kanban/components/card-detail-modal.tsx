@@ -337,9 +337,7 @@ function CardDetailModalContent({
                       style={[
                         styles.pillText,
                         { color: colorId === null ? colors.accentText : colors.muted },
-                      ]}>
-                      Без цвета
-                    </Text>
+                      ]}>{t('Без цвета')}</Text>
                   </RipplePressable>
                   {boardColors.map((item) => {
                     const selected = colorId === item.id;

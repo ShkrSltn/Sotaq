@@ -397,9 +397,7 @@ export function PageTree({
             { backgroundColor: colors.surfaceSubtle },
           ])}>
           <AppIcon name="search" size="sm" color={colors.muted} />
-          <Text style={[styles.quickFindText, { color: colors.muted }]} numberOfLines={1}>
-            Поиск
-          </Text>
+          <Text style={[styles.quickFindText, { color: colors.muted }]} numberOfLines={1}>{t('Поиск')}</Text>
           {isDesktop ? (
             <Text style={[styles.kbdHint, { color: colors.muted }]}>⌘K</Text>
           ) : null}
@@ -448,7 +446,7 @@ export function PageTree({
                     />
                   ) : null}
                   <Text style={[styles.mobileFilterText, { color: fg }]}>
-                    {item.label}
+                    {t(item.label)}
                   </Text>
                 </View>
               </RipplePressable>
@@ -590,9 +588,7 @@ export function PageTree({
                     style={[
                       styles.rootDropText,
                       { color: rootDropHover ? NOTION_DROP_BLUE : colors.muted },
-                    ]}>
-                    Перетащите сюда, чтобы вынести в корень
-                  </Text>
+                    ]}>{t('Перетащите сюда, чтобы вынести в корень')}</Text>
                 </WebDragBox>
               ) : null}
             </View>
@@ -612,9 +608,7 @@ export function PageTree({
             style={[
               styles.footerBtnText,
               { color: isDesktop ? colors.text : colors.accentText },
-            ]}>
-            + Новая страница
-          </Text>
+            ]}>{t('+ Новая страница')}</Text>
         </RipplePressable>
       </View>
 
@@ -679,9 +673,7 @@ export function PageTree({
                   hovered ? { backgroundColor: colors.surfaceSubtle } : null,
                 ]}>
                 <AppIcon name="rootUp" size="xs" color={colors.muted} />
-                <Text style={[styles.pageMenuText, { color: colors.text }]}>
-                  Вынести в корень
-                </Text>
+                <Text style={[styles.pageMenuText, { color: colors.text }]}>{t('Вынести в корень')}</Text>
               </Pressable>
             ) : null}
             <Pressable

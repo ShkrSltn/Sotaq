@@ -1,3 +1,4 @@
+import { t, useLocale } from '@/i18n';
 import { useState } from "react";
 import {
     Modal,
@@ -141,9 +142,7 @@ function BlockContextMenuContent({
                   ]}
                 >
                   <AppIcon name="turnInto" size="sm" color={colors.muted} />
-                  <Text style={[styles.menuLabel, { color: colors.text }]}>
-                    Превратить в
-                  </Text>
+                  <Text style={[styles.menuLabel, { color: colors.text }]}>{t('Превратить в')}</Text>
                   <AppIcon
                     name={turnIntoOpen ? "chevronDown" : "chevronRight"}
                     size="xs"
@@ -182,7 +181,7 @@ function BlockContextMenuContent({
                               { color: colors.text },
                             ]}
                           >
-                            {item.label}
+                            {t(item.label)}
                           </Text>
                           {active ? (
                             <AppIcon
@@ -207,9 +206,7 @@ function BlockContextMenuContent({
                   { borderBottomColor: colors.line },
                 ]}
               >
-                <Text style={[styles.sectionCaption, { color: colors.muted }]}>
-                  Цвет блока
-                </Text>
+                <Text style={[styles.sectionCaption, { color: colors.muted }]}>{t('Цвет блока')}</Text>
                 <View style={styles.colorRow}>
                   {COLOR_KEYS.map((colorKey) => {
                     const meta = BLOCK_COLORS[colorKey];
@@ -217,7 +214,7 @@ function BlockContextMenuContent({
                     return (
                       <Pressable
                         key={colorKey}
-                        accessibilityLabel={meta.label}
+                        accessibilityLabel={t(meta.label)}
                         onPress={() => onChangeColor(colorKey)}
                         style={({ hovered }: { hovered?: boolean }) => [
                           styles.swatchOuter,
@@ -277,9 +274,7 @@ function BlockContextMenuContent({
                   ])}
                 >
                   <AppIcon name="outdent" size="xs" color={colors.text} />
-                  <Text style={[styles.compactBtnText, { color: colors.text }]}>
-                    Левее
-                  </Text>
+                  <Text style={[styles.compactBtnText, { color: colors.text }]}>{t('Левее')}</Text>
                 </RipplePressable>
 
                 <RipplePressable
@@ -294,9 +289,7 @@ function BlockContextMenuContent({
                   ])}
                 >
                   <AppIcon name="indent" size="xs" color={colors.text} />
-                  <Text style={[styles.compactBtnText, { color: colors.text }]}>
-                    Вложить
-                  </Text>
+                  <Text style={[styles.compactBtnText, { color: colors.text }]}>{t('Вложить')}</Text>
                 </RipplePressable>
               </View>
 
@@ -311,9 +304,7 @@ function BlockContextMenuContent({
                   ])}
                 >
                   <AppIcon name="arrowUp" size="xs" color={colors.text} />
-                  <Text style={[styles.compactBtnText, { color: colors.text }]}>
-                    Выше
-                  </Text>
+                  <Text style={[styles.compactBtnText, { color: colors.text }]}>{t('Выше')}</Text>
                 </RipplePressable>
 
                 <RipplePressable
@@ -326,9 +317,7 @@ function BlockContextMenuContent({
                   ])}
                 >
                   <AppIcon name="arrowDown" size="xs" color={colors.text} />
-                  <Text style={[styles.compactBtnText, { color: colors.text }]}>
-                    Ниже
-                  </Text>
+                  <Text style={[styles.compactBtnText, { color: colors.text }]}>{t('Ниже')}</Text>
                 </RipplePressable>
               </View>
             </View>
@@ -346,9 +335,7 @@ function BlockContextMenuContent({
                 ]}
               >
                 <AppIcon name="plus" size="sm" color={colors.muted} />
-                <Text style={[styles.menuLabel, { color: colors.text }]}>
-                  Вставить блок ниже
-                </Text>
+                <Text style={[styles.menuLabel, { color: colors.text }]}>{t('Вставить блок ниже')}</Text>
               </Pressable>
 
               {block.type !== "page" ? (
@@ -363,9 +350,7 @@ function BlockContextMenuContent({
                   ]}
                 >
                   <AppIcon name="copy" size="sm" color={colors.muted} />
-                  <Text style={[styles.menuLabel, { color: colors.text }]}>
-                    Дублировать
-                  </Text>
+                  <Text style={[styles.menuLabel, { color: colors.text }]}>{t('Дублировать')}</Text>
                   <Text style={[styles.menuHint, { color: colors.muted }]}>
                     ⌘D
                   </Text>
@@ -383,9 +368,7 @@ function BlockContextMenuContent({
                 ]}
               >
                 <AppIcon name="trash" size="sm" color={colors.danger} />
-                <Text style={[styles.menuLabel, { color: colors.danger }]}>
-                  Удалить блок
-                </Text>
+                <Text style={[styles.menuLabel, { color: colors.danger }]}>{t('Удалить блок')}</Text>
               </Pressable>
             </View>
           </ScrollView>

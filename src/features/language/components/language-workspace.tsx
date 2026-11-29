@@ -761,7 +761,7 @@ export function LanguageWorkspace() {
       return;
     }
     await handleChangeWordStatus(word, targetStatus);
-    showToast(`Статус: ${VOCAB_STATUS_META[targetStatus].label}`);
+    showToast(`Статус: ${t(VOCAB_STATUS_META[targetStatus].label)}`);
   }
 
   // Sentences CRUD & Ordering
@@ -1027,7 +1027,7 @@ export function LanguageWorkspace() {
                             styles.segmentLabel,
                             { color: active ? colors.text : colors.muted },
                           ]}>
-                          {item.label}
+                          {t(item.label)}
                         </Text>
                         <Text
                           style={[
@@ -1228,7 +1228,7 @@ export function LanguageWorkspace() {
                       styles.segmentLabel,
                       { color: active ? colors.text : colors.muted },
                     ]}>
-                    {item.label}
+                    {t(item.label)}
                   </Text>
                   <Text
                     style={[
@@ -1675,9 +1675,7 @@ export function LanguageWorkspace() {
                     ) : (
                       <>
                         <AppIcon name="sparkles" size="xs" color={colors.accentText} />
-                        <Text style={[styles.analyzeBtnText, { color: colors.accentText }]}>
-                          Разобрать
-                        </Text>
+                        <Text style={[styles.analyzeBtnText, { color: colors.accentText }]}>{t('Разобрать')}</Text>
                       </>
                     )}
                   </RipplePressable>

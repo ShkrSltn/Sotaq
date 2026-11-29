@@ -102,7 +102,7 @@ const MONTHS_SHORT_RU = [
 function getMonthShortFromDateKey(dateKey: string): string {
 
   const idx = Number(dateKey.split('-')[1]) - 1;
-  return idx >= 0 && idx < 12 ? MONTHS_SHORT_RU[idx] : '';
+  return idx >= 0 && idx < 12 ? t(MONTHS_SHORT_RU[idx]) : '';
 }
 
 export function CalendarWorkspace() {
@@ -678,9 +678,7 @@ export function CalendarWorkspace() {
               styles.inboxDropBanner,
               { backgroundColor: colors.surface, borderColor: colors.accent },
             ]}>
-            <Text style={[styles.inboxDropBannerText, { color: colors.text }]}>
-              Отпустите, чтобы убрать дату
-            </Text>
+            <Text style={[styles.inboxDropBannerText, { color: colors.text }]}>{t('Отпустите, чтобы убрать дату')}</Text>
           </View>
         ) : null}
 
@@ -712,9 +710,7 @@ export function CalendarWorkspace() {
 
         {unscheduledItems.length === 0 ? (
           <View style={styles.inboxSectionLast}>
-            <Text style={[styles.emptyInboxText, { color: colors.muted }]}>
-              Все активные дела запланированы
-            </Text>
+            <Text style={[styles.emptyInboxText, { color: colors.muted }]}>{t('Все активные дела запланированы')}</Text>
           </View>
         ) : (
           <>
@@ -913,7 +909,7 @@ export function CalendarWorkspace() {
                           styles.segText,
                           { color: active ? colors.text : colors.muted },
                         ]}>
-                        {opt.label}
+                        {t(opt.label)}
                       </Text>
                     </RipplePressable>
                   );
@@ -1239,9 +1235,7 @@ export function CalendarWorkspace() {
                                 style={[
                                   styles.todayPillText,
                                   { color: colors.accentText },
-                                ]}>
-                                Сегодня
-                              </Text>
+                                ]}>{t('Сегодня')}</Text>
                             </View>
                           ) : null}
                         </View>
@@ -1541,9 +1535,7 @@ export function CalendarWorkspace() {
                         ) : null}
 
                         {dayItems.length === 0 && !isAddingHere && draggingKey ? (
-                          <Text style={[styles.dropHereHint, { color: colors.muted }]}>
-                            Перетащите сюда
-                          </Text>
+                          <Text style={[styles.dropHereHint, { color: colors.muted }]}>{t('Перетащите сюда')}</Text>
                         ) : null}
                       </ScrollView>
                     </WebDragBox>
@@ -1820,9 +1812,7 @@ export function CalendarWorkspace() {
                         styles.dayPopoverOpenBtn,
                         { backgroundColor: colors.surfaceSubtle },
                       ])}>
-                      <Text style={[styles.dayPopoverOpenText, { color: colors.text }]}>
-                        Открыть день
-                      </Text>
+                      <Text style={[styles.dayPopoverOpenText, { color: colors.text }]}>{t('Открыть день')}</Text>
                     </RipplePressable>
                     <RipplePressable
                       accessibilityLabel={t('Добавить на выбранный день')}
@@ -1840,9 +1830,7 @@ export function CalendarWorkspace() {
 
                 <View style={styles.mobileAgendaBody}>
                   {(itemsByDate.get(mobileMonthDateKey) ?? []).length === 0 ? (
-                    <Text style={[styles.emptyInboxText, { color: colors.muted }]}>
-                      На этот день задач нет
-                    </Text>
+                    <Text style={[styles.emptyInboxText, { color: colors.muted }]}>{t('На этот день задач нет')}</Text>
                   ) : (
                     (itemsByDate.get(mobileMonthDateKey) ?? []).map((item) => renderChip(item))
                   )}
@@ -1886,9 +1874,7 @@ export function CalendarWorkspace() {
                 ]}>
                 <View style={styles.inboxPaneHeaderLeft}>
                   <AppIcon name="list" size="xs" color={colors.muted} />
-                  <Text style={[styles.inboxPaneHeaderTitle, { color: colors.text }]}>
-                    Входящие
-                  </Text>
+                  <Text style={[styles.inboxPaneHeaderTitle, { color: colors.text }]}>{t('Входящие')}</Text>
                   <View style={[styles.inboxCountBadge, { backgroundColor: colors.surfaceSubtle }]}>
                     <Text style={[styles.inboxCountBadgeText, { color: colors.muted }]}>
                       {inboxCount}
@@ -2071,9 +2057,7 @@ export function CalendarWorkspace() {
                     styles.dayPopoverOpenBtn,
                     { backgroundColor: colors.surfaceSubtle },
                   ])}>
-                  <Text style={[styles.dayPopoverOpenText, { color: colors.text }]}>
-                    Открыть день
-                  </Text>
+                  <Text style={[styles.dayPopoverOpenText, { color: colors.text }]}>{t('Открыть день')}</Text>
                 </RipplePressable>
                 <RipplePressable
                   onPress={() => {
@@ -2092,9 +2076,7 @@ export function CalendarWorkspace() {
 
             <ScrollView style={styles.dayPopoverList} contentContainerStyle={styles.inboxList}>
               {dayPopoverItems.length === 0 ? (
-                <Text style={[styles.emptyInboxText, { color: colors.muted }]}>
-                  На этот день пока пусто
-                </Text>
+                <Text style={[styles.emptyInboxText, { color: colors.muted }]}>{t('На этот день пока пусто')}</Text>
               ) : (
                 dayPopoverItems.map((item) => renderChip(item))
               )}

@@ -78,12 +78,10 @@ function DragTrashZoneInner({
         <Text
           style={[styles.title, { color: isOver ? '#FFFFFF' : colors.danger }]}
           numberOfLines={1}>
-          {isOver ? 'Отпустите для удаления' : label}
+          {isOver ? t('Отпустите для удаления') : label}
         </Text>
         {!isOver ? (
-          <Text style={[styles.hint, { color: colors.muted }]} numberOfLines={1}>
-            · перетащите сюда
-          </Text>
+          <Text style={[styles.hint, { color: colors.muted }]} numberOfLines={1}>{t('· перетащите сюда')}</Text>
         ) : null}
       </WebDragBox>
     </Animated.View>

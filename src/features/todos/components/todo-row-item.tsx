@@ -411,7 +411,7 @@ export function TodoRowItem({
                 const selected = todo.dueDate === preset.value;
                 return (
                   <RipplePressable
-                    key={preset.label}
+                    key={t(preset.label)}
                     onPress={() => {
                       onQuickUpdate({ dueDate: preset.value });
                       setActionsMenuOpen(false);
@@ -425,7 +425,7 @@ export function TodoRowItem({
                         styles.quickChipText,
                         { color: selected ? colors.accentText : colors.text },
                       ]}>
-                      {preset.label}
+                      {t(preset.label)}
                     </Text>
                   </RipplePressable>
                 );

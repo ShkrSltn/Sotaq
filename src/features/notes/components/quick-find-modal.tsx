@@ -175,9 +175,7 @@ function QuickFindModalContent({
 
           <ScrollView style={styles.results} keyboardShouldPersistTaps="always">
             {filtered.length === 0 && !canCreateFromQuery ? (
-              <Text style={[styles.empty, { color: colors.muted }]}>
-                Нет страниц
-              </Text>
+              <Text style={[styles.empty, { color: colors.muted }]}>{t('Нет страниц')}</Text>
             ) : (
               <>
                 {filtered.map((page, idx) => {
@@ -252,9 +250,7 @@ function QuickFindModalContent({
 
           {isDesktop ? (
             <View style={[styles.footer, { borderTopColor: colors.line }]}>
-              <Text style={[styles.footerHint, { color: colors.muted }]}>
-                ↑↓ навигация · Enter открыть · Esc закрыть
-              </Text>
+              <Text style={[styles.footerHint, { color: colors.muted }]}>{t('↑↓ навигация · Enter открыть · Esc закрыть')}</Text>
             </View>
           ) : null}
         </Animated.View>

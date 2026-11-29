@@ -161,16 +161,12 @@ export function TaskPickerModal({
                   { backgroundColor: colors.surfaceSubtle },
                 ])}>
                 <AppIcon name="unlink" size="xs" color={colors.muted} />
-                <Text style={[styles.pickerRowTitle, { color: colors.muted }]}>
-                  Без привязки к задаче
-                </Text>
+                <Text style={[styles.pickerRowTitle, { color: colors.muted }]}>{t('Без привязки к задаче')}</Text>
               </RipplePressable>
             ) : null}
 
             {filtered.length === 0 ? (
-              <Text style={[styles.pickerEmpty, { color: colors.muted }]}>
-                Нет активных задач или карточек
-              </Text>
+              <Text style={[styles.pickerEmpty, { color: colors.muted }]}>{t('Нет активных задач или карточек')}</Text>
             ) : (
               filtered.map((item) => {
                 const active = item.id === selectedId;
@@ -199,7 +195,7 @@ export function TaskPickerModal({
                       <Text
                         style={[styles.pickerRowSub, { color: colors.muted }]}
                         numberOfLines={1}>
-                        {item.subtitle}
+                        {t(item.subtitle)}
                       </Text>
                     </View>
                     {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
@@ -413,9 +409,7 @@ export function FocusSidebarWidget() {
             onPress={() => setPickerOpen(true)}
             style={styles.linkPlaceholderBtn}>
             <AppIcon name="link" size={11} color={colors.muted} />
-            <Text style={[styles.linkPlaceholderText, { color: colors.muted }]}>
-              Привязать задачу
-            </Text>
+            <Text style={[styles.linkPlaceholderText, { color: colors.muted }]}>{t('Привязать задачу')}</Text>
           </RipplePressable>
         )}
 
@@ -716,9 +710,7 @@ export function FocusMobileTrigger() {
                   { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                 ])}>
                 <AppIcon name="maximize" size="xs" color={colors.text} />
-                <Text style={[styles.openFullPageText, { color: colors.text }]}>
-                  Открыть полную страницу и графики
-                </Text>
+                <Text style={[styles.openFullPageText, { color: colors.text }]}>{t('Открыть полную страницу и графики')}</Text>
               </RipplePressable>
             </View>
           </Animated.View>
@@ -775,9 +767,7 @@ export function FocusAbandonGuardModal() {
                 styles.guardPrimaryBtn,
                 { backgroundColor: colors.accent },
               ])}>
-              <Text style={[styles.guardPrimaryText, { color: colors.accentText }]}>
-                Продолжить фокус
-              </Text>
+              <Text style={[styles.guardPrimaryText, { color: colors.accentText }]}>{t('Продолжить фокус')}</Text>
             </RipplePressable>
 
             <RipplePressable
@@ -788,9 +778,7 @@ export function FocusAbandonGuardModal() {
                 styles.guardDangerBtn,
                 { backgroundColor: colors.dangerBg },
               ])}>
-              <Text style={[styles.guardDangerText, { color: colors.danger }]}>
-                Всё равно бросить
-              </Text>
+              <Text style={[styles.guardDangerText, { color: colors.danger }]}>{t('Всё равно бросить')}</Text>
             </RipplePressable>
           </View>
         </Animated.View>

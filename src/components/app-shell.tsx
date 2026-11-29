@@ -219,9 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {!sidebarCollapsed && plannedFeatures.length > 0 ? (
               <>
-                <Text style={[styles.sectionCaption, styles.sectionSpacer, { color: colors.muted }]}>
-                  В плане
-                </Text>
+                <Text style={[styles.sectionCaption, styles.sectionSpacer, { color: colors.muted }]}>{t('В плане')}</Text>
                 {plannedFeatures.map((feature) => (
                   <View key={feature.key} style={[styles.navItem, styles.navItemDisabled]}>
                     <AppIcon name={feature.icon} size="md" color={colors.muted} />
@@ -405,16 +403,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <RipplePressable
           disableHover
-          accessibilityLabel={'Ещё разделы'}
+          accessibilityLabel={t('Ещё разделы')}
           onPress={() => setMoreOpen(true)}
           style={StyleSheet.flatten([
             styles.mobileTab,
             { backgroundColor: moreOpen ? colors.surfaceActive : 'transparent' },
           ])}>
           <AppIcon name="more" size="md" color={moreOpen ? colors.text : colors.muted} />
-          <Text style={[styles.mobileTabLabel, { color: moreOpen ? colors.text : colors.muted }]}>
-            Ещё
-          </Text>
+          <Text style={[styles.mobileTabLabel, { color: moreOpen ? colors.text : colors.muted }]}>{t('Ещё')}</Text>
         </RipplePressable>
       </View>
       ) : null}
@@ -434,7 +430,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 paddingBottom: Math.max(insets.bottom, 16),
               },
             ]}>
-            <Text style={[styles.moreTitle, { color: colors.text }]}>{'Ещё разделы'}</Text>
+            <Text style={[styles.moreTitle, { color: colors.text }]}>{t('Ещё разделы')}</Text>
             {overflowTabs.map((feature) => {
               const active = isActiveRoute(feature);
               const modColor = colors.modules[feature.key];
@@ -478,7 +474,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 { backgroundColor: colors.surfaceSubtle },
               ])}>
               <AppIcon name="filter" size="sm" color={colors.text} />
-              <Text style={[styles.navLabel, { color: colors.text }]}>{'Настроить страницы'}</Text>
+              <Text style={[styles.navLabel, { color: colors.text }]}>{t('Настроить страницы')}</Text>
             </RipplePressable>
 
             <View style={[styles.moreProfileBlock, { borderTopColor: colors.line }]}>
@@ -500,7 +496,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </View>
 
                 <RipplePressable
-                  accessibilityLabel={'Выйти из аккаунта'}
+                  accessibilityLabel={t('Выйти из аккаунта')}
                   onPress={() => {
                     setMoreOpen(false);
                     logout();
@@ -510,7 +506,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     { backgroundColor: colors.surfaceSubtle },
                   ])}>
                   <AppIcon name="logout" size="xs" color={colors.muted} />
-                  <Text style={[styles.moreLogoutText, { color: colors.text }]}>{'Выйти'}</Text>
+                  <Text style={[styles.moreLogoutText, { color: colors.text }]}>{t('Выйти')}</Text>
                 </RipplePressable>
               </View>
             </View>

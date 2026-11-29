@@ -224,9 +224,7 @@ export function AdminWorkspace() {
           {isDesktop ? (
             <View style={styles.headerText}>
               <Text style={[styles.title, { color: colors.text }]}>{t('Управление пространством')}</Text>
-              <Text style={[styles.subtitle, { color: colors.muted }]}>
-                Страницы, порядок разделов, доступ по ролям и пользователи
-              </Text>
+              <Text style={[styles.subtitle, { color: colors.muted }]}>{t('Страницы, порядок разделов, доступ по ролям и пользователи')}</Text>
             </View>
           ) : null}
 
@@ -258,7 +256,7 @@ export function AdminWorkspace() {
                       styles.tabLabel,
                       { color: active ? colors.text : colors.muted },
                     ]}>
-                    {item.label}
+                    {t(item.label)}
                   </Text>
                 </RipplePressable>
               );
@@ -276,13 +274,8 @@ export function AdminWorkspace() {
               ]}>
               <View style={[styles.panelHeader, { borderBottomColor: colors.line }]}>
                 <View style={styles.panelHeaderTexts}>
-                  <Text style={[styles.panelTitle, { color: colors.text }]}>
-                    Видимость и порядок страниц
-                  </Text>
-                  <Text style={[styles.panelSubtitle, { color: colors.muted }]}>
-                    Отключай ненужные разделы (например, Доску, Привычки или Языки) и меняй их
-                    порядок. Данные сохраняются в базе — страницу можно вернуть в любой момент.
-                  </Text>
+                  <Text style={[styles.panelTitle, { color: colors.text }]}>{t('Видимость и порядок страниц')}</Text>
+                  <Text style={[styles.panelSubtitle, { color: colors.muted }]}>{t('Отключай ненужные разделы (например, Доску, Привычки или Языки) и меняй их порядок. Данные сохраняются в базе — страницу можно вернуть в любой момент.')}</Text>
                 </View>
 
                 <View style={styles.presetsRow}>
@@ -295,7 +288,7 @@ export function AdminWorkspace() {
                         { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                       ])}>
                       <Text style={[styles.presetChipText, { color: colors.text }]}>
-                        {preset.label}
+                        {t(preset.label)}
                       </Text>
                     </RipplePressable>
                   ))}
@@ -305,9 +298,7 @@ export function AdminWorkspace() {
                       styles.presetChip,
                       { backgroundColor: 'transparent', borderColor: colors.line },
                     ])}>
-                    <Text style={[styles.presetChipText, { color: colors.muted }]}>
-                      Сбросить
-                    </Text>
+                    <Text style={[styles.presetChipText, { color: colors.muted }]}>{t('Сбросить')}</Text>
                   </RipplePressable>
                 </View>
               </View>
@@ -366,9 +357,7 @@ export function AdminWorkspace() {
 
                         {!allowed ? (
                           <View style={[styles.countPill, { backgroundColor: colors.dangerBg }]}>
-                            <Text style={[styles.countPillText, { color: colors.danger }]}>
-                              Откл. для роли
-                            </Text>
+                            <Text style={[styles.countPillText, { color: colors.danger }]}>{t('Откл. для роли')}</Text>
                           </View>
                         ) : null}
                       </View>
@@ -434,10 +423,7 @@ export function AdminWorkspace() {
 
               <View style={[styles.panelNote, { backgroundColor: colors.surfaceSubtle }]}>
                 <AppIcon name="filter" size="xs" color={colors.muted} />
-                <Text style={[styles.panelNoteText, { color: colors.muted }]}>
-                  Обычные пользователи тоже могут настраивать свои видимые страницы через кнопку
-                  «Настроить страницы» в сайдбаре или меню «Ещё» (в рамках разрешённых ролью).
-                </Text>
+                <Text style={[styles.panelNoteText, { color: colors.muted }]}>{t('Обычные пользователи тоже могут настраивать свои видимые страницы через кнопку «Настроить страницы» в сайдбаре или меню «Ещё» (в рамках разрешённых ролью).')}</Text>
               </View>
             </View>
           </View>
@@ -451,13 +437,8 @@ export function AdminWorkspace() {
               ]}>
               <View style={[styles.panelHeader, { borderBottomColor: colors.line }]}>
                 <View style={styles.panelHeaderTexts}>
-                  <Text style={[styles.panelTitle, { color: colors.text }]}>
-                    Доступ к страницам по ролям
-                  </Text>
-                  <Text style={[styles.panelSubtitle, { color: colors.muted }]}>
-                    Определяет, какие модули вообще доступны ролям User и Admin. Индивидуальные
-                    исключения можно задать во вкладке «Люди».
-                  </Text>
+                  <Text style={[styles.panelTitle, { color: colors.text }]}>{t('Доступ к страницам по ролям')}</Text>
+                  <Text style={[styles.panelSubtitle, { color: colors.muted }]}>{t('Определяет, какие модули вообще доступны ролям User и Admin. Индивидуальные исключения можно задать во вкладке «Люди».')}</Text>
                 </View>
 
                 <View style={styles.presetsRow}>
@@ -467,9 +448,7 @@ export function AdminWorkspace() {
                       styles.presetChip,
                       { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                     ])}>
-                    <Text style={[styles.presetChipText, { color: colors.text }]}>
-                      User: открыть все
-                    </Text>
+                    <Text style={[styles.presetChipText, { color: colors.text }]}>{t('User: открыть все')}</Text>
                   </RipplePressable>
                   <RipplePressable
                     onPress={() => handleBulkRolePreset('user', ['todos', 'notes'])}
@@ -477,9 +456,7 @@ export function AdminWorkspace() {
                       styles.presetChip,
                       { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                     ])}>
-                    <Text style={[styles.presetChipText, { color: colors.text }]}>
-                      User: только базовые
-                    </Text>
+                    <Text style={[styles.presetChipText, { color: colors.text }]}>{t('User: только базовые')}</Text>
                   </RipplePressable>
                 </View>
               </View>
@@ -543,9 +520,7 @@ export function AdminWorkspace() {
 
               <View style={[styles.panelNote, { backgroundColor: colors.surfaceSubtle }]}>
                 <AppIcon name="admin" size="xs" color={colors.muted} />
-                <Text style={[styles.panelNoteText, { color: colors.muted }]}>
-                  Админ-панель всегда доступна только роли Admin и не может быть открыта роли User.
-                </Text>
+                <Text style={[styles.panelNoteText, { color: colors.muted }]}>{t('Админ-панель всегда доступна только роли Admin и не может быть открыта роли User.')}</Text>
               </View>
             </View>
           </View>
@@ -559,8 +534,7 @@ export function AdminWorkspace() {
                     styles.statPill,
                     { backgroundColor: colors.surface, borderColor: colors.line },
                   ]}>
-                  <Text style={[styles.statText, { color: colors.muted }]}>
-                    Активных: <Text style={{ color: colors.text }}>{stats.active}</Text>
+                  <Text style={[styles.statText, { color: colors.muted }]}>{t('Активных:')}<Text style={{ color: colors.text }}>{stats.active}</Text>
                   </Text>
                 </View>
                 <View
@@ -568,8 +542,7 @@ export function AdminWorkspace() {
                     styles.statPill,
                     { backgroundColor: colors.surface, borderColor: colors.line },
                   ]}>
-                  <Text style={[styles.statText, { color: colors.muted }]}>
-                    Админов: <Text style={{ color: colors.text }}>{stats.admins}</Text>
+                  <Text style={[styles.statText, { color: colors.muted }]}>{t('Админов:')}<Text style={{ color: colors.text }}>{stats.admins}</Text>
                   </Text>
                 </View>
               </View>
@@ -581,9 +554,7 @@ export function AdminWorkspace() {
                   { backgroundColor: colors.accent },
                 ])}>
                 <AppIcon name="plus" size="xs" color={colors.accentText} />
-                <Text style={[styles.primaryBtnText, { color: colors.accentText }]}>
-                  Пользователь
-                </Text>
+                <Text style={[styles.primaryBtnText, { color: colors.accentText }]}>{t('Пользователь')}</Text>
               </RipplePressable>
             </View>
 
@@ -682,9 +653,7 @@ export function AdminWorkspace() {
 
                       {!item.isActive ? (
                         <View style={[styles.rolePill, { backgroundColor: colors.dangerBg }]}>
-                          <Text style={[styles.rolePillText, { color: colors.danger }]}>
-                            Откл.
-                          </Text>
+                          <Text style={[styles.rolePillText, { color: colors.danger }]}>{t('Откл.')}</Text>
                         </View>
                       ) : null}
 

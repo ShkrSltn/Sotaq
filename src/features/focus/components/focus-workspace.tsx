@@ -270,9 +270,7 @@ export function FocusWorkspace() {
               { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
             ])}>
             <AppIcon name="link" size="xs" color={colors.muted} />
-            <Text style={[styles.linkAddText, { color: colors.muted }]}>
-              Привязать задачу или карточку Канбана
-            </Text>
+            <Text style={[styles.linkAddText, { color: colors.muted }]}>{t('Привязать задачу или карточку Канбана')}</Text>
           </RipplePressable>
         )}
       </View>
@@ -426,7 +424,7 @@ export function FocusWorkspace() {
             <View style={[styles.stateBadge, { backgroundColor: stateBg }]}>
               <AppIcon name={analytics.stateMeta.icon} size={12} color={stateColor} />
               <Text style={[styles.stateBadgeText, { color: stateColor }]}>
-                {analytics.stateMeta.label}
+                {t(analytics.stateMeta.label)}
               </Text>
             </View>
             <View
@@ -565,7 +563,7 @@ export function FocusWorkspace() {
       <View style={[styles.rankBox, { backgroundColor: colors.surfaceSubtle }]}>
         <View style={styles.rankTopRow}>
           <Text style={[styles.rankTitle, { color: colors.text }]}>
-            Ур. {analytics.rank.level} · {analytics.rank.title}
+            {t('Ур.')} {analytics.rank.level} · {t(analytics.rank.title)}
           </Text>
           <Text style={[styles.rankXp, { color: colors.muted }]}>
             {analytics.totalXp}
@@ -582,7 +580,7 @@ export function FocusWorkspace() {
         </View>
         {analytics.nextRank ? (
           <Text style={[styles.rankNextHint, { color: colors.muted }]}>
-            До ранга «{analytics.nextRank.title}»: {Math.max(0, analytics.nextRank.minXp - analytics.totalXp)} XP
+            {t('До ранга')} «{t(analytics.nextRank.title)}»: {Math.max(0, analytics.nextRank.minXp - analytics.totalXp)} XP
           </Text>
         ) : null}
       </View>
@@ -605,7 +603,7 @@ export function FocusWorkspace() {
               size={11}
               color={badge.unlocked ? colors.warning : colors.muted}
             />
-            <Text style={[styles.badgeText, { color: colors.text }]}>{badge.title}</Text>
+            <Text style={[styles.badgeText, { color: colors.text }]}>{t(badge.title)}</Text>
           </View>
         ))}
       </View>
@@ -643,7 +641,7 @@ export function FocusWorkspace() {
           </Text>
         </View>
         <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
-          {analytics.stateMeta.label} · ×{analytics.xpMultiplier} XP
+          {t(analytics.stateMeta.label)} · ×{analytics.xpMultiplier} XP
         </Text>
       </View>
 
@@ -866,7 +864,7 @@ export function FocusWorkspace() {
                       styles.mobileTabText,
                       { color: active ? colors.text : colors.muted },
                     ]}>
-                    {tab.label}
+                    {t(tab.label)}
                   </Text>
                 </RipplePressable>
               );
@@ -887,9 +885,7 @@ export function FocusWorkspace() {
             <View style={styles.desktopHeader}>
               <View>
                 <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Фокус и Дисциплина')}</Text>
-                <Text style={[styles.pageSubtitle, { color: colors.muted }]}>
-                  Помодоро-таймер, аналитика концентрации и прогресс без срывов
-                </Text>
+                <Text style={[styles.pageSubtitle, { color: colors.muted }]}>{t('Помодоро-таймер, аналитика концентрации и прогресс без срывов')}</Text>
               </View>
 
               <View
@@ -912,7 +908,7 @@ export function FocusWorkspace() {
                           styles.desktopTabText,
                           { color: active ? colors.text : colors.muted },
                         ]}>
-                        {tab.label}
+                        {t(tab.label)}
                       </Text>
                       {tab.badge !== undefined ? (
                         <Text style={[styles.desktopTabCount, { color: colors.muted }]}>
@@ -956,9 +952,7 @@ export function FocusWorkspace() {
         onClose={() => setSettingsOpen(false)}>
         <View style={styles.settingsPopover}>
           <View style={styles.settingBlock}>
-            <Text style={[styles.settingLabel, { color: colors.muted }]}>
-              Дневная цель фокуса
-            </Text>
+            <Text style={[styles.settingLabel, { color: colors.muted }]}>{t('Дневная цель фокуса')}</Text>
             <View style={styles.chipRow}>
               {FOCUS_GOAL_PRESETS.map((mins) => {
                 const active = focus.settings.dailyGoalMinutes === mins;

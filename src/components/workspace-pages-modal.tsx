@@ -109,7 +109,7 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                     styles.presetPill,
                     { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                   ])}>
-                  <Text style={[styles.presetText, { color: colors.text }]}>{preset.label}</Text>
+                  <Text style={[styles.presetText, { color: colors.text }]}>{t(preset.label)}</Text>
                 </RipplePressable>
               ))}
               <RipplePressable
@@ -206,10 +206,7 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
               })}
             </View>
 
-            <Text style={[styles.hint, { color: colors.muted }]}>
-              Скрытые страницы не удаляют данные — их можно вернуть в любой момент. Порядок
-              применяется к сайдбару и мобильной панели.
-            </Text>
+            <Text style={[styles.hint, { color: colors.muted }]}>{t('Скрытые страницы не удаляют данные — их можно вернуть в любой момент. Порядок применяется к сайдбару и мобильной панели.')}</Text>
 
             <View style={[styles.languageSection, { borderTopColor: colors.line }]}>
               <Text style={[styles.languageSectionTitle, { color: colors.muted }]}>

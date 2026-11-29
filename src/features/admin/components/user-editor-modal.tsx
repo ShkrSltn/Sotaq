@@ -311,7 +311,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                           styles.pillText,
                           { color: selected ? colors.accentText : colors.text },
                         ]}>
-                        {item.label}
+                        {t(item.label)}
                       </Text>
                     </RipplePressable>
                   );
@@ -341,7 +341,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                       const statusLocked = Boolean(props.user?.isPrimaryAdmin || props.isSelf);
                       return (
                         <RipplePressable
-                          key={opt.label}
+                          key={t(opt.label)}
                           disabled={statusLocked}
                           onPress={() => setIsActive(opt.value)}
                           style={StyleSheet.flatten([
@@ -371,7 +371,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                                   : colors.muted,
                               },
                             ]}>
-                            {opt.label}
+                            {t(opt.label)}
                           </Text>
                         </RipplePressable>
                       );
@@ -380,9 +380,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                 </View>
 
                 <View style={styles.field}>
-                  <Text style={[styles.label, { color: colors.muted }]}>
-                    Индивидуальные права на фичи
-                  </Text>
+                  <Text style={[styles.label, { color: colors.muted }]}>{t('Индивидуальные права на фичи')}</Text>
                   <View style={styles.overrideList}>
                     {CONTROLLABLE_FEATURE_KEYS.map((key) => {
                       const feature = FEATURES.find((item) => item.key === key);

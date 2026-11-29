@@ -110,10 +110,10 @@ export function MobileInsertBlockSheet({
                 </View>
                 <View style={styles.tileTextCol}>
                   <Text style={[styles.tileLabel, { color: colors.text }]} numberOfLines={1}>
-                    {item.label}
+                    {t(item.label)}
                   </Text>
                   <Text style={[styles.tileDesc, { color: colors.muted }]} numberOfLines={1}>
-                    {item.description}
+                    {t(item.description)}
                   </Text>
                 </View>
               </RipplePressable>
@@ -263,7 +263,7 @@ export function MobileBlockActionsSheet({
                     return (
                       <RipplePressable
                         key={colorKey}
-                        accessibilityLabel={meta.label}
+                        accessibilityLabel={t(meta.label)}
                         onPress={() => onChangeColor(colorKey)}
                         style={StyleSheet.flatten([
                           styles.colorBtn,
@@ -287,9 +287,7 @@ export function MobileBlockActionsSheet({
             {/* Turn into grid */}
             {canTurnInto ? (
               <View style={styles.section}>
-                <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-                  Превратить в (текст сохранится)
-                </Text>
+                <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('Превратить в (текст сохранится)')}</Text>
                 <View style={styles.turnIntoGrid}>
                   {turnIntoItems.map((item) => {
                     const active = item.type === block.type;
@@ -318,7 +316,7 @@ export function MobileBlockActionsSheet({
                             { color: active ? colors.accentText : colors.text },
                           ]}
                           numberOfLines={1}>
-                          {item.label}
+                          {t(item.label)}
                         </Text>
                       </RipplePressable>
                     );
@@ -520,9 +518,7 @@ function MobilePageActionsSheetContent({
                 ])}>
                 <View style={styles.sheetActionLeft}>
                   <AppIcon name="filePlus" size="sm" color={colors.muted} />
-                  <Text style={[styles.sheetActionText, { color: colors.text }]}>
-                    Добавить вложенную страницу
-                  </Text>
+                  <Text style={[styles.sheetActionText, { color: colors.text }]}>{t('Добавить вложенную страницу')}</Text>
                 </View>
               </RipplePressable>
 
@@ -537,9 +533,7 @@ function MobilePageActionsSheetContent({
                 ])}>
                 <View style={styles.sheetActionLeft}>
                   <AppIcon name="copy" size="sm" color={colors.muted} />
-                  <Text style={[styles.sheetActionText, { color: colors.text }]}>
-                    Дублировать страницу
-                  </Text>
+                  <Text style={[styles.sheetActionText, { color: colors.text }]}>{t('Дублировать страницу')}</Text>
                 </View>
               </RipplePressable>
 
@@ -551,9 +545,7 @@ function MobilePageActionsSheetContent({
                 ])}>
                 <View style={styles.sheetActionLeft}>
                   <AppIcon name="moveFolder" size="sm" color={colors.muted} />
-                  <Text style={[styles.sheetActionText, { color: colors.text }]}>
-                    Переместить страницу в…
-                  </Text>
+                  <Text style={[styles.sheetActionText, { color: colors.text }]}>{t('Переместить страницу в…')}</Text>
                 </View>
                 <AppIcon
                   name={movePickerOpen ? 'chevronUp' : 'chevronDown'}
@@ -580,9 +572,7 @@ function MobilePageActionsSheetContent({
                       ])}>
                       <View style={styles.sheetActionLeft}>
                         <AppIcon name="rootUp" size="sm" color={colors.muted} />
-                        <Text style={[styles.moveTargetText, { color: colors.text }]}>
-                          В корень (верхний уровень)
-                        </Text>
+                        <Text style={[styles.moveTargetText, { color: colors.text }]}>{t('В корень (верхний уровень)')}</Text>
                       </View>
                     </RipplePressable>
                   ) : null}

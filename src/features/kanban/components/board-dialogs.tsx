@@ -249,12 +249,8 @@ function BoardDialogContent({
             <View style={styles.section}>
               <View style={styles.sectionHeaderRow}>
                 <View style={styles.sectionHeaderText}>
-                  <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-                    Цвета и проекты
-                  </Text>
-                  <Text style={[styles.sectionHint, { color: colors.muted }]}>
-                    Назовите цвета — они появятся внизу доски и в карточках
-                  </Text>
+                  <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('Цвета и проекты')}</Text>
+                  <Text style={[styles.sectionHint, { color: colors.muted }]}>{t('Назовите цвета — они появятся внизу доски и в карточках')}</Text>
                 </View>
                 <RipplePressable
                   onPress={handleAddColor}
@@ -273,10 +269,7 @@ function BoardDialogContent({
                     styles.emptyColorsBox,
                     { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                   ]}>
-                  <Text style={[styles.emptyColorsText, { color: colors.muted }]}>
-                    Цвета ещё не заданы. Можно добавить 4 базовых цвета и подписать их под свои
-                    проекты.
-                  </Text>
+                  <Text style={[styles.emptyColorsText, { color: colors.muted }]}>{t('Цвета ещё не заданы. Можно добавить 4 базовых цвета и подписать их под свои проекты.')}</Text>
                   <RipplePressable
                     onPress={handleAddPresets}
                     style={StyleSheet.flatten([
@@ -291,9 +284,7 @@ function BoardDialogContent({
                         />
                       ))}
                     </View>
-                    <Text style={[styles.presetBtnText, { color: colors.text }]}>
-                      Добавить 4 базовых цвета
-                    </Text>
+                    <Text style={[styles.presetBtnText, { color: colors.text }]}>{t('Добавить 4 базовых цвета')}</Text>
                   </RipplePressable>
                 </View>
               ) : (
@@ -429,9 +420,7 @@ function BoardDialogContent({
                   { backgroundColor: colors.surface, borderColor: colors.line },
                 ]}>
                 <View style={styles.paletteCardHeader}>
-                  <Text style={[styles.paletteCardTitle, { color: colors.text }]}>
-                    Выберите цвет
-                  </Text>
+                  <Text style={[styles.paletteCardTitle, { color: colors.text }]}>{t('Выберите цвет')}</Text>
                   <RipplePressable
                     onPress={() => setPaletteRowIndex(null)}
                     style={styles.rowIconBtn}>
@@ -694,9 +683,7 @@ export function ColumnsManagerDialog({
           <View style={styles.dialogHeader}>
             <View style={styles.sectionHeaderText}>
               <Text style={[styles.title, { color: colors.text }]}>{t('Колонки доски')}</Text>
-              <Text style={[styles.sectionHint, { color: colors.muted }]}>
-                Меняйте порядок, названия или добавляйте новые колонки
-              </Text>
+              <Text style={[styles.sectionHint, { color: colors.muted }]}>{t('Меняйте порядок, названия или добавляйте новые колонки')}</Text>
             </View>
             <RipplePressable
               accessibilityLabel={t('Закрыть')}
@@ -792,9 +779,7 @@ export function ColumnsManagerDialog({
                 { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
               ])}>
               <AppIcon name="plus" size="xs" color={colors.text} />
-              <Text style={[styles.addColorBtnText, { color: colors.text }]}>
-                Новая колонка
-              </Text>
+              <Text style={[styles.addColorBtnText, { color: colors.text }]}>{t('Новая колонка')}</Text>
             </RipplePressable>
 
             <RipplePressable

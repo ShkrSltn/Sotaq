@@ -338,7 +338,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                     opacity: idx >= 5 ? 0.52 : 0.85,
                   },
                 ]}>
-                {wd}
+                {t(wd)}
               </Text>
             </View>
           ))}
@@ -506,7 +506,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
             </Text>
 
             <View style={styles.legendScale}>
-              <Text style={[styles.legendLabel, { color: colors.muted }]}>{'Меньше'}</Text>
+              <Text style={[styles.legendLabel, { color: colors.muted }]}>{t('Меньше')}</Text>
               <View style={styles.legendSwatches}>
                 {legendLevels.map((lvl) => {
                   const p = getGitHubTilePalette(lvl, accentBaseColor, isDark, false);
@@ -524,7 +524,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                   );
                 })}
               </View>
-              <Text style={[styles.legendLabel, { color: colors.muted }]}>{'Больше'}</Text>
+              <Text style={[styles.legendLabel, { color: colors.muted }]}>{t('Больше')}</Text>
             </View>
           </View>
         ) : null}

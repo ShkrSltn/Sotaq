@@ -1293,9 +1293,7 @@ export function KanbanWorkspace() {
               { backgroundColor: colors.surface, borderColor: colors.line },
             ])}>
             <AppIcon name="plus" size={12} color={colors.muted} />
-            <Text style={[styles.colorLegendSetupText, { color: colors.muted }]}>
-              Настроить цвета проектов
-            </Text>
+            <Text style={[styles.colorLegendSetupText, { color: colors.muted }]}>{t('Настроить цвета проектов')}</Text>
           </RipplePressable>
         </View>
       )}
@@ -1371,9 +1369,7 @@ export function KanbanWorkspace() {
                 hovered ? { backgroundColor: colors.surfaceSubtle } : null,
               ]}>
               <AppIcon name="edit" size="xs" color={colors.muted} />
-              <Text style={[styles.popoverLabel, { color: colors.text }]}>
-                Цвета и настройки доски
-              </Text>
+              <Text style={[styles.popoverLabel, { color: colors.text }]}>{t('Цвета и настройки доски')}</Text>
             </Pressable>
 
             {!isDesktop ? (
@@ -1387,9 +1383,7 @@ export function KanbanWorkspace() {
                   hovered ? { backgroundColor: colors.surfaceSubtle } : null,
                 ]}>
                 <AppIcon name="sidebar" size="xs" color={colors.muted} />
-                <Text style={[styles.popoverLabel, { color: colors.text }]}>
-                  Колонки и порядок
-                </Text>
+                <Text style={[styles.popoverLabel, { color: colors.text }]}>{t('Колонки и порядок')}</Text>
               </Pressable>
             ) : null}
           </View>

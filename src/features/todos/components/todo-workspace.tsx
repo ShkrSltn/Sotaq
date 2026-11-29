@@ -725,9 +725,7 @@ export function TodoWorkspace() {
                     styles.railLabel,
                     { color: selectedListId === 'all' ? colors.text : colors.muted },
                   ]}
-                  numberOfLines={1}>
-                  Все списки
-                </Text>
+                  numberOfLines={1}>{t('Все списки')}</Text>
                 {listCounts.all > 0 ? (
                   <View
                     style={[
@@ -930,9 +928,7 @@ export function TodoWorkspace() {
                   styles.railDragHint,
                   { backgroundColor: 'rgba(35, 131, 226, 0.1)', borderColor: DROP_BLUE },
                 ]}>
-                <Text style={[styles.railDragHintText, { color: colors.text }]}>
-                  Бросьте на список или фильтр
-                </Text>
+                <Text style={[styles.railDragHintText, { color: colors.text }]}>{t('Бросьте на список или фильтр')}</Text>
               </View>
             ) : null}
           </View>
@@ -1055,7 +1051,7 @@ export function TodoWorkspace() {
                           styles.filterTabText,
                           { color: active ? colors.text : colors.muted },
                         ]}>
-                        {item.label}
+                        {t(item.label)}
                       </Text>
                       {count > 0 ? (
                         <Text
@@ -1180,9 +1176,7 @@ export function TodoWorkspace() {
                       { backgroundColor: colors.accent },
                     ])}>
                     <AppIcon name="plus" size="xs" color={colors.accentText} />
-                    <Text style={[styles.headerAddLabel, { color: colors.accentText }]}>
-                      Задача
-                    </Text>
+                    <Text style={[styles.headerAddLabel, { color: colors.accentText }]}>{t('Задача')}</Text>
                   </RipplePressable>
                 </View>
               </View>
@@ -1256,7 +1250,7 @@ export function TodoWorkspace() {
                               styles.filterTabText,
                               { color: active || isDropHere ? colors.text : colors.muted },
                             ]}>
-                            {item.label}
+                            {t(item.label)}
                           </Text>
                           {count > 0 || active ? (
                             <View
@@ -1377,9 +1371,7 @@ export function TodoWorkspace() {
                             styles.inlineAddConfirmBtn,
                             { backgroundColor: colors.accent },
                           ])}>
-                          <Text style={[styles.inlineAddConfirmText, { color: colors.accentText }]}>
-                            Добавить
-                          </Text>
+                          <Text style={[styles.inlineAddConfirmText, { color: colors.accentText }]}>{t('Добавить')}</Text>
                         </RipplePressable>
                       ) : null}
                       <RipplePressable

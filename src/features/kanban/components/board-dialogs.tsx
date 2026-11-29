@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { AppIcon } from '@/components/app-icon';
+import { AppIcon, type IconName } from '@/components/app-icon';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
 import {
@@ -19,9 +19,11 @@ import {
   COLUMN_ACCENTS,
   DEFAULT_BOARD_COLOR_PRESETS,
   hexWithAlpha,
+  KANBAN_BOARD_ICONS,
   type KanbanBoardColorDraft,
   type KanbanBoardColorRecord,
   type KanbanColumnRecord,
+  resolveBoardIcon,
 } from '@/features/kanban/types';
 import { useThemeColors } from '@/theme/colors';
 
@@ -36,10 +38,11 @@ type BoardDialogProps = {
   visible: boolean;
   mode: 'create' | 'edit';
   initialTitle: string;
+  initialIcon?: IconName;
   initialColors: KanbanBoardColorRecord[];
   canDelete: boolean;
   onClose: () => void;
-  onSubmit: (title: string, colors: KanbanBoardColorDraft[]) => Promise<void>;
+  onSubmit: (title: string, colors: KanbanBoardColorDraft[], icon: IconName) => Promise<void>;
   onDelete?: () => Promise<void>;
 };
 
@@ -53,6 +56,7 @@ export function BoardDialog(props: BoardDialogProps) {
 function BoardDialogContent({
   mode,
   initialTitle,
+  initialIcon = 'kanban',
   initialColors,
   canDelete,
   onClose,
@@ -61,6 +65,7 @@ function BoardDialogContent({
 }: BoardDialogProps) {
   const colors = useThemeColors();
   const [title, setTitle] = useState(initialTitle);
+  const [icon, setIcon] = useState<IconName>(() => resolveBoardIcon(initialIcon));
   const [colorRows, setColorRows] = useState<BoardColorRowState[]>(() =>
     initialColors.map((item, idx) => ({
       localKey: item.id || `init-${idx}`,
@@ -132,7 +137,7 @@ function BoardDialogContent({
         name: row.name.trim(),
         color: row.color,
       }));
-      await onSubmit(trimmed, drafts);
+      await onSubmit(trimmed, drafts, icon);
       onClose();
     } finally {
       setSubmitting(false);
@@ -189,22 +194,52 @@ function BoardDialogContent({
             showsVerticalScrollIndicator={false}>
             <View style={styles.section}>
               <Text style={[styles.sectionLabel, { color: colors.muted }]}>Название доски</Text>
-              <TextInput
-                value={title}
-                onChangeText={setTitle}
-                onSubmitEditing={handleSubmit}
-                autoFocus={mode === 'create'}
-                placeholder="Например: Work, Учёба, Личное"
-                placeholderTextColor={colors.muted}
+              <View
                 style={[
-                  styles.input,
-                  {
-                    color: colors.text,
-                    backgroundColor: colors.surfaceSubtle,
-                    borderColor: colors.line,
-                  },
-                ]}
-              />
+                  styles.boardTitleInputRow,
+                  { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                ]}>
+                <View style={[styles.boardIconPreview, { backgroundColor: colors.surface }]}>
+                  <AppIcon name={icon} size="sm" color={colors.text} />
+                </View>
+                <TextInput
+                  value={title}
+                  onChangeText={setTitle}
+                  onSubmitEditing={handleSubmit}
+                  autoFocus={mode === 'create'}
+                  placeholder="Например: Work, Учёба, Личное"
+                  placeholderTextColor={colors.muted}
+                  style={[styles.boardTitleInput, { color: colors.text }]}
+                />
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={[styles.sectionLabel, { color: colors.muted }]}>Иконка доски</Text>
+              <View style={styles.boardIconGrid}>
+                {KANBAN_BOARD_ICONS.map((iconName) => {
+                  const selected = icon === iconName;
+                  return (
+                    <RipplePressable
+                      key={iconName}
+                      accessibilityLabel={`Иконка доски ${iconName}`}
+                      onPress={() => setIcon(iconName)}
+                      style={StyleSheet.flatten([
+                        styles.boardIconCell,
+                        {
+                          backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
+                          borderColor: selected ? colors.accent : 'transparent',
+                        },
+                      ])}>
+                      <AppIcon
+                        name={iconName}
+                        size="sm"
+                        color={selected ? colors.accentText : colors.muted}
+                      />
+                    </RipplePressable>
+                  );
+                })}
+              </View>
             </View>
 
             <View style={styles.section}>
@@ -817,6 +852,41 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 8,
+  },
+  boardTitleInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingLeft: 7,
+    paddingRight: 12,
+    paddingVertical: 6,
+  },
+  boardIconPreview: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boardTitleInput: {
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 4,
+  },
+  boardIconGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  boardIconCell: {
+    width: 36,
+    height: 36,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionHeaderRow: {
     flexDirection: 'row',

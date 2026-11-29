@@ -146,7 +146,7 @@ function CardDetailModalContent({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={persistAndClose}>
-      <KeyboardAvoidingModalView style={styles.root}>
+      <KeyboardAvoidingModalView style={[styles.root, !isDesktop ? styles.rootMobile : null]}>
         <Pressable style={styles.backdrop} onPress={persistAndClose} />
 
         <Animated.View
@@ -576,6 +576,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  rootMobile: {
+    justifyContent: 'flex-end',
+  },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(10, 12, 16, 0.48)',
@@ -591,10 +594,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   sheetMobile: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     maxHeight: '90%',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,

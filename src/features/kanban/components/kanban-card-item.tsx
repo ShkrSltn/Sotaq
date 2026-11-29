@@ -11,6 +11,7 @@ import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import {
+  formatCompletedAtLabel,
   getBoardColorDisplayName,
   hexWithAlpha,
   type KanbanBoardColorRecord,
@@ -29,6 +30,7 @@ type Props = {
   boardColors: KanbanBoardColorRecord[];
   colors: ThemeColors;
   isDesktop: boolean;
+  isDoneColumn?: boolean;
   canMoveLeft: boolean;
   canMoveRight: boolean;
   canMoveUp: boolean;
@@ -54,6 +56,7 @@ export function KanbanCardItem({
   boardColors,
   colors,
   isDesktop,
+  isDoneColumn = false,
   canMoveLeft,
   canMoveRight,
   canMoveUp,
@@ -82,11 +85,12 @@ export function KanbanCardItem({
   const totalSubtasks = card.subtasks.length;
   const doneSubtasks = card.subtasks.filter((item) => item.isDone).length;
   const hasDescription = card.description.trim().length > 0;
+  const completedLabel = isDoneColumn ? formatCompletedAtLabel(card.completedAt) : null;
   const cardColor = card.colorId
     ? (boardColors.find((item) => item.id === card.colorId) ?? null)
     : null;
   const showDesktopHoverBar = isDesktop && (hovered || actionsMenuOpen) && !isDragging;
-  const showFooter = totalSubtasks > 0 || hasDescription || !isDesktop;
+  const showFooter = totalSubtasks > 0 || hasDescription || Boolean(completedLabel) || !isDesktop;
 
   function resolveVerticalPosition(event: WebDomDragEvent): CardDropPosition {
     const target = event.currentTarget as HTMLElement | null;
@@ -197,6 +201,15 @@ export function KanbanCardItem({
         {showFooter ? (
           <View style={styles.footerRow}>
             <View style={styles.metaRow}>
+              {completedLabel ? (
+                <Pressable onPress={onPress} style={styles.subtleMeta}>
+                  <AppIcon name="checkCircle" size={11} color={colors.success} />
+                  <Text style={[styles.metaText, { color: colors.muted }]}>
+                    {completedLabel}
+                  </Text>
+                </Pressable>
+              ) : null}
+
               {totalSubtasks > 0 ? (
                 <Pressable onPress={onPress} style={styles.subtleMeta}>
                   <AppIcon

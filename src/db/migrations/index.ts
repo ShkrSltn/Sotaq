@@ -14,6 +14,8 @@ import { migration010FocusPro } from '@/db/migrations/010_focus_pro';
 import { migration011UserPagePrefs } from '@/db/migrations/011_user_page_prefs';
 import { migration012KanbanBoardColors } from '@/db/migrations/012_kanban_board_colors';
 import { migration013TodoListIcons } from '@/db/migrations/013_todo_list_icons';
+import { migration014KanbanBoardIcons } from '@/db/migrations/014_kanban_board_icons';
+import { migration015KanbanCompletedAt } from '@/db/migrations/015_kanban_completed_at';
 
 export const MIGRATIONS: readonly Migration[] = [
   migration001Initial,
@@ -29,6 +31,8 @@ export const MIGRATIONS: readonly Migration[] = [
   migration011UserPagePrefs,
   migration012KanbanBoardColors,
   migration013TodoListIcons,
+  migration014KanbanBoardIcons,
+  migration015KanbanCompletedAt,
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

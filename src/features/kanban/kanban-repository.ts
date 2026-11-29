@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import type { IconName } from '@/components/app-icon';
 import { createId, nowIso } from '@/db/client';
 import {
   COLUMN_ACCENTS,
@@ -11,12 +12,14 @@ import {
   type KanbanColumnRecord,
   type KanbanPriority,
   type KanbanSubtaskRecord,
+  resolveBoardIcon,
 } from '@/features/kanban/types';
 
 type BoardRow = {
   id: string;
   user_id: string | null;
   title: string;
+  icon: string | null;
   position: number;
   created_at: string;
   updated_at: string;
@@ -40,6 +43,7 @@ type CardRow = {
   description: string;
   priority: string;
   due_date: string | null;
+  completed_at: string | null;
   color_id: string | null;
   position: number;
   created_at: string;
@@ -68,6 +72,7 @@ function mapBoard(row: BoardRow): KanbanBoardRecord {
     id: row.id,
     userId: row.user_id,
     title: row.title,
+    icon: resolveBoardIcon(row.icon),
     position: row.position,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -276,6 +281,7 @@ export async function loadBoardData(
     description: row.description,
     priority: normalizePriority(row.priority),
     dueDate: row.due_date,
+    completedAt: row.completed_at ?? null,
     colorId: row.color_id ?? null,
     position: row.position,
     createdAt: row.created_at,
@@ -295,8 +301,10 @@ export async function createBoard(
   db: SQLiteDatabase,
   userId: string,
   title: string,
+  icon: IconName = 'kanban',
 ): Promise<KanbanBoardRecord> {
   const trimmed = title.trim();
+  const safeIcon = resolveBoardIcon(icon);
   const now = nowIso();
   const boardId = createId();
 
@@ -308,11 +316,12 @@ export async function createBoard(
 
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      `INSERT INTO kanban_boards (id, user_id, title, position, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?);`,
+      `INSERT INTO kanban_boards (id, user_id, title, icon, position, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?);`,
       boardId,
       userId,
       trimmed,
+      safeIcon,
       nextPosition,
       now,
       now,
@@ -345,19 +354,39 @@ export async function createBoard(
     id: boardId,
     userId,
     title: trimmed,
+    icon: safeIcon,
     position: nextPosition,
     createdAt: now,
     updatedAt: now,
   };
 }
 
-export async function renameBoard(db: SQLiteDatabase, boardId: string, title: string): Promise<void> {
+export async function updateBoard(
+  db: SQLiteDatabase,
+  boardId: string,
+  patch: { title?: string; icon?: IconName },
+): Promise<void> {
+  const existing = await db.getFirstAsync<{ title: string; icon: string | null }>(
+    'SELECT title, icon FROM kanban_boards WHERE id = ?;',
+    boardId,
+  );
+  if (!existing) {
+    return;
+  }
+  const nextTitle = patch.title !== undefined ? patch.title.trim() : existing.title;
+  const nextIcon =
+    patch.icon !== undefined ? resolveBoardIcon(patch.icon) : resolveBoardIcon(existing.icon);
   await db.runAsync(
-    'UPDATE kanban_boards SET title = ?, updated_at = ? WHERE id = ?;',
-    title.trim(),
+    'UPDATE kanban_boards SET title = ?, icon = ?, updated_at = ? WHERE id = ?;',
+    nextTitle,
+    nextIcon,
     nowIso(),
     boardId,
   );
+}
+
+export async function renameBoard(db: SQLiteDatabase, boardId: string, title: string): Promise<void> {
+  await updateBoard(db, boardId, { title });
 }
 
 export async function deleteBoard(db: SQLiteDatabase, boardId: string): Promise<void> {
@@ -529,6 +558,11 @@ export async function createCard(
 ): Promise<KanbanCardRecord> {
   const now = nowIso();
   const id = createId();
+  const colRow = await db.getFirstAsync<{ is_done_column: number }>(
+    'SELECT is_done_column FROM kanban_columns WHERE id = ?;',
+    input.columnId,
+  );
+  const completedAt = colRow?.is_done_column === 1 ? now : null;
   const maxRow = await db.getFirstAsync<{ max_pos: number | null }>(
     'SELECT MAX(position) AS max_pos FROM kanban_cards WHERE column_id = ?;',
     input.columnId,
@@ -546,8 +580,8 @@ export async function createCard(
   await db.withTransactionAsync(async () => {
     await db.runAsync(
       `INSERT INTO kanban_cards
-         (id, board_id, column_id, title, description, priority, due_date, color_id, position, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+         (id, board_id, column_id, title, description, priority, due_date, completed_at, color_id, position, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       id,
       input.boardId,
       input.columnId,
@@ -555,6 +589,7 @@ export async function createCard(
       description,
       priority,
       dueDate,
+      completedAt,
       colorId,
       position,
       now,
@@ -588,6 +623,7 @@ export async function createCard(
     description,
     priority,
     dueDate,
+    completedAt,
     colorId,
     position,
     createdAt: now,
@@ -642,6 +678,16 @@ export async function moveCard(
 
   const now = nowIso();
   const sourceColumnId = card.column_id;
+  const targetCol = await db.getFirstAsync<{ is_done_column: number }>(
+    'SELECT is_done_column FROM kanban_columns WHERE id = ?;',
+    targetColumnId,
+  );
+  const isTargetDone = targetCol?.is_done_column === 1;
+  const nextCompletedAt = isTargetDone
+    ? sourceColumnId === targetColumnId
+      ? (card.completed_at ?? now)
+      : now
+    : null;
 
   await db.withTransactionAsync(async () => {
     const targetRows = await db.getAllAsync<{ id: string }>(
@@ -661,9 +707,10 @@ export async function moveCard(
       const id = orderedTargetIds[index];
       if (id === cardId) {
         await db.runAsync(
-          'UPDATE kanban_cards SET column_id = ?, position = ?, updated_at = ? WHERE id = ?;',
+          'UPDATE kanban_cards SET column_id = ?, position = ?, completed_at = ?, updated_at = ? WHERE id = ?;',
           targetColumnId,
           index,
+          nextCompletedAt,
           now,
           id,
         );
@@ -777,8 +824,8 @@ export async function restoreBoardSnapshot(
     for (const card of snapshot.cards) {
       await db.runAsync(
         `INSERT INTO kanban_cards
-           (id, board_id, column_id, title, description, priority, due_date, color_id, position, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+           (id, board_id, column_id, title, description, priority, due_date, completed_at, color_id, position, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`,
         card.id,
         boardId,
         card.columnId,
@@ -786,6 +833,7 @@ export async function restoreBoardSnapshot(
         card.description,
         card.priority,
         card.dueDate,
+        card.completedAt ?? null,
         card.colorId ?? null,
         card.position,
         card.createdAt,

@@ -18,6 +18,7 @@ import {
   measureAnchor,
 } from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
+import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
 import { DragTrashZone } from '@/components/drag-trash-zone';
 import { RipplePressable } from '@/components/ripple-pressable';
@@ -117,7 +118,6 @@ export function CalendarWorkspace() {
   const [offset, setOffset] = useState(0);
   const [sourceFilter, setSourceFilter] = useState<CalendarSourceFilter>('all');
   const [boardFilter, setBoardFilter] = useState<'all' | string>('all');
-  const [hideCompleted, setHideCompleted] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(true);
   const [mobileInboxOpen, setMobileInboxOpen] = useState(false);
   const [mobileMonthDateKey, setMobileMonthDateKey] = useState<string>(() => getTodayDateKey());
@@ -127,6 +127,7 @@ export function CalendarWorkspace() {
   const [inlineAddDraft, setInlineAddDraft] = useState('');
   const [dayQuickDraft, setDayQuickDraft] = useState('');
   const [dayDoneExpanded, setDayDoneExpanded] = useState(true);
+  const [inboxDoneExpanded, setInboxDoneExpanded] = useState(false);
   const [unscheduledDraft, setUnscheduledDraft] = useState('');
 
   // Popovers
@@ -358,12 +359,9 @@ export function CalendarWorkspace() {
       if (boardFilter !== 'all' && item.kind === 'kanban' && item.boardId !== boardFilter) {
         return false;
       }
-      if (hideCompleted && item.isDone) {
-        return false;
-      }
       return true;
     });
-  }, [bundle, sourceFilter, boardFilter, hideCompleted]);
+  }, [bundle, sourceFilter, boardFilter]);
 
   const itemsByDate = useMemo(() => {
     const map = new Map<string, CalendarItem[]>();
@@ -376,7 +374,13 @@ export function CalendarWorkspace() {
       map.set(item.dueDate, list);
     }
     for (const list of map.values()) {
-      list.sort((a, b) => Number(a.isDone) - Number(b.isDone));
+      list.sort((a, b) => {
+        const doneDiff = Number(a.isDone) - Number(b.isDone);
+        if (doneDiff !== 0) return doneDiff;
+        const createdDiff = a.createdAt.localeCompare(b.createdAt);
+        if (createdDiff !== 0) return createdDiff;
+        return a.id.localeCompare(b.id);
+      });
     }
     return map;
   }, [filteredItems]);
@@ -385,12 +389,37 @@ export function CalendarWorkspace() {
     () =>
       filteredItems
         .filter((item) => !item.isDone && Boolean(item.dueDate) && (item.dueDate ?? '') < todayKey)
-        .sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? '')),
+        .sort((a, b) => {
+          const dateDiff = (a.dueDate ?? '').localeCompare(b.dueDate ?? '');
+          if (dateDiff !== 0) return dateDiff;
+          const createdDiff = a.createdAt.localeCompare(b.createdAt);
+          if (createdDiff !== 0) return createdDiff;
+          return a.id.localeCompare(b.id);
+        }),
     [filteredItems, todayKey],
   );
 
   const unscheduledItems = useMemo(
-    () => filteredItems.filter((item) => !item.dueDate && !item.isDone),
+    () =>
+      filteredItems
+        .filter((item) => !item.dueDate && !item.isDone)
+        .sort((a, b) => {
+          const createdDiff = a.createdAt.localeCompare(b.createdAt);
+          if (createdDiff !== 0) return createdDiff;
+          return a.id.localeCompare(b.id);
+        }),
+    [filteredItems],
+  );
+
+  const doneUnscheduledItems = useMemo(
+    () =>
+      filteredItems
+        .filter((item) => !item.dueDate && item.isDone)
+        .sort((a, b) => {
+          const createdDiff = a.createdAt.localeCompare(b.createdAt);
+          if (createdDiff !== 0) return createdDiff;
+          return a.id.localeCompare(b.id);
+        }),
     [filteredItems],
   );
 
@@ -450,6 +479,12 @@ export function CalendarWorkspace() {
     pushUndo({ type: 'toggle_todo', todoId: item.id, prevDone: item.isDone, nextDone });
     await toggleTodoDone(db, item.id, nextDone);
     await refresh();
+    globalToast.show({
+      title: nextDone ? 'Задача выполнена' : 'Задача возвращена',
+      description: item.title,
+      tone: nextDone ? 'success' : 'undo',
+      action: { label: 'Отменить', onPress: handleUndo },
+    });
   }
 
   async function handleRescheduleItem(item: CalendarItem, nextDate: string | null) {
@@ -462,7 +497,7 @@ export function CalendarWorkspace() {
     });
     await rescheduleCalendarItem(db, item, nextDate);
     await refresh();
-    showToast(nextDate ? `Перенесено на ${formatShortDateRu(nextDate)}` : 'Срок убран');
+    showToast(nextDate ? `Перенесено на ${formatShortDateRu(nextDate)}` : 'Дата убрана');
   }
 
   async function handleMoveAllOverdueToToday() {
@@ -682,7 +717,9 @@ export function CalendarWorkspace() {
             {todoUnscheduled.length > 0 ? (
               <View
                 style={[
-                  kanbanUnscheduled.length > 0 ? styles.inboxSection : styles.inboxSectionLast,
+                  kanbanUnscheduled.length > 0 || doneUnscheduledItems.length > 0
+                    ? styles.inboxSection
+                    : styles.inboxSectionLast,
                   { borderBottomColor: colors.line },
                 ]}>
                 <View style={styles.inboxSubgroupHeader}>
@@ -698,7 +735,13 @@ export function CalendarWorkspace() {
             ) : null}
 
             {kanbanUnscheduled.length > 0 ? (
-              <View style={styles.inboxSectionLast}>
+              <View
+                style={[
+                  doneUnscheduledItems.length > 0
+                    ? styles.inboxSection
+                    : styles.inboxSectionLast,
+                  { borderBottomColor: colors.line },
+                ]}>
                 <View style={styles.inboxSubgroupHeader}>
                   <AppIcon name="kanban" size={11} color={colors.muted} />
                   <Text style={[styles.inboxSectionLabel, { color: colors.muted }]}>
@@ -712,6 +755,29 @@ export function CalendarWorkspace() {
             ) : null}
           </>
         )}
+
+        {doneUnscheduledItems.length > 0 ? (
+          <View style={styles.inboxSectionLast}>
+            <RipplePressable
+              onPress={() => setInboxDoneExpanded((v) => !v)}
+              style={styles.inboxDoneToggle}>
+              <AppIcon
+                name={inboxDoneExpanded ? 'chevronDown' : 'chevronRight'}
+                size={11}
+                color={colors.muted}
+              />
+              <AppIcon name="checkCircle" size={11} color={colors.success} />
+              <Text style={[styles.inboxSectionLabel, { color: colors.muted }]}>
+                ВЫПОЛНЕНО · {doneUnscheduledItems.length}
+              </Text>
+            </RipplePressable>
+            {inboxDoneExpanded ? (
+              <View style={styles.inboxList}>
+                {doneUnscheduledItems.map((item) => renderChip(item))}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </>
     );
   }
@@ -850,39 +916,50 @@ export function CalendarWorkspace() {
                 })}
               </View>
 
-              <View ref={filterBtnRef} collapsable={false}>
-                <RipplePressable
-                  accessibilityLabel="Дополнительные фильтры"
-                  onPress={() => {
-                    measureAnchor(filterBtnRef.current, (rect) => {
-                      setFilterAnchor(rect);
-                      setFilterMenuOpen(true);
-                    });
-                  }}
-                  style={StyleSheet.flatten([
-                    styles.filterIconOnlyBtn,
-                    {
-                      backgroundColor:
-                        hideCompleted || boardFilter !== 'all' || filterMenuOpen
-                          ? colors.surfaceActive
-                          : colors.surface,
-                      borderColor:
-                        hideCompleted || boardFilter !== 'all' || filterMenuOpen
-                          ? colors.text
-                          : colors.line,
-                    },
-                  ])}>
-                  <AppIcon
-                    name="filter"
-                    size="xs"
-                    color={
-                      hideCompleted || boardFilter !== 'all' || filterMenuOpen
-                        ? colors.text
-                        : colors.muted
-                    }
-                  />
-                </RipplePressable>
-              </View>
+              {allBoards.length > 1 && sourceFilter !== 'todo' ? (
+                <View ref={filterBtnRef} collapsable={false}>
+                  <RipplePressable
+                    accessibilityLabel="Выбрать доску"
+                    onPress={() => {
+                      measureAnchor(filterBtnRef.current, (rect) => {
+                        setFilterAnchor(rect);
+                        setFilterMenuOpen(true);
+                      });
+                    }}
+                    style={StyleSheet.flatten([
+                      styles.filterBtn,
+                      {
+                        backgroundColor:
+                          boardFilter !== 'all' || filterMenuOpen
+                            ? colors.surfaceActive
+                            : colors.surface,
+                        borderColor:
+                          boardFilter !== 'all' || filterMenuOpen ? colors.text : colors.line,
+                      },
+                    ])}>
+                    <AppIcon
+                      name={
+                        boardFilter === 'all'
+                          ? 'kanban'
+                          : allBoards.find((b) => b.id === boardFilter)?.icon ?? 'kanban'
+                      }
+                      size="xs"
+                      color={boardFilter !== 'all' || filterMenuOpen ? colors.text : colors.muted}
+                    />
+                    <Text
+                      style={[
+                        styles.filterBtnText,
+                        { color: boardFilter !== 'all' ? colors.text : colors.muted },
+                      ]}
+                      numberOfLines={1}>
+                      {boardFilter === 'all'
+                        ? 'Все доски'
+                        : allBoards.find((b) => b.id === boardFilter)?.title ?? 'Доска'}
+                    </Text>
+                    <AppIcon name="chevronDown" size={11} color={colors.muted} />
+                  </RipplePressable>
+                </View>
+              ) : null}
 
               <View style={[styles.divider, { backgroundColor: colors.line }]} />
 
@@ -1840,7 +1917,7 @@ export function CalendarWorkspace() {
                   value={unscheduledDraft}
                   onChangeText={setUnscheduledDraft}
                   onSubmitEditing={handleUnscheduledQuickAdd}
-                  placeholder="Без срока…"
+                  placeholder="Без даты…"
                   placeholderTextColor={colors.muted}
                   style={[styles.inboxQuickInput, { color: colors.text }]}
                 />
@@ -1918,81 +1995,53 @@ export function CalendarWorkspace() {
         ) : null}
       </View>
 
-      {/* Filter Popover (Source + Hide Completed) */}
+      {/* Board Picker Popover (shown only when user has multiple boards) */}
       <AnchoredPopover
-        visible={filterMenuOpen}
+        visible={filterMenuOpen && allBoards.length > 1}
         anchor={filterAnchor}
         width={210}
-        estimatedHeight={200}
+        estimatedHeight={160}
         align="right"
         colors={colors}
         onClose={() => setFilterMenuOpen(false)}>
         <View style={styles.popoverBody}>
-          {(['all', 'todo', 'kanban'] as const).map((key) => {
-            const active = sourceFilter === key;
+          <RipplePressable
+            onPress={() => {
+              setBoardFilter('all');
+              setFilterMenuOpen(false);
+            }}
+            style={StyleSheet.flatten([
+              styles.menuRow,
+              boardFilter === 'all' ? { backgroundColor: colors.surfaceActive } : null,
+            ])}>
+            <Text style={[styles.menuRowText, { color: colors.text }]}>Все доски</Text>
+            {boardFilter === 'all' ? (
+              <AppIcon name="check" size="xs" color={colors.text} />
+            ) : null}
+          </RipplePressable>
+          {allBoards.map((board) => {
+            const active = boardFilter === board.id;
             return (
               <RipplePressable
-                key={key}
+                key={board.id}
                 onPress={() => {
-                  setSourceFilter(key);
+                  setBoardFilter(board.id);
+                  setFilterMenuOpen(false);
                 }}
                 style={StyleSheet.flatten([
                   styles.menuRow,
                   active ? { backgroundColor: colors.surfaceActive } : null,
                 ])}>
-                <Text style={[styles.menuRowText, { color: colors.text }]}>
-                  {key === 'all' ? 'Все источники' : key === 'todo' ? 'Только задачи' : 'Только доска'}
+                <AppIcon name={board.icon} size={12} color={colors.muted} />
+                <Text
+                  style={[styles.menuRowText, { color: colors.text }]}
+                  numberOfLines={1}>
+                  {board.title}
                 </Text>
                 {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
               </RipplePressable>
             );
           })}
-
-          <View style={[styles.popoverDivider, { backgroundColor: colors.line }]} />
-
-          <RipplePressable
-            onPress={() => setHideCompleted((v) => !v)}
-            style={styles.menuRow}>
-            <Text style={[styles.menuRowText, { color: colors.text }]}>Скрывать выполненные</Text>
-            {hideCompleted ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
-          </RipplePressable>
-
-          {allBoards.length > 1 ? (
-            <>
-              <View style={[styles.popoverDivider, { backgroundColor: colors.line }]} />
-              <RipplePressable
-                onPress={() => setBoardFilter('all')}
-                style={StyleSheet.flatten([
-                  styles.menuRow,
-                  boardFilter === 'all' ? { backgroundColor: colors.surfaceActive } : null,
-                ])}>
-                <Text style={[styles.menuRowText, { color: colors.text }]}>Все доски</Text>
-                {boardFilter === 'all' ? (
-                  <AppIcon name="check" size="xs" color={colors.text} />
-                ) : null}
-              </RipplePressable>
-              {allBoards.map((board) => {
-                const active = boardFilter === board.id;
-                return (
-                  <RipplePressable
-                    key={board.id}
-                    onPress={() => setBoardFilter(board.id)}
-                    style={StyleSheet.flatten([
-                      styles.menuRow,
-                      active ? { backgroundColor: colors.surfaceActive } : null,
-                    ])}>
-                    <AppIcon name="kanban" size={12} color={colors.muted} />
-                    <Text
-                      style={[styles.menuRowText, { color: colors.text }]}
-                      numberOfLines={1}>
-                      {board.title}
-                    </Text>
-                    {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
-                  </RipplePressable>
-                );
-              })}
-            </>
-          ) : null}
         </View>
       </AnchoredPopover>
 
@@ -2056,7 +2105,7 @@ export function CalendarWorkspace() {
         transparent
         animationType="none"
         onRequestClose={() => setMobileInboxOpen(false)}>
-        <View style={styles.mobileSheetRoot}>
+        <KeyboardAvoidingModalView style={styles.mobileSheetRoot}>
           <Pressable
             style={styles.mobileSheetBackdrop}
             onPress={() => setMobileInboxOpen(false)}
@@ -2097,7 +2146,7 @@ export function CalendarWorkspace() {
                 value={unscheduledDraft}
                 onChangeText={setUnscheduledDraft}
                 onSubmitEditing={handleUnscheduledQuickAdd}
-                placeholder="Добавить без срока…"
+                placeholder="Добавить без даты…"
                 placeholderTextColor={colors.muted}
                 style={[styles.inboxQuickInput, { color: colors.text }]}
               />
@@ -2113,7 +2162,7 @@ export function CalendarWorkspace() {
               </RipplePressable>
             </View>
           </Animated.View>
-        </View>
+        </KeyboardAvoidingModalView>
       </Modal>
 
       {/* Create Todo Modal */}
@@ -2706,6 +2755,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 2,
+  },
+  inboxDoneToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+    borderRadius: 6,
   },
   inboxSubgroupLabel: {
     fontSize: 10,

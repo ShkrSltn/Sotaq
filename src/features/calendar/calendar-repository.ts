@@ -6,7 +6,7 @@ import {
   loadBoardData,
   updateCard,
 } from '@/features/kanban/kanban-repository';
-import { type KanbanBoardData, PRIORITY_META } from '@/features/kanban/types';
+import { type KanbanBoardData } from '@/features/kanban/types';
 import {
   ensureInitialTodoData,
   loadTodoWorkspace,
@@ -35,30 +35,28 @@ export async function loadCalendarBundle(
     }
   }
 
-  const listTitleById = new Map<string, string>();
-  for (const l of todoData.lists) {
-    listTitleById.set(l.id, l.title);
-  }
+  const listById = new Map(todoData.lists.map((l) => [l.id, l]));
 
   const items: CalendarItem[] = [];
 
   for (const todo of todoData.todos) {
-    const listName = todo.listId ? listTitleById.get(todo.listId) : null;
+    const list = todo.listId ? (listById.get(todo.listId) ?? null) : null;
     items.push({
       key: `todo:${todo.id}`,
       kind: 'todo',
       id: todo.id,
       title: todo.title,
       dueDate: todo.dueDate,
+      createdAt: todo.createdAt,
       priority: todo.priority,
       isDone: todo.isDone,
-      badgeLabel: listName ?? 'Задача',
-      accentColor: PRIORITY_META[todo.priority].dotColor,
+      badgeLabel: list?.title ?? 'Задача',
+      accentColor: '#6B7280',
+      listName: list?.title ?? null,
+      listIcon: list?.icon,
       todo,
     });
   }
-
-  const hasMultipleBoards = Object.keys(boardsById).length > 1;
 
   for (const bd of Object.values(boardsById)) {
     const colById = new Map(bd.columns.map((c) => [c.id, c]));
@@ -66,23 +64,19 @@ export async function loadCalendarBundle(
     for (const card of bd.cards) {
       const col = colById.get(card.columnId);
       const boardColor = card.colorId ? (colorById.get(card.colorId) ?? null) : null;
-      const colTitle = col ? col.title : '';
-      const badgeLabel = hasMultipleBoards
-        ? colTitle
-          ? `${bd.board.title} · ${colTitle}`
-          : bd.board.title
-        : colTitle || bd.board.title;
       items.push({
         key: `kanban:${card.id}`,
         kind: 'kanban',
         id: card.id,
         title: card.title,
         dueDate: card.dueDate,
+        createdAt: card.createdAt,
         priority: card.priority,
         isDone: Boolean(col?.isDoneColumn),
-        badgeLabel,
-        accentColor: boardColor?.color ?? col?.accent ?? PRIORITY_META[card.priority].dotColor,
+        badgeLabel: boardColor?.name.trim() || bd.board.title,
+        accentColor: boardColor?.color ?? '#6B7280',
         boardTitle: bd.board.title,
+        boardIcon: bd.board.icon,
         projectName: boardColor?.name.trim() || null,
         projectColor: boardColor?.color ?? null,
         card,

@@ -17,7 +17,7 @@ import {
   type AnchorRect,
   measureAnchor,
 } from '@/components/anchored-popover';
-import { AppIcon } from '@/components/app-icon';
+import { AppIcon, type IconName } from '@/components/app-icon';
 import { FadeIn, ScreenLoader } from '@/components/screen-loader';
 import { DragTrashZone } from '@/components/drag-trash-zone';
 import { MobileSearchBar } from '@/components/mobile-search-bar';
@@ -51,12 +51,12 @@ import {
   listBoards,
   loadBoardData,
   moveCard,
-  renameBoard,
   reorderColumns,
   reorderSubtasks,
   restoreBoardSnapshot,
   saveBoardColors,
   toggleSubtask,
+  updateBoard,
   updateCard,
   updateColumn,
 } from '@/features/kanban/kanban-repository';
@@ -618,12 +618,16 @@ export function KanbanWorkspace() {
     await refreshBoard(activeBoardId);
   }
 
-  async function handleBoardSubmit(title: string, colorDrafts: KanbanBoardColorDraft[]) {
+  async function handleBoardSubmit(
+    title: string,
+    colorDrafts: KanbanBoardColorDraft[],
+    icon: IconName,
+  ) {
     if (boardDialog.mode === 'create') {
       if (!userId) {
         return;
       }
-      const created = await createBoard(db, userId, title);
+      const created = await createBoard(db, userId, title, icon);
       if (colorDrafts.length > 0) {
         await saveBoardColors(db, created.id, colorDrafts);
       }
@@ -631,7 +635,7 @@ export function KanbanWorkspace() {
       await refreshBoard(created.id);
       toast.show({ title: 'Доска создана', description: title, tone: 'success' });
     } else if (activeBoardId) {
-      await renameBoard(db, activeBoardId, title);
+      await updateBoard(db, activeBoardId, { title, icon });
       await saveBoardColors(db, activeBoardId, colorDrafts);
       await refreshBoard(activeBoardId);
       toast.show({ title: 'Настройки доски сохранены', description: title, tone: 'success' });
@@ -877,7 +881,7 @@ export function KanbanWorkspace() {
                     borderColor: boardMenuOpen ? colors.text : colors.line,
                   },
                 ])}>
-                <AppIcon name="kanban" size="sm" color={colors.muted} />
+                <AppIcon name={boardData.board.icon} size="sm" color={colors.muted} />
                 <Text
                   style={[styles.boardSwitcherTitle, { color: colors.text }]}
                   numberOfLines={1}>
@@ -1320,7 +1324,7 @@ export function KanbanWorkspace() {
                         : null,
                   ]}>
                   <AppIcon
-                    name="kanban"
+                    name={board.icon}
                     size="xs"
                     color={active ? colors.text : colors.muted}
                   />
@@ -1418,6 +1422,7 @@ export function KanbanWorkspace() {
         visible={boardDialog.open}
         mode={boardDialog.mode}
         initialTitle={boardDialog.mode === 'edit' ? boardData.board.title : ''}
+        initialIcon={boardDialog.mode === 'edit' ? boardData.board.icon : 'kanban'}
         initialColors={boardDialog.mode === 'edit' ? boardColors : []}
         canDelete={boards.length > 1}
         onClose={() => setBoardDialog((prev) => ({ ...prev, open: false }))}
@@ -1749,6 +1754,7 @@ function KanbanColumnView({
                   boardColors={boardColors}
                   colors={colors}
                   isDesktop={isDesktop}
+                  isDoneColumn={column.isDoneColumn}
                   canMoveLeft={columnIndex > 0}
                   canMoveRight={columnIndex < totalColumns - 1}
                   canMoveUp={!hasActiveFilters && cardIdx > 0}

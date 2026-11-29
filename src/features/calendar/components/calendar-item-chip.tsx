@@ -59,6 +59,14 @@ export function CalendarItemChip({
   const isOverdue = !item.isDone && Boolean(item.dueDate) && (item.dueDate ?? '') < todayKey;
   const showMenuBtn = !compact && (Platform.OS !== 'web' || hovered || menuOpen);
 
+  const hasKanbanMeta =
+    item.kind === 'kanban' &&
+    Boolean((item.projectName && item.projectColor) || (showOverdueDate && item.dueDate));
+  const hasTodoMeta =
+    item.kind === 'todo' &&
+    Boolean(item.listName || (showOverdueDate && item.dueDate) || isOverdue);
+  const showMetaRow = !compact && (hasKanbanMeta || hasTodoMeta);
+
   return (
     <>
       <WebDragBox
@@ -77,10 +85,10 @@ export function CalendarItemChip({
         onDragEnd={() => onDragEnd()}
         style={[
           compact ? styles.monthChip : styles.weekChip,
-          item.kind === 'kanban'
+          item.kind === 'kanban' && item.projectColor
             ? {
-                backgroundColor: hexWithAlpha(item.accentColor, hovered ? 0.2 : 0.11),
-                borderColor: hexWithAlpha(item.accentColor, hovered ? 0.55 : 0.32),
+                backgroundColor: hexWithAlpha(item.projectColor, hovered ? 0.2 : 0.11),
+                borderColor: hexWithAlpha(item.projectColor, hovered ? 0.55 : 0.32),
               }
             : {
                 backgroundColor: hovered ? colors.surfaceActive : colors.surfaceSubtle,
@@ -109,7 +117,11 @@ export function CalendarItemChip({
             </Pressable>
           ) : (
             <View style={styles.kanbanIconWrap}>
-              <AppIcon name="kanban" size={11} color={item.accentColor} />
+              <AppIcon
+                name={item.isDone ? 'checkCircle' : item.boardIcon ?? 'kanban'}
+                size={12}
+                color={item.isDone ? colors.success : item.projectColor ?? colors.muted}
+              />
             </View>
           )}
 
@@ -147,25 +159,39 @@ export function CalendarItemChip({
           ) : null}
         </View>
 
-        {!compact ? (
+        {showMetaRow ? (
           <View style={styles.metaRow}>
-            {item.projectName && item.projectColor ? (
-              <View
-                style={[
-                  styles.projectPill,
-                  { backgroundColor: hexWithAlpha(item.projectColor, 0.22) },
-                ]}>
-                <View style={[styles.priorityDot, { backgroundColor: item.projectColor }]} />
-                <Text style={[styles.projectPillText, { color: colors.text }]} numberOfLines={1}>
-                  {item.projectName}
-                </Text>
-              </View>
-            ) : isOverdue ? (
-              <View style={[styles.priorityDot, { backgroundColor: colors.danger }]} />
-            ) : null}
-            <Text style={[styles.badgeText, { color: colors.muted }]} numberOfLines={1}>
-              {item.badgeLabel}
-            </Text>
+            {item.kind === 'kanban' ? (
+              item.projectName && item.projectColor ? (
+                <View
+                  style={[
+                    styles.projectPill,
+                    { backgroundColor: hexWithAlpha(item.projectColor, 0.22) },
+                  ]}>
+                  <View style={[styles.priorityDot, { backgroundColor: item.projectColor }]} />
+                  <Text style={[styles.projectPillText, { color: colors.text }]} numberOfLines={1}>
+                    {item.projectName}
+                  </Text>
+                </View>
+              ) : null
+            ) : (
+              <>
+                {isOverdue ? (
+                  <View style={[styles.priorityDot, { backgroundColor: colors.danger }]} />
+                ) : null}
+                {item.listName ? (
+                  <View style={styles.listMetaInline}>
+                    {item.listIcon ? (
+                      <AppIcon name={item.listIcon} size={10} color={colors.muted} />
+                    ) : null}
+                    <Text style={[styles.badgeText, { color: colors.muted }]} numberOfLines={1}>
+                      {item.listName}
+                    </Text>
+                  </View>
+                ) : null}
+              </>
+            )}
+            <View style={styles.metaSpacer} />
             {showOverdueDate && item.dueDate ? (
               <Text style={[styles.overdueDateText, { color: colors.danger }]}>
                 {formatShortDateRu(item.dueDate)}
@@ -226,7 +252,7 @@ export function CalendarItemChip({
               }}
               style={styles.menuRow}>
               <AppIcon name="close" size="xs" color={colors.muted} />
-              <Text style={[styles.menuRowText, { color: colors.text }]}>Убрать срок</Text>
+              <Text style={[styles.menuRowText, { color: colors.text }]}>Убрать дату</Text>
             </RipplePressable>
           ) : null}
 
@@ -264,11 +290,11 @@ export function CalendarItemChip({
 
 const styles = StyleSheet.create({
   weekChip: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 9,
-    paddingVertical: 8,
-    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 6.5,
+    gap: 3.5,
     ...(Platform.OS === 'web'
       ? ({ transition: 'background-color 120ms ease, border-color 120ms ease' } as object)
       : null),
@@ -375,9 +401,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   badgeText: {
-    flex: 1,
     fontSize: 10.5,
     fontWeight: '500',
+    flexShrink: 1,
+  },
+  listMetaInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  metaSpacer: {
+    flex: 1,
   },
   overdueDateText: {
     fontSize: 10,

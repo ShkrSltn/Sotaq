@@ -1,9 +1,40 @@
+import type { IconName } from '@/components/app-icon';
+
 export type KanbanPriority = 'low' | 'medium' | 'high';
+
+export const KANBAN_BOARD_ICONS: readonly IconName[] = [
+  'kanban',
+  'rocket',
+  'target',
+  'code',
+  'home',
+  'bookOpen',
+  'coffee',
+  'flame',
+  'star',
+  'leaf',
+  'brain',
+  'compass',
+  'wrench',
+  'zap',
+  'folder',
+  'bookmark',
+] as const;
+
+const KANBAN_BOARD_ICON_SET = new Set<string>(KANBAN_BOARD_ICONS);
+
+export function resolveBoardIcon(value?: string | null): IconName {
+  if (value && KANBAN_BOARD_ICON_SET.has(value)) {
+    return value as IconName;
+  }
+  return 'kanban';
+}
 
 export type KanbanBoardRecord = {
   id: string;
   userId: string | null;
   title: string;
+  icon: IconName;
   position: number;
   createdAt: string;
   updatedAt: string;
@@ -50,6 +81,7 @@ export type KanbanCardRecord = {
   description: string;
   priority: KanbanPriority;
   dueDate: string | null;
+  completedAt: string | null;
   colorId: string | null;
   position: number;
   createdAt: string;
@@ -126,6 +158,45 @@ export function hexWithAlpha(hex: string, alpha: number): string {
 export function getBoardColorDisplayName(item: Pick<KanbanBoardColorRecord, 'name'>): string {
   const trimmed = item.name.trim();
   return trimmed.length > 0 ? trimmed : 'Без названия';
+}
+
+export function formatCompletedAtLabel(iso: string | null): string | null {
+  if (!iso) {
+    return null;
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  const timePart = `${hh}:${mm}`;
+
+  const dateKey = toDateKey(date);
+  const today = addDaysDateKey(0);
+  const yesterday = addDaysDateKey(-1);
+
+  if (dateKey === today) {
+    return `Сегодня, ${timePart}`;
+  }
+  if (dateKey === yesterday) {
+    return `Вчера, ${timePart}`;
+  }
+  const months = [
+    'янв',
+    'фев',
+    'мар',
+    'апр',
+    'май',
+    'июн',
+    'июл',
+    'авг',
+    'сен',
+    'окт',
+    'ноя',
+    'дек',
+  ];
+  return `${date.getDate()} ${months[date.getMonth()]}, ${timePart}`;
 }
 
 export function formatDueDateLabel(dueDate: string | null): {

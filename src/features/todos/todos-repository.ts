@@ -1,13 +1,20 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import type { IconName } from '@/components/app-icon';
 import { createId, nowIso } from '@/db/client';
 import { addDaysDateKey } from '@/features/kanban/types';
-import type { TodoItemRecord, TodoListRecord, TodoPriority } from '@/features/todos/types';
+import {
+  resolveTodoListIcon,
+  type TodoItemRecord,
+  type TodoListRecord,
+  type TodoPriority,
+} from '@/features/todos/types';
 
 type TodoListRow = {
   id: string;
   user_id: string | null;
   title: string;
+  icon: string | null;
   position: number;
   created_at: string;
 };
@@ -38,6 +45,7 @@ function mapList(row: TodoListRow): TodoListRecord {
     id: row.id,
     userId: row.user_id,
     title: row.title,
+    icon: resolveTodoListIcon(row.icon),
     position: row.position,
     createdAt: row.created_at,
   };
@@ -154,8 +162,10 @@ export async function createTodoList(
   db: SQLiteDatabase,
   userId: string,
   title: string,
+  icon: IconName = 'list',
 ): Promise<TodoListRecord> {
   const trimmed = title.trim();
+  const safeIcon = resolveTodoListIcon(icon);
   const id = createId();
   const now = nowIso();
   const maxRow = await db.getFirstAsync<{ max_pos: number | null }>(
@@ -165,15 +175,39 @@ export async function createTodoList(
   const position = (maxRow?.max_pos ?? -1) + 1;
 
   await db.runAsync(
-    'INSERT INTO todo_lists (id, user_id, title, position, created_at) VALUES (?, ?, ?, ?, ?);',
+    'INSERT INTO todo_lists (id, user_id, title, icon, position, created_at) VALUES (?, ?, ?, ?, ?, ?);',
     id,
     userId,
     trimmed,
+    safeIcon,
     position,
     now,
   );
 
-  return { id, userId, title: trimmed, position, createdAt: now };
+  return { id, userId, title: trimmed, icon: safeIcon, position, createdAt: now };
+}
+
+export async function updateTodoList(
+  db: SQLiteDatabase,
+  listId: string,
+  patch: { title?: string; icon?: IconName },
+): Promise<void> {
+  const existing = await db.getFirstAsync<{ title: string; icon: string | null }>(
+    'SELECT title, icon FROM todo_lists WHERE id = ?;',
+    listId,
+  );
+  if (!existing) {
+    return;
+  }
+  const nextTitle = patch.title !== undefined ? patch.title.trim() : existing.title;
+  const nextIcon =
+    patch.icon !== undefined ? resolveTodoListIcon(patch.icon) : resolveTodoListIcon(existing.icon);
+  await db.runAsync(
+    'UPDATE todo_lists SET title = ?, icon = ? WHERE id = ?;',
+    nextTitle,
+    nextIcon,
+    listId,
+  );
 }
 
 export async function renameTodoList(
@@ -181,7 +215,7 @@ export async function renameTodoList(
   listId: string,
   title: string,
 ): Promise<void> {
-  await db.runAsync('UPDATE todo_lists SET title = ? WHERE id = ?;', title.trim(), listId);
+  await updateTodoList(db, listId, { title });
 }
 
 export async function deleteTodoList(db: SQLiteDatabase, listId: string): Promise<void> {
@@ -351,10 +385,11 @@ export async function restoreTodoSnapshot(
     for (let idx = 0; idx < snapshot.lists.length; idx += 1) {
       const list = snapshot.lists[idx];
       await db.runAsync(
-        'INSERT INTO todo_lists (id, user_id, title, position, created_at) VALUES (?, ?, ?, ?, ?);',
+        'INSERT INTO todo_lists (id, user_id, title, icon, position, created_at) VALUES (?, ?, ?, ?, ?, ?);',
         list.id,
         userId,
         list.title,
+        resolveTodoListIcon(list.icon),
         idx,
         list.createdAt,
       );

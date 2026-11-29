@@ -38,12 +38,12 @@ import {
   deleteTodoList,
   ensureInitialTodoData,
   loadTodoWorkspace,
-  renameTodoList,
   reorderTodoLists,
   reorderTodos,
   restoreTodoSnapshot,
   toggleTodoDone,
   updateTodo,
+  updateTodoList,
 } from '@/features/todos/todos-repository';
 import type {
   TodoItemRecord,
@@ -77,7 +77,7 @@ const STATUS_FILTERS: readonly {
   {
     key: 'upcoming',
     label: 'Предстоящие',
-    subtitle: 'С назначенным сроком',
+    subtitle: 'С назначенной датой',
     icon: 'clock',
     accent: '#4E86F0',
   },
@@ -211,10 +211,10 @@ export function TodoWorkspace() {
     };
   }, [db, userId]);
 
-  const listTitleById = useMemo(() => {
-    const map = new Map<string, string>();
+  const listById = useMemo(() => {
+    const map = new Map<string, TodoListRecord>();
     for (const list of lists) {
-      map.set(list.id, list.title);
+      map.set(list.id, list);
     }
     return map;
   }, [lists]);
@@ -457,7 +457,7 @@ export function TodoWorkspace() {
     todoId: string,
     patch: { listId?: string | null; dueDate?: string | null },
   ) {
-    pushTodoHistory(patch.listId !== undefined ? 'Перенос в список' : 'Изменение срока');
+    pushTodoHistory(patch.listId !== undefined ? 'Перенос в список' : 'Изменение даты');
     await updateTodo(db, todoId, patch);
     await refreshAll();
   }
@@ -600,14 +600,14 @@ export function TodoWorkspace() {
     await refreshAll();
   }
 
-  async function handleListSubmit(title: string) {
-    pushTodoHistory(listDialog.mode === 'create' ? 'Создание списка' : 'Переименование списка');
+  async function handleListSubmit(title: string, icon: IconName) {
+    pushTodoHistory(listDialog.mode === 'create' ? 'Создание списка' : 'Изменение списка');
     if (listDialog.mode === 'create') {
-      const created = await createTodoList(db, userId, title);
+      const created = await createTodoList(db, userId, title, icon);
       await refreshAll();
       setSelectedListId(created.id);
     } else if (listDialog.list) {
-      await renameTodoList(db, listDialog.list.id, title);
+      await updateTodoList(db, listDialog.list.id, { title, icon });
       await refreshAll();
     }
   }
@@ -634,7 +634,7 @@ export function TodoWorkspace() {
       case 'today':
         return `На сегодня${scopeSuffix} всё чисто — можно выдохнуть`;
       case 'upcoming':
-        return `Задач со сроком${scopeSuffix} пока нет`;
+        return `Задач с датой${scopeSuffix} пока нет`;
       case 'done':
         return `Выполненных задач${scopeSuffix} пока нет`;
       default:
@@ -645,12 +645,14 @@ export function TodoWorkspace() {
   }
 
   function renderTodoRow(todo: TodoItemRecord) {
+    const todoList = showListBadges && todo.listId ? listById.get(todo.listId) : null;
     return (
       <TodoRowItem
         key={todo.id}
         todo={todo}
         lists={lists}
-        listTitle={showListBadges && todo.listId ? listTitleById.get(todo.listId) : null}
+        listTitle={todoList?.title ?? null}
+        listIcon={todoList?.icon}
         colors={colors}
         isDesktop={isDesktop}
         isDragging={draggingTodoId === todo.id}
@@ -858,7 +860,7 @@ export function TodoWorkspace() {
                           }}
                           style={styles.railListMain}>
                           <AppIcon
-                            name="list"
+                            name={list.icon}
                             size="sm"
                             color={active || isTodoDropHere ? colors.text : colors.muted}
                           />
@@ -959,7 +961,7 @@ export function TodoWorkspace() {
                     { backgroundColor: colors.surface, borderColor: colors.line },
                   ])}>
                   <AppIcon
-                    name={activeList ? 'list' : 'todos'}
+                    name={activeList ? activeList.icon : 'todos'}
                     size="sm"
                     color={colors.text}
                   />
@@ -1107,7 +1109,7 @@ export function TodoWorkspace() {
                 <View style={styles.panelHeadingCol}>
                   <View style={styles.panelTitleRow}>
                     <AppIcon
-                      name={activeList ? 'list' : 'todos'}
+                      name={activeList ? activeList.icon : 'todos'}
                       size="md"
                       color={colors.text}
                     />
@@ -1581,7 +1583,7 @@ export function TodoWorkspace() {
                       }}
                       style={styles.sheetListSelect}>
                       <AppIcon
-                        name="list"
+                        name={list.icon}
                         size="sm"
                         color={active ? colors.text : colors.muted}
                       />
@@ -1640,6 +1642,7 @@ export function TodoWorkspace() {
         visible={listDialog.open}
         mode={listDialog.mode}
         initialTitle={listDialog.list?.title ?? ''}
+        initialIcon={listDialog.list?.icon ?? 'list'}
         canDelete={lists.length > 1}
         onClose={() => setListDialog((prev) => ({ ...prev, open: false }))}
         onSubmit={handleListSubmit}

@@ -13,9 +13,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
+import { DatePickerField } from '@/components/date-picker-field';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { addDaysDateKey, formatDueDateLabel } from '@/features/kanban/types';
 import type { TodoListRecord } from '@/features/todos/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
@@ -64,7 +64,6 @@ function CreateTodoModalContent({
   const [dueDate, setDueDate] = useState<string | null>(initialDueDate);
   const [submitting, setSubmitting] = useState(false);
 
-  const dueInfo = formatDueDateLabel(dueDate);
   const canSubmit = title.trim().length > 0 && !submitting;
 
   async function handleSubmit() {
@@ -172,7 +171,7 @@ function CreateTodoModalContent({
                           },
                         ])}>
                         <AppIcon
-                          name="list"
+                          name={item.icon}
                           size="xs"
                           color={selected ? colors.accentText : colors.muted}
                         />
@@ -190,57 +189,8 @@ function CreateTodoModalContent({
               </View>
             ) : null}
 
-            {/* Due Date Picker */}
-            <View style={styles.fieldGroup}>
-              <View style={styles.fieldHeaderRow}>
-                <Text style={[styles.fieldLabel, { color: colors.muted }]}>Срок</Text>
-                {dueInfo ? (
-                  <Text style={[styles.duePreview, { color: colors.text }]}>{dueInfo.text}</Text>
-                ) : null}
-              </View>
-              <View style={styles.pillRow}>
-                {[
-                  { label: 'Сегодня', value: addDaysDateKey(0) },
-                  { label: 'Завтра', value: addDaysDateKey(1) },
-                  { label: '+3 дня', value: addDaysDateKey(3) },
-                  { label: 'Неделя', value: addDaysDateKey(7) },
-                ].map((preset) => {
-                  const selected = dueDate === preset.value;
-                  return (
-                    <RipplePressable
-                      key={preset.label}
-                      onPress={() =>
-                        setDueDate((prev) => (prev === preset.value ? null : preset.value))
-                      }
-                      style={StyleSheet.flatten([
-                        styles.pill,
-                        {
-                          backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                          borderColor: selected ? colors.accent : colors.line,
-                        },
-                      ])}>
-                      <Text
-                        style={[
-                          styles.pillText,
-                          { color: selected ? colors.accentText : colors.text },
-                        ]}>
-                        {preset.label}
-                      </Text>
-                    </RipplePressable>
-                  );
-                })}
-                {dueDate ? (
-                  <RipplePressable
-                    onPress={() => setDueDate(null)}
-                    style={StyleSheet.flatten([
-                      styles.pill,
-                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                    ])}>
-                    <Text style={[styles.pillText, { color: colors.muted }]}>Убрать</Text>
-                  </RipplePressable>
-                ) : null}
-              </View>
-            </View>
+            {/* Date Picker */}
+            <DatePickerField value={dueDate} onChange={setDueDate} />
           </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: colors.line }]}>

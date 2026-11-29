@@ -12,9 +12,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
+import { DatePickerField } from '@/components/date-picker-field';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { addDaysDateKey, formatDueDateLabel } from '@/features/kanban/types';
 import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
@@ -60,8 +60,6 @@ function TodoDetailModalContent({
   const [dueDate, setDueDate] = useState<string | null>(todo.dueDate);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const dueInfo = formatDueDateLabel(dueDate);
-
   async function savePatch(
     override: Partial<{
       title: string;
@@ -103,7 +101,7 @@ function TodoDetailModalContent({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={persistAndClose}>
-      <KeyboardAvoidingModalView style={styles.root}>
+      <KeyboardAvoidingModalView style={[styles.root, !isDesktop ? styles.rootMobile : null]}>
         <Pressable style={styles.backdrop} onPress={persistAndClose} />
 
         <Animated.View
@@ -209,6 +207,11 @@ function TodoDetailModalContent({
                           borderColor: selected ? colors.accent : colors.line,
                         },
                       ])}>
+                      <AppIcon
+                        name={list.icon}
+                        size="xs"
+                        color={selected ? colors.accentText : colors.muted}
+                      />
                       <Text
                         style={[
                           styles.pillText,
@@ -235,67 +238,14 @@ function TodoDetailModalContent({
               </View>
             </View>
 
-            {/* Due date */}
-            <View style={styles.fieldGroup}>
-              <View style={styles.fieldHeaderRow}>
-                <Text style={[styles.fieldLabel, { color: colors.muted }]}>Срок</Text>
-                {dueInfo ? (
-                  <Text
-                    style={[
-                      styles.duePreview,
-                      { color: dueInfo.isOverdue ? colors.danger : colors.text },
-                    ]}>
-                    {dueInfo.text}
-                  </Text>
-                ) : null}
-              </View>
-              <View style={styles.pillRow}>
-                {[
-                  { label: 'Сегодня', value: addDaysDateKey(0) },
-                  { label: 'Завтра', value: addDaysDateKey(1) },
-                  { label: '+3 дня', value: addDaysDateKey(3) },
-                  { label: 'Неделя', value: addDaysDateKey(7) },
-                ].map((preset) => {
-                  const selected = dueDate === preset.value;
-                  return (
-                    <RipplePressable
-                      key={preset.label}
-                      onPress={() => {
-                        setDueDate(preset.value);
-                        savePatch({ dueDate: preset.value });
-                      }}
-                      style={StyleSheet.flatten([
-                        styles.pill,
-                        {
-                          backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                          borderColor: selected ? colors.accent : colors.line,
-                        },
-                      ])}>
-                      <Text
-                        style={[
-                          styles.pillText,
-                          { color: selected ? colors.accentText : colors.text },
-                        ]}>
-                        {preset.label}
-                      </Text>
-                    </RipplePressable>
-                  );
-                })}
-                {dueDate ? (
-                  <RipplePressable
-                    onPress={() => {
-                      setDueDate(null);
-                      savePatch({ dueDate: null });
-                    }}
-                    style={StyleSheet.flatten([
-                      styles.pill,
-                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                    ])}>
-                    <Text style={[styles.pillText, { color: colors.muted }]}>Убрать</Text>
-                  </RipplePressable>
-                ) : null}
-              </View>
-            </View>
+            {/* Date Picker */}
+            <DatePickerField
+              value={dueDate}
+              onChange={(nextDate) => {
+                setDueDate(nextDate);
+                savePatch({ dueDate: nextDate });
+              }}
+            />
           </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: colors.line }]}>
@@ -326,6 +276,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  rootMobile: {
+    justifyContent: 'flex-end',
+  },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(10, 12, 16, 0.48)',
@@ -341,10 +294,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   sheetMobile: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     maxHeight: '90%',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,

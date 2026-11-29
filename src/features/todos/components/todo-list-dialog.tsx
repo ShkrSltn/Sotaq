@@ -2,16 +2,20 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { AppIcon, type IconName } from '@/components/app-icon';
+import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { resolveTodoListIcon, TODO_LIST_ICONS } from '@/features/todos/types';
 import { useThemeColors } from '@/theme/colors';
 
 type Props = {
   visible: boolean;
   mode: 'create' | 'edit';
   initialTitle: string;
+  initialIcon?: IconName;
   canDelete: boolean;
   onClose: () => void;
-  onSubmit: (title: string) => Promise<void>;
+  onSubmit: (title: string, icon: IconName) => Promise<void>;
   onDelete?: () => Promise<void>;
 };
 
@@ -25,6 +29,7 @@ export function TodoListDialog(props: Props) {
 function TodoListDialogContent({
   mode,
   initialTitle,
+  initialIcon = 'list',
   canDelete,
   onClose,
   onSubmit,
@@ -32,6 +37,7 @@ function TodoListDialogContent({
 }: Props) {
   const colors = useThemeColors();
   const [title, setTitle] = useState(initialTitle);
+  const [icon, setIcon] = useState<IconName>(() => resolveTodoListIcon(initialIcon));
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function handleSubmit() {
@@ -39,7 +45,7 @@ function TodoListDialogContent({
     if (!trimmed) {
       return;
     }
-    await onSubmit(trimmed);
+    await onSubmit(trimmed, icon);
     onClose();
   }
 
@@ -57,31 +63,61 @@ function TodoListDialogContent({
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <View style={styles.root}>
+      <KeyboardAvoidingModalView style={styles.root}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <Animated.View
-          entering={FadeIn.duration(140)}
+          entering={FadeIn.duration(110)}
           style={[styles.dialog, { backgroundColor: colors.surface, borderColor: colors.line }]}>
           <Text style={[styles.title, { color: colors.text }]}>
             {mode === 'create' ? 'Новый список' : 'Настройки списка'}
           </Text>
 
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            onSubmitEditing={handleSubmit}
-            autoFocus
-            placeholder="Например: Работа, Покупки…"
-            placeholderTextColor={colors.muted}
+          <View
             style={[
-              styles.input,
-              {
-                color: colors.text,
-                backgroundColor: colors.surfaceSubtle,
-                borderColor: colors.line,
-              },
-            ]}
-          />
+              styles.inputRow,
+              { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+            ]}>
+            <View style={[styles.previewIconBox, { backgroundColor: colors.surface }]}>
+              <AppIcon name={icon} size="sm" color={colors.text} />
+            </View>
+            <TextInput
+              value={title}
+              onChangeText={setTitle}
+              onSubmitEditing={handleSubmit}
+              autoFocus
+              placeholder="Например: Работа, Покупки…"
+              placeholderTextColor={colors.muted}
+              style={[styles.input, { color: colors.text }]}
+            />
+          </View>
+
+          <View style={styles.iconSection}>
+            <Text style={[styles.iconLabel, { color: colors.muted }]}>Иконка</Text>
+            <View style={styles.iconGrid}>
+              {TODO_LIST_ICONS.map((iconName) => {
+                const selected = icon === iconName;
+                return (
+                  <RipplePressable
+                    key={iconName}
+                    accessibilityLabel={`Иконка ${iconName}`}
+                    onPress={() => setIcon(iconName)}
+                    style={StyleSheet.flatten([
+                      styles.iconCell,
+                      {
+                        backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
+                        borderColor: selected ? colors.accent : 'transparent',
+                      },
+                    ])}>
+                    <AppIcon
+                      name={iconName}
+                      size="sm"
+                      color={selected ? colors.accentText : colors.muted}
+                    />
+                  </RipplePressable>
+                );
+              })}
+            </View>
+          </View>
 
           <View style={styles.actions}>
             {mode === 'edit' && canDelete && onDelete ? (
@@ -127,7 +163,7 @@ function TodoListDialogContent({
             </View>
           </View>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingModalView>
     </Modal>
   );
 }
@@ -155,12 +191,49 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
   },
-  input: {
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     borderRadius: 11,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingLeft: 7,
+    paddingRight: 12,
+    paddingVertical: 6,
+  },
+  previewIconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  input: {
+    flex: 1,
     fontSize: 15,
+    paddingVertical: 4,
+  },
+  iconSection: {
+    gap: 8,
+  },
+  iconLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  iconGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  iconCell: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actions: {
     flexDirection: 'row',

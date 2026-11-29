@@ -15,7 +15,7 @@ import {
   type AnchorRect,
   measureAnchor,
 } from '@/components/anchored-popover';
-import { AppIcon } from '@/components/app-icon';
+import { AppIcon, type IconName } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import { addDaysDateKey, formatDueDateLabel } from '@/features/kanban/types';
@@ -30,6 +30,7 @@ type Props = {
   todo: TodoItemRecord;
   lists: TodoListRecord[];
   listTitle?: string | null;
+  listIcon?: IconName;
   colors: ThemeColors;
   isDesktop: boolean;
   isDragging?: boolean;
@@ -52,6 +53,7 @@ export function TodoRowItem({
   todo,
   lists,
   listTitle,
+  listIcon,
   colors,
   isDesktop,
   isDragging = false,
@@ -287,7 +289,7 @@ export function TodoRowItem({
               <Pressable
                 onPress={onPress}
                 style={[styles.pill, { backgroundColor: colors.surfaceSubtle }]}>
-                <AppIcon name="list" size={11} color={colors.muted} />
+                <AppIcon name={listIcon ?? 'list'} size={11} color={colors.muted} />
                 <Text style={[styles.pillText, { color: colors.muted }]}>{listTitle}</Text>
               </Pressable>
             ) : null}
@@ -379,7 +381,7 @@ export function TodoRowItem({
                             ? { backgroundColor: colors.surfaceSubtle }
                             : null,
                       ]}>
-                      <AppIcon name="list" size="xs" color={colors.muted} />
+                      <AppIcon name={item.icon} size="xs" color={colors.muted} />
                       <Text
                         style={[styles.popoverLabel, { color: colors.text }]}
                         numberOfLines={1}>
@@ -393,9 +395,9 @@ export function TodoRowItem({
             </View>
           ) : null}
 
-          {/* Quick Due Date */}
+          {/* Quick Date */}
           <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.popoverCaption, { color: colors.muted }]}>Срок</Text>
+            <Text style={[styles.popoverCaption, { color: colors.muted }]}>Дата</Text>
             <View style={styles.quickChipRow}>
               {[
                 { label: 'Сегодня', value: addDaysDateKey(0) },
@@ -426,7 +428,7 @@ export function TodoRowItem({
               })}
               {todo.dueDate ? (
                 <RipplePressable
-                  accessibilityLabel="Убрать срок"
+                  accessibilityLabel="Убрать дату"
                   onPress={() => {
                     onQuickUpdate({ dueDate: null });
                     setActionsMenuOpen(false);

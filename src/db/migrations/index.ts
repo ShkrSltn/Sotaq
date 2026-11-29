@@ -13,6 +13,7 @@ import { migration009ProductivitySuite } from '@/db/migrations/009_productivity_
 import { migration010FocusPro } from '@/db/migrations/010_focus_pro';
 import { migration011UserPagePrefs } from '@/db/migrations/011_user_page_prefs';
 import { migration012KanbanBoardColors } from '@/db/migrations/012_kanban_board_colors';
+import { migration013TodoListIcons } from '@/db/migrations/013_todo_list_icons';
 
 export const MIGRATIONS: readonly Migration[] = [
   migration001Initial,
@@ -27,6 +28,7 @@ export const MIGRATIONS: readonly Migration[] = [
   migration010FocusPro,
   migration011UserPagePrefs,
   migration012KanbanBoardColors,
+  migration013TodoListIcons,
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

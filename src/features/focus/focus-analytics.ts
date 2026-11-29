@@ -11,7 +11,6 @@ import {
   type FocusTrendPoint,
 } from '@/features/focus/types';
 import { toDateKey } from '@/features/kanban/types';
-import { t, useLocale } from '@/i18n';
 
 const SHORT_WEEKDAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] as const;
 
@@ -185,10 +184,10 @@ export function computeFocusAnalytics(
   let weekAbandonedSessions = 0;
 
   const hourBuckets: FocusHourBucket[] = [
-    { key: 'morning', label: t('Утро'), range: '06–12', minutes: 0, sessions: 0 },
-    { key: 'afternoon', label: t('День'), range: '12–18', minutes: 0, sessions: 0 },
-    { key: 'evening', label: t('Вечер'), range: '18–24', minutes: 0, sessions: 0 },
-    { key: 'night', label: t('Ночь'), range: '00–06', minutes: 0, sessions: 0 },
+    { key: 'morning', label: 'Утро', range: '06–12', minutes: 0, sessions: 0 },
+    { key: 'afternoon', label: 'День', range: '12–18', minutes: 0, sessions: 0 },
+    { key: 'evening', label: 'Вечер', range: '18–24', minutes: 0, sessions: 0 },
+    { key: 'night', label: 'Ночь', range: '00–06', minutes: 0, sessions: 0 },
   ];
 
   const taskMap = new Map<
@@ -267,7 +266,7 @@ export function computeFocusAnalytics(
     const abandonedMinutes = raw ? Math.round(raw.abandonedSec / 60) : 0;
     dailyBuckets.push({
       dateKey: dk,
-      label: t(SHORT_WEEKDAYS[parsed.getDay()]),
+      label: SHORT_WEEKDAYS[parsed.getDay()],
       shortDate: `${String(parsed.getDate()).padStart(2, '0')}.${String(parsed.getMonth() + 1).padStart(2, '0')}`,
       completedMinutes,
       abandonedMinutes,
@@ -342,36 +341,36 @@ export function computeFocusAnalytics(
   const badges: FocusBadge[] = [
     {
       id: 'clean_day',
-      title: t('Чистый день'),
-      description: t('3+ сессии за день без единого срыва'),
+      title: 'Чистый день',
+      description: '3+ сессии за день без единого срыва',
       unlocked: hasCleanDay,
       tone: 'success',
     },
     {
       id: 'goal_day',
-      title: t('Цель дня'),
-      description: t('Набрать {n} мин фокуса за день', { n: safeGoal }),
+      title: 'Цель дня',
+      description: 'Набрать {n} мин фокуса за день',
       unlocked: hasGoalDay,
       tone: 'accent',
     },
     {
       id: 'iron_will',
-      title: t('Железная воля'),
-      description: t('5 полных сессий подряд без бросаний'),
+      title: 'Железная воля',
+      description: '5 полных сессий подряд без бросаний',
       unlocked: bestCombo >= 5,
       tone: 'warning',
     },
     {
       id: 'week_rhythm',
-      title: t('Ритм недели'),
-      description: t('5 дней фокуса подряд'),
+      title: 'Ритм недели',
+      description: '5 дней фокуса подряд',
       unlocked: bestDayStreak >= 5,
       tone: 'success',
     },
     {
       id: 'deep_dive',
-      title: t('Глубокий фокус'),
-      description: t('Завершить сессию на 45+ минут'),
+      title: 'Глубокий фокус',
+      description: 'Завершить сессию на 45+ минут',
       unlocked: hasDeepSession,
       tone: 'accent',
     },

@@ -1,5 +1,4 @@
 import type { IconName } from '@/components/app-icon';
-import { t, useLocale } from '@/i18n';
 
 export type NoteBlockType =
   | 'paragraph'
@@ -240,43 +239,43 @@ export const BLOCK_COLORS: Record<
   { label: string; dot: string; lightBg: string; darkBg: string }
 > = {
   default: {
-    label: t('Без цвета'),
+    label: 'Без цвета',
     dot: '#7B818C',
     lightBg: 'transparent',
     darkBg: 'transparent',
   },
   gray: {
-    label: t('Серый'),
+    label: 'Серый',
     dot: '#9AA0A8',
     lightBg: 'rgba(123, 129, 140, 0.11)',
     darkBg: 'rgba(154, 160, 168, 0.12)',
   },
   blue: {
-    label: t('Синий'),
+    label: 'Синий',
     dot: '#3B82F6',
     lightBg: 'rgba(59, 130, 246, 0.11)',
     darkBg: 'rgba(59, 130, 246, 0.16)',
   },
   green: {
-    label: t('Зелёный'),
+    label: 'Зелёный',
     dot: '#22A06B',
     lightBg: 'rgba(34, 160, 107, 0.11)',
     darkBg: 'rgba(76, 195, 138, 0.14)',
   },
   yellow: {
-    label: t('Жёлтый'),
+    label: 'Жёлтый',
     dot: '#D99B26',
     lightBg: 'rgba(217, 155, 38, 0.13)',
     darkBg: 'rgba(230, 162, 60, 0.15)',
   },
   red: {
-    label: t('Красный'),
+    label: 'Красный',
     dot: '#E05246',
     lightBg: 'rgba(224, 82, 70, 0.11)',
     darkBg: 'rgba(240, 106, 96, 0.15)',
   },
   purple: {
-    label: t('Фиолетовый'),
+    label: 'Фиолетовый',
     dot: '#8B5CF6',
     lightBg: 'rgba(139, 92, 246, 0.11)',
     darkBg: 'rgba(139, 92, 246, 0.17)',

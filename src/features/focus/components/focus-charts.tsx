@@ -100,7 +100,7 @@ export function DailyFocusBarChart({
       {activeBucket ? (
         <View style={[styles.dayInspectStrip, { backgroundColor: colors.surfaceSubtle }]}>
           <Text style={[styles.dayInspectDate, { color: colors.text }]}>
-            {activeBucket.label}, {activeBucket.shortDate}
+            {t(activeBucket.label)}, {activeBucket.shortDate}
           </Text>
           <View style={styles.dayInspectMeta}>
             <Text style={[styles.dayInspectVal, { color: colors.text }]}>
@@ -263,7 +263,7 @@ export function DailyFocusBarChart({
                     { color: isSelected ? colors.text : colors.muted },
                   ]}
                   numberOfLines={1}>
-                  {range === 7 ? bucket.label : bucket.shortDate.slice(0, 2)}
+                  {range === 7 ? t(bucket.label) : bucket.shortDate.slice(0, 2)}
                 </Text>
               ) : null}
             </View>
@@ -554,7 +554,10 @@ export function ProductivityBreakdownCard({
           <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Пики времени и задачи')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
             {peakHour && peakHour.minutes > 0
-              ? `${t('Лучше всего идёт: {label} ({range})', { label: peakHour.label.toLowerCase(), range: peakHour.range })}`
+              ? t('Лучше всего идёт: {label} ({range})', {
+                  label: t(peakHour.label).toLowerCase(),
+                  range: peakHour.range,
+                })
               : t('Появится после первых завершённых сессий')}
           </Text>
         </View>
@@ -568,7 +571,7 @@ export function ProductivityBreakdownCard({
           return (
             <View key={bucket.key} style={styles.hBarRow}>
               <View style={styles.hBarLabelCol}>
-                <Text style={[styles.hBarLabel, { color: colors.text }]}>{bucket.label}</Text>
+                <Text style={[styles.hBarLabel, { color: colors.text }]}>{t(bucket.label)}</Text>
                 <Text style={[styles.hBarRange, { color: colors.muted }]}>{bucket.range}</Text>
               </View>
               <View style={[styles.hBarTrack, { backgroundColor: colors.surfaceSubtle }]}>

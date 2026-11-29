@@ -100,13 +100,19 @@ export function DailyFocusBarChart({
             <Text style={[styles.dayInspectVal, { color: colors.text }]}>
               {activeBucket.completedMinutes}м
             </Text>
-            <Text style={[styles.dayInspectSub, { color: colors.success }]}>
-              ✓ {activeBucket.completedSessions}
-            </Text>
-            {activeBucket.abandonedSessions > 0 ? (
-              <Text style={[styles.dayInspectSub, { color: colors.danger }]}>
-                ✕ {activeBucket.abandonedSessions}
+            <View style={styles.dayInspectIconStat}>
+              <AppIcon name="check" size={11} color={colors.success} />
+              <Text style={[styles.dayInspectSub, { color: colors.success }]}>
+                {activeBucket.completedSessions}
               </Text>
+            </View>
+            {activeBucket.abandonedSessions > 0 ? (
+              <View style={styles.dayInspectIconStat}>
+                <AppIcon name="close" size={11} color={colors.danger} />
+                <Text style={[styles.dayInspectSub, { color: colors.danger }]}>
+                  {activeBucket.abandonedSessions}
+                </Text>
+              </View>
             ) : null}
             <Text style={[styles.dayInspectSub, { color: colors.muted }]}>
               ({Math.min(999, Math.round((activeBucket.completedMinutes / goal) * 100))}% цели)
@@ -791,6 +797,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  dayInspectIconStat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
   },
   dayInspectSub: {
     fontSize: 11,

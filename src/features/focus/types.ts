@@ -1,3 +1,5 @@
+import type { IconName } from '@/components/app-icon';
+
 export type FocusMode = 'focus' | 'short_break' | 'long_break';
 
 export type FocusLinkTarget = {
@@ -45,7 +47,7 @@ export type FocusStateMeta = {
   state: FocusDisciplineState;
   label: string;
   shortLabel: string;
-  emoji: string;
+  icon: IconName;
   xpMultiplier: number;
   tone: 'success' | 'accent' | 'neutral' | 'warning' | 'danger';
   description: string;
@@ -56,7 +58,7 @@ export const FOCUS_STATE_META: Record<FocusDisciplineState, FocusStateMeta> = {
     state: 'flow',
     label: 'В потоке',
     shortLabel: 'Поток',
-    emoji: '🔥',
+    icon: 'flame',
     xpMultiplier: 1.5,
     tone: 'success',
     description: 'Отличный ритм без срывов — прогресс идёт максимально быстро.',
@@ -65,7 +67,7 @@ export const FOCUS_STATE_META: Record<FocusDisciplineState, FocusStateMeta> = {
     state: 'sharp',
     label: 'Собранность',
     shortLabel: 'Собран',
-    emoji: '⚡',
+    icon: 'zap',
     xpMultiplier: 1.25,
     tone: 'accent',
     description: 'Уверенная серия завершённых сессий — прогресс ускорен.',
@@ -74,7 +76,7 @@ export const FOCUS_STATE_META: Record<FocusDisciplineState, FocusStateMeta> = {
     state: 'steady',
     label: 'Стабильность',
     shortLabel: 'Норма',
-    emoji: '●',
+    icon: 'target',
     xpMultiplier: 1.0,
     tone: 'neutral',
     description: 'Ровный темп. Завершай сессии подряд, чтобы войти в Поток.',
@@ -83,7 +85,7 @@ export const FOCUS_STATE_META: Record<FocusDisciplineState, FocusStateMeta> = {
     state: 'drifting',
     label: 'Рассеянность',
     shortLabel: 'Спад',
-    emoji: '⚠',
+    icon: 'clock',
     xpMultiplier: 0.75,
     tone: 'warning',
     description: 'Много прерванных сессий или простой — прогресс замедлился.',
@@ -92,7 +94,7 @@ export const FOCUS_STATE_META: Record<FocusDisciplineState, FocusStateMeta> = {
     state: 'broken',
     label: 'Срыв фокуса',
     shortLabel: 'Срыв',
-    emoji: '🔻',
+    icon: 'close',
     xpMultiplier: 0.5,
     tone: 'danger',
     description: 'Серия брошенных сессий сбила ритм. Закрой пару полных сессий подряд.',

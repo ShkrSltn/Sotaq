@@ -30,10 +30,23 @@ import {
   type FocusLinkTarget,
   type FocusMode,
   formatClock,
+  formatDurationCompact,
 } from '@/features/focus/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
 const MODES: readonly FocusMode[] = ['focus', 'short_break', 'long_break'];
+
+function formatSessionsLabel(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) {
+    return `${count} сессия`;
+  }
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} сессии`;
+  }
+  return `${count} сессий`;
+}
 
 export function TaskPickerModal({
   visible,
@@ -254,25 +267,39 @@ export function FocusSidebarWidget() {
             <Text style={[styles.modeLabel, { color: colors.muted }]}>
               {FOCUS_MODE_META[focus.mode].shortLabel}
             </Text>
-            <Text
-              style={[
-                styles.disciplineMiniTag,
-                {
-                  color:
-                    focus.analytics.state === 'broken'
-                      ? colors.danger
-                      : focus.analytics.state === 'drifting'
-                        ? colors.warning
-                        : focus.analytics.state === 'flow'
-                          ? colors.success
-                          : colors.muted,
-                },
-              ]}>
-              {focus.analytics.stateMeta.emoji}{' '}
-              {focus.analytics.currentCombo > 0
-                ? `×${focus.analytics.currentCombo}`
-                : focus.analytics.disciplineScore}
-            </Text>
+            <View style={styles.disciplineMiniRow}>
+              <AppIcon
+                name={focus.analytics.stateMeta.icon}
+                size={11}
+                color={
+                  focus.analytics.state === 'broken'
+                    ? colors.danger
+                    : focus.analytics.state === 'drifting'
+                      ? colors.warning
+                      : focus.analytics.state === 'flow'
+                        ? colors.success
+                        : colors.muted
+                }
+              />
+              <Text
+                style={[
+                  styles.disciplineMiniTag,
+                  {
+                    color:
+                      focus.analytics.state === 'broken'
+                        ? colors.danger
+                        : focus.analytics.state === 'drifting'
+                          ? colors.warning
+                          : focus.analytics.state === 'flow'
+                            ? colors.success
+                            : colors.muted,
+                  },
+                ]}>
+                {focus.analytics.currentCombo > 0
+                  ? `×${focus.analytics.currentCombo}`
+                  : focus.analytics.disciplineScore}
+              </Text>
+            </View>
           </RipplePressable>
 
           <View style={styles.cardHeaderRight}>
@@ -406,7 +433,7 @@ export function FocusSidebarWidget() {
         visible={expanded}
         anchor={expandAnchor}
         width={236}
-        estimatedHeight={176}
+        estimatedHeight={focus.mode === 'focus' ? 128 : 92}
         align="left"
         colors={colors}
         onClose={() => setExpanded(false)}>
@@ -464,10 +491,21 @@ export function FocusSidebarWidget() {
             </View>
           ) : null}
 
-          <Text style={[styles.statsFooterText, { color: colors.muted }]}>
-            Сегодня: {focus.stats.todayMinutes} мин ({focus.stats.todaySessions}) · 7д:{' '}
-            {focus.stats.weekMinutes} мин
-          </Text>
+          <View style={[styles.popoverStatsRow, { borderTopColor: colors.line }]}>
+            <View style={styles.popoverStatCol}>
+              <Text style={[styles.popoverStatLabel, { color: colors.muted }]}>Сегодня</Text>
+              <Text style={[styles.popoverStatVal, { color: colors.text }]}>
+                {formatDurationCompact(focus.stats.todayMinutes)} ·{' '}
+                {formatSessionsLabel(focus.stats.todaySessions)}
+              </Text>
+            </View>
+            <View style={styles.popoverStatColRight}>
+              <Text style={[styles.popoverStatLabel, { color: colors.muted }]}>За неделю</Text>
+              <Text style={[styles.popoverStatVal, { color: colors.text }]}>
+                {formatDurationCompact(focus.stats.weekMinutes)}
+              </Text>
+            </View>
+          </View>
         </View>
       </AnchoredPopover>
 
@@ -648,11 +686,15 @@ export function FocusMobileTrigger() {
                 </Text>
               </RipplePressable>
 
-              <Text style={[styles.statsFooterText, { color: colors.muted, textAlign: 'center' }]}>
-                Сегодня: {focus.stats.todayMinutes}/{focus.analytics.dailyGoalMinutes} мин ·{' '}
-                {focus.analytics.stateMeta.emoji} {focus.analytics.stateMeta.shortLabel} (
-                {focus.analytics.disciplineScore})
-              </Text>
+              <View style={styles.statsFooterRow}>
+                <Text style={[styles.statsFooterText, { color: colors.muted }]}>
+                  Сегодня: {focus.stats.todayMinutes}/{focus.analytics.dailyGoalMinutes} мин ·
+                </Text>
+                <AppIcon name={focus.analytics.stateMeta.icon} size={12} color={colors.muted} />
+                <Text style={[styles.statsFooterText, { color: colors.muted }]}>
+                  {focus.analytics.stateMeta.shortLabel} ({focus.analytics.disciplineScore})
+                </Text>
+              </View>
 
               <RipplePressable
                 onPress={() => {
@@ -902,9 +944,46 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
   },
+  disciplineMiniRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  statsFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    flexWrap: 'wrap',
+  },
   statsFooterText: {
     fontSize: 10,
     fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+  },
+  popoverStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingTop: 8,
+    marginTop: 2,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  popoverStatCol: {
+    gap: 2,
+  },
+  popoverStatColRight: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  popoverStatLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  popoverStatVal: {
+    fontSize: 11,
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   bannerText: {

@@ -207,8 +207,9 @@ export function FocusWorkspace() {
 
           <View style={styles.ringCenter} pointerEvents="none">
             <View style={[styles.stateMiniPill, { backgroundColor: stateBg }]}>
+              <AppIcon name={analytics.stateMeta.icon} size={11} color={stateColor} />
               <Text style={[styles.stateMiniText, { color: stateColor }]}>
-                {analytics.stateMeta.emoji} {analytics.stateMeta.shortLabel}
+                {analytics.stateMeta.shortLabel}
               </Text>
             </View>
             <Text style={[styles.heroClock, { color: colors.text }]}>
@@ -419,8 +420,9 @@ export function FocusWorkspace() {
         <View style={styles.disciplineInfo}>
           <View style={styles.disciplineBadgeRow}>
             <View style={[styles.stateBadge, { backgroundColor: stateBg }]}>
+              <AppIcon name={analytics.stateMeta.icon} size={12} color={stateColor} />
               <Text style={[styles.stateBadgeText, { color: stateColor }]}>
-                {analytics.stateMeta.emoji} {analytics.stateMeta.label}
+                {analytics.stateMeta.label}
               </Text>
             </View>
             <View
@@ -513,20 +515,33 @@ export function FocusWorkspace() {
         </View>
 
         <View style={[styles.kpiTile, { backgroundColor: colors.surfaceSubtle }]}>
-          <Text
-            style={[
-              styles.kpiVal,
-              {
-                color:
+          <View style={styles.inlineIconVal}>
+            {analytics.currentCombo > 0 ? (
+              <AppIcon
+                name="flame"
+                size={15}
+                color={
                   analytics.currentCombo >= 3
                     ? colors.success
-                    : analytics.consecutiveAbandons > 0
-                      ? colors.danger
-                      : colors.text,
-              },
-            ]}>
-            {analytics.currentCombo > 0 ? `🔥 ×${analytics.currentCombo}` : '×0'}
-          </Text>
+                    : colors.warning
+                }
+              />
+            ) : null}
+            <Text
+              style={[
+                styles.kpiVal,
+                {
+                  color:
+                    analytics.currentCombo >= 3
+                      ? colors.success
+                      : analytics.consecutiveAbandons > 0
+                        ? colors.danger
+                        : colors.text,
+                },
+              ]}>
+              ×{analytics.currentCombo}
+            </Text>
+          </View>
           <Text style={[styles.kpiLbl, { color: colors.muted }]}>
             Комбо (рек. {analytics.bestCombo})
           </Text>
@@ -617,9 +632,12 @@ export function FocusWorkspace() {
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
         <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>Дисциплина</Text>
-        <Text style={[styles.statsSummaryVal, { color: stateColor }]}>
-          {analytics.stateMeta.emoji} {analytics.disciplineScore}/100
-        </Text>
+        <View style={styles.inlineIconVal}>
+          <AppIcon name={analytics.stateMeta.icon} size={15} color={stateColor} />
+          <Text style={[styles.statsSummaryVal, { color: stateColor }]}>
+            {analytics.disciplineScore}/100
+          </Text>
+        </View>
         <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
           {analytics.stateMeta.label} · ×{analytics.xpMultiplier} XP
         </Text>
@@ -632,20 +650,29 @@ export function FocusWorkspace() {
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
         <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>Комбо</Text>
-        <Text
-          style={[
-            styles.statsSummaryVal,
-            {
-              color:
-                analytics.currentCombo >= 3
-                  ? colors.success
-                  : analytics.consecutiveAbandons > 0
-                    ? colors.danger
-                    : colors.text,
-            },
-          ]}>
-          {analytics.currentCombo > 0 ? `🔥 ×${analytics.currentCombo}` : '×0'}
-        </Text>
+        <View style={styles.inlineIconVal}>
+          {analytics.currentCombo > 0 ? (
+            <AppIcon
+              name="flame"
+              size={15}
+              color={analytics.currentCombo >= 3 ? colors.success : colors.warning}
+            />
+          ) : null}
+          <Text
+            style={[
+              styles.statsSummaryVal,
+              {
+                color:
+                  analytics.currentCombo >= 3
+                    ? colors.success
+                    : analytics.consecutiveAbandons > 0
+                      ? colors.danger
+                      : colors.text,
+              },
+            ]}>
+            ×{analytics.currentCombo}
+          </Text>
+        </View>
         <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
           Рекорд: ×{analytics.bestCombo}
         </Text>
@@ -1319,6 +1346,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   stateMiniPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
@@ -1481,9 +1511,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   stateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
+  },
+  inlineIconVal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   stateBadgeText: {
     fontSize: 12,

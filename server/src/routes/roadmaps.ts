@@ -475,16 +475,32 @@ roadmapsRouter.post(
       const data = await callOpenAiJson<{ nodes?: AiNodeSeed[] }>({
         apiKey: cfg.apiKey,
         model: cfg.model,
-        systemPrompt: `You are a practical personal coach and roadmap architect. Return ONLY a JSON object with key "nodes".
-CRITICAL STRUCTURE RULE — BUILD DEEP, NOT WIDE:
-- The roadmap MUST progress IN DEPTH (4 to 6 levels deep) as a sequential journey from start to finish, NOT a wide flat list of parallel stages!
-- Put ONLY 1 (or at most 2) starting node(s) in the top-level "nodes" array. NEVER put sequential phases (like Phase 1, Phase 2, Phase 3) as siblings!
-- Sequential phases and milestones MUST be nested inside "children" of the previous phase or milestone (e.g., Start/Phase 1 -> [1-2 concrete actions + Milestone 1 -> [Phase 2 actions + Milestone 2 -> [Final actions + Final Milestone]]]).
-- Keep branching factor tight (1-2, max 3 children per node) so the visual tree flows naturally step-by-step into depth.
-Each node object has: "title" (concise, max 55 chars), "description" (1 short practical sentence), "nodeType" ("branch" | "step" | "milestone"), optional "milestoneLabel" (short badge for milestones), optional "color" (hex like "#10B981", "#3B82F6", "#F59E0B", "#EC4899", "#8B5CF6"), and optional "children" (nested array of next steps/milestones).
-Respond in the same language as the user's goal. Include 2-3 progressive milestones along the depth path.`,
-        userPrompt: `Goal: "${map.title}". Current -> Target: "${map.startValue || 'start'}" -> "${map.targetValue || 'goal'}". Details: "${goalPrompt}"`,
-        maxCompletionTokens: 1600,
+        systemPrompt: `You are an elite personal strategist and domain coach building a deeply thought-out, actionable tree roadmap.
+Return ONLY a valid JSON object with key "nodes".
+
+ARCHITECTURE & PROGRESSION RULES:
+1. GO DEEP WITH RICH LOCAL WIDTH AT EVERY STAGE:
+   - Structure the journey as a progressive sequence of 3–4 major stages going IN DEPTH (4–6 levels deep total), connected through Milestones.
+   - Start with 1 main entry stage (or 2 foundational pillars max) at the top level — NEVER place sequential stages (Stage 1, Stage 2, Stage 3) as flat siblings under the root!
+   - At EACH stage, thoughtfully branch out in WIDTH into 2–3 concrete parallel tracks/actions that actually happen during that stage, and break key actions down into 1–2 specific sub-steps (how exactly to execute them).
+   - Each stage MUST lead into a clear "milestone" node, and the NEXT stage MUST be nested inside that milestone's "children" so the entire tree flows naturally from start -> Stage 1 (with its parallel tracks & sub-steps) -> Milestone 1 -> Stage 2 (with its parallel tracks & sub-steps) -> Milestone 2 -> Stage 3 -> Final Milestone.
+2. CONCRETE, NON-GENERIC DETAIL:
+   - Never write vague filler like "Be consistent" or "Improve habits".
+   - Every step must be specific, practical, and measurable (e.g. exact frequency, concrete technique, clear deliverable, or real method suited to the user's constraints).
+   - Aim for 16–26 well-structured nodes total: rich enough to act as a real master plan, concise enough to read on a visual tree.
+
+NODE SCHEMA:
+Each node has:
+- "title": concise actionable title (max 52 chars)
+- "description": 1–2 concrete sentences explaining HOW to do it and what success looks like
+- "nodeType": "branch" (stage/pillar), "step" (actionable step/sub-step), or "milestone" (measurable checkpoint)
+- "milestoneLabel": short checkpoint badge for milestones (optional)
+- "color": hex color for major branches/milestones ("#10B981", "#3B82F6", "#F59E0B", "#EC4899", "#8B5CF6", "#06B6D4")
+- "children": nested array of sub-steps, parallel tracks, or the next stage/milestone
+
+Respond strictly in the same language as the user's goal.`,
+        userPrompt: `Goal: "${map.title}". Start -> Target: "${map.startValue || 'start'}" -> "${map.targetValue || 'goal'}". User context & constraints: "${goalPrompt}"`,
+        maxCompletionTokens: 3200,
       });
 
       const seeds = Array.isArray(data.nodes) ? data.nodes.slice(0, 5) : [];
@@ -565,14 +581,15 @@ roadmapsRouter.post(
       }>({
         apiKey: cfg.apiKey,
         model: cfg.model,
-        systemPrompt: `You are a practical roadmap coach. Suggest 4 concrete, actionable next nodes (steps, sub-branches, or milestones) that do NOT duplicate existing nodes.
-Return ONLY a JSON object with key "suggestions": array of objects with "title" (concise, max 60 chars), "description" (1 short sentence why/how), "nodeType" ("step" | "branch" | "milestone"), and optional "milestoneLabel" (short badge if milestone).
-Respond in the same language as the roadmap title.`,
+        systemPrompt: `You are an elite personal strategist and roadmap coach. Suggest 4 concrete, specific, non-generic next nodes (actionable sub-steps, parallel tactics, or the next logical milestone) to expand the selected node IN DEPTH and practical detail without duplicating existing nodes.
+Never give vague advice — make each suggestion immediately actionable with clear technique, cadence, or measurable outcome.
+Return ONLY a JSON object with key "suggestions": array of objects with "title" (concise, max 52 chars), "description" (1–2 practical sentences explaining how to execute it), "nodeType" ("step" | "branch" | "milestone"), and optional "milestoneLabel" (short badge if milestone).
+Respond strictly in the same language as the roadmap title.`,
         userPrompt: `Roadmap: "${map.title}" (${map.startValue} -> ${map.targetValue}, now: ${map.currentValue}).
-Selected focus node: ${parentNode ? `"${parentNode.title}" (${parentNode.nodeType}, ${parentNode.status})` : 'Root goal'}.
+Selected focus node: ${parentNode ? `"${parentNode.title}" (${parentNode.nodeType}, ${parentNode.status}) — ${parentNode.description}` : 'Root goal'}.
 Extra user note: "${contextHint ?? ''}".
 Existing nodes:\n${summary || '(empty)'}`,
-        maxCompletionTokens: 900,
+        maxCompletionTokens: 1200,
       });
 
       const suggestions = Array.isArray(data.suggestions)

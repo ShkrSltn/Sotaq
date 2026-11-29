@@ -12,10 +12,10 @@ import {
   kanbanColumns,
 } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
-import { type AppEnv, requireAuth } from '../middleware/auth.js';
+import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const kanbanRouter = new Hono<AppEnv>();
-kanbanRouter.use('*', requireAuth);
+kanbanRouter.use('*', requireAuth, requireFeature('kanban'));
 
 const DEFAULT_BOARD_COLORS = [
   { name: 'Проект 1', color: '#4ADE80' },
@@ -517,6 +517,15 @@ kanbanRouter.post(
       .limit(1);
     if (!col) return c.json({ error: 'Колонка не найдена' }, 404);
 
+    if (body.colorId) {
+      const [clr] = await db
+        .select({ id: kanbanBoardColors.id })
+        .from(kanbanBoardColors)
+        .where(and(eq(kanbanBoardColors.id, body.colorId), eq(kanbanBoardColors.boardId, boardId)))
+        .limit(1);
+      if (!clr) return c.json({ error: 'Цвет доски не найден' }, 404);
+    }
+
     const existing = await db
       .select()
       .from(kanbanCards)
@@ -579,14 +588,34 @@ kanbanRouter.patch(
     if (body.description !== undefined) patch.description = body.description;
     if (body.priority !== undefined) patch.priority = body.priority;
     if (body.dueDate !== undefined) patch.dueDate = body.dueDate;
-    if (body.colorId !== undefined) patch.colorId = body.colorId;
+    if (body.colorId !== undefined) {
+      if (body.colorId !== null) {
+        const [clr] = await db
+          .select({ id: kanbanBoardColors.id })
+          .from(kanbanBoardColors)
+          .where(
+            and(
+              eq(kanbanBoardColors.id, body.colorId),
+              eq(kanbanBoardColors.boardId, existing.boardId),
+            ),
+          )
+          .limit(1);
+        if (!clr) return c.json({ error: 'Цвет доски не найден' }, 404);
+      }
+      patch.colorId = body.colorId;
+    }
     if (body.position !== undefined) patch.position = body.position;
 
     if (body.columnId !== undefined && body.columnId !== existing.columnId) {
       const [targetCol] = await db
         .select()
         .from(kanbanColumns)
-        .where(eq(kanbanColumns.id, body.columnId))
+        .where(
+          and(
+            eq(kanbanColumns.id, body.columnId),
+            eq(kanbanColumns.boardId, existing.boardId),
+          ),
+        )
         .limit(1);
       if (!targetCol) return c.json({ error: 'Целевая колонка не найдена' }, 404);
       patch.columnId = body.columnId;
@@ -641,7 +670,7 @@ kanbanRouter.put(
         const [card] = await tx
           .select()
           .from(kanbanCards)
-          .where(eq(kanbanCards.id, cardId))
+          .where(and(eq(kanbanCards.id, cardId), eq(kanbanCards.boardId, col.boardId)))
           .limit(1);
         if (!card) continue;
 
@@ -688,7 +717,7 @@ kanbanRouter.post(
     const [targetCol] = await db
       .select()
       .from(kanbanColumns)
-      .where(eq(kanbanColumns.id, targetColumnId))
+      .where(and(eq(kanbanColumns.id, targetColumnId), eq(kanbanColumns.boardId, card.boardId)))
       .limit(1);
     if (!targetCol) return c.json({ error: 'Целевая колонка не найдена' }, 404);
 

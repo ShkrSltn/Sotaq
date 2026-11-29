@@ -6,10 +6,10 @@ import { z } from 'zod';
 import { db } from '../db/index.js';
 import { todoLists, todos } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
-import { type AppEnv, requireAuth } from '../middleware/auth.js';
+import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const todosRouter = new Hono<AppEnv>();
-todosRouter.use('*', requireAuth);
+todosRouter.use('*', requireAuth, requireFeature('todos'));
 
 async function ensureDefaultList(userId: string) {
   const existing = await db
@@ -150,6 +150,14 @@ todosRouter.post(
   async (c) => {
     const user = c.get('user');
     const body = c.req.valid('json');
+    if (body.listId) {
+      const [list] = await db
+        .select({ id: todoLists.id })
+        .from(todoLists)
+        .where(and(eq(todoLists.id, body.listId), eq(todoLists.userId, user.id)))
+        .limit(1);
+      if (!list) return c.json({ error: 'Список не найден' }, 404);
+    }
     const existing = await db.select().from(todos).where(eq(todos.userId, user.id));
     const maxPos = existing.reduce((acc, item) => Math.max(acc, item.position), -1);
     const ts = nowIso();
@@ -195,7 +203,17 @@ todosRouter.patch(
 
     const patch: Partial<typeof todos.$inferInsert> = { updatedAt: nowIso() };
     if (body.title !== undefined) patch.title = body.title;
-    if (body.listId !== undefined) patch.listId = body.listId;
+    if (body.listId !== undefined) {
+      if (body.listId !== null) {
+        const [list] = await db
+          .select({ id: todoLists.id })
+          .from(todoLists)
+          .where(and(eq(todoLists.id, body.listId), eq(todoLists.userId, user.id)))
+          .limit(1);
+        if (!list) return c.json({ error: 'Список не найден' }, 404);
+      }
+      patch.listId = body.listId;
+    }
     if (body.notes !== undefined) patch.notes = body.notes;
     if (body.isDone !== undefined) patch.isDone = body.isDone;
     if (body.priority !== undefined) patch.priority = body.priority;

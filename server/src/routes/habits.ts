@@ -6,10 +6,10 @@ import { z } from 'zod';
 import { db } from '../db/index.js';
 import { habitLogs, habits } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
-import { type AppEnv, requireAuth } from '../middleware/auth.js';
+import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const habitsRouter = new Hono<AppEnv>();
-habitsRouter.use('*', requireAuth);
+habitsRouter.use('*', requireAuth, requireFeature('habits'));
 
 habitsRouter.get('/', async (c) => {
   const user = c.get('user');

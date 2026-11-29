@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
+import { secureHeaders } from 'hono/secure-headers';
 
 import { db, sql } from './db/index.js';
 import { ensureInitialAdmin } from './lib/bootstrap-admin.js';
@@ -28,6 +30,14 @@ const app = new Hono();
 const corsOrigin = process.env.CORS_ORIGIN ?? '*';
 
 app.use('*', logger());
+app.use('*', secureHeaders());
+app.use(
+  '/api/*',
+  bodyLimit({
+    maxSize: 2 * 1024 * 1024, // 2 MB
+    onError: (c) => c.json({ error: 'Слишком большой размер запроса (максимум 2 МБ)' }, 413),
+  }),
+);
 app.use(
   '/api/*',
   cors({
@@ -70,6 +80,11 @@ const migrationsFolder = path.resolve(
 
 async function main() {
   assertJwtSecretValid();
+  if (process.env.NODE_ENV === 'production' && corsOrigin === '*') {
+    console.warn(
+      '[Sotaq Security] CORS_ORIGIN is set to "*" in production. Set CORS_ORIGIN to your exact frontend domain(s) in Railway Variables.',
+    );
+  }
   await migrate(db, { migrationsFolder });
   await ensureInitialAdmin();
   serve({ fetch: app.fetch, port }, (info) => {

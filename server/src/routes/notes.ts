@@ -6,10 +6,19 @@ import { z } from 'zod';
 import { db } from '../db/index.js';
 import { noteBlocks, notePages } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
-import { type AppEnv, requireAuth } from '../middleware/auth.js';
+import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const notesRouter = new Hono<AppEnv>();
-notesRouter.use('*', requireAuth);
+notesRouter.use('*', requireAuth, requireFeature('notes'));
+
+async function assertPageOwner(pageId: string, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: notePages.id })
+    .from(notePages)
+    .where(and(eq(notePages.id, pageId), eq(notePages.userId, userId)))
+    .limit(1);
+  return Boolean(row);
+}
 
 async function ensureStarterNote(userId: string) {
   const existing = await db
@@ -109,6 +118,9 @@ notesRouter.post(
   async (c) => {
     const user = c.get('user');
     const body = c.req.valid('json');
+    if (body.parentId && !(await assertPageOwner(body.parentId, user.id))) {
+      return c.json({ error: 'Родительская страница не найдена' }, 404);
+    }
     const existing = await db.select().from(notePages).where(eq(notePages.userId, user.id));
     const maxPos = existing.reduce((acc, p) => Math.max(acc, p.position), -1);
     const ts = nowIso();
@@ -175,7 +187,14 @@ notesRouter.patch(
     if (body.isFavorite !== undefined) patch.isFavorite = body.isFavorite;
     if (body.coverColor !== undefined) patch.coverColor = body.coverColor;
     if (body.fullWidth !== undefined) patch.fullWidth = body.fullWidth;
-    if (body.parentId !== undefined) patch.parentId = body.parentId;
+    if (body.parentId !== undefined) {
+      if (body.parentId !== null) {
+        if (body.parentId === id || !(await assertPageOwner(body.parentId, user.id))) {
+          return c.json({ error: 'Родительская страница не найдена' }, 400);
+        }
+      }
+      patch.parentId = body.parentId;
+    }
     if (body.position !== undefined) patch.position = body.position;
 
     const [updated] = await db
@@ -259,6 +278,12 @@ notesRouter.put(
     const user = c.get('user');
     const id = c.req.param('id');
     const { targetParentId, targetIndex } = c.req.valid('json');
+
+    if (targetParentId !== null) {
+      if (targetParentId === id || !(await assertPageOwner(targetParentId, user.id))) {
+        return c.json({ error: 'Целевая страница не найдена' }, 400);
+      }
+    }
 
     await db
       .update(notePages)
@@ -347,6 +372,14 @@ notesRouter.put(
     if (!page) return c.json({ error: 'Страница не найдена' }, 404);
 
     const { blocks } = c.req.valid('json');
+    const linkedIds = Array.from(
+      new Set(blocks.map((b) => b.linkedPageId).filter((v): v is string => Boolean(v))),
+    );
+    for (const lid of linkedIds) {
+      if (!(await assertPageOwner(lid, user.id))) {
+        return c.json({ error: 'Связанная страница не найдена' }, 400);
+      }
+    }
     const ts = nowIso();
 
     await db.transaction(async (tx) => {

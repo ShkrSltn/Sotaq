@@ -12,10 +12,19 @@ import {
   vocabWords,
 } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
-import { type AppEnv, requireAuth } from '../middleware/auth.js';
+import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const languageRouter = new Hono<AppEnv>();
-languageRouter.use('*', requireAuth);
+languageRouter.use('*', requireAuth, requireFeature('language'));
+
+async function assertLanguageOwner(languageId: string, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: languages.id })
+    .from(languages)
+    .where(and(eq(languages.id, languageId), eq(languages.userId, userId)))
+    .limit(1);
+  return Boolean(row);
+}
 
 async function ensureDefaultLang(userId: string) {
   const existing = await db
@@ -152,6 +161,9 @@ languageRouter.put(
 languageRouter.get('/languages/:languageId/words', async (c) => {
   const user = c.get('user');
   const languageId = c.req.param('languageId');
+  if (!(await assertLanguageOwner(languageId, user.id))) {
+    return c.json({ error: 'Язык не найден' }, 404);
+  }
 
   const words = await db
     .select()
@@ -211,6 +223,9 @@ languageRouter.post(
   async (c) => {
     const user = c.get('user');
     const languageId = c.req.param('languageId');
+    if (!(await assertLanguageOwner(languageId, user.id))) {
+      return c.json({ error: 'Язык не найден' }, 404);
+    }
     const body = c.req.valid('json');
     const existing = await db
       .select()
@@ -440,6 +455,9 @@ languageRouter.delete('/examples/:id', async (c) => {
 languageRouter.get('/languages/:languageId/sentences', async (c) => {
   const user = c.get('user');
   const languageId = c.req.param('languageId');
+  if (!(await assertLanguageOwner(languageId, user.id))) {
+    return c.json({ error: 'Язык не найден' }, 404);
+  }
   const rows = await db
     .select()
     .from(analyzedSentences)
@@ -487,6 +505,9 @@ languageRouter.post(
   async (c) => {
     const user = c.get('user');
     const languageId = c.req.param('languageId');
+    if (!(await assertLanguageOwner(languageId, user.id))) {
+      return c.json({ error: 'Язык не найден' }, 404);
+    }
     const body = c.req.valid('json');
     const existing = await db
       .select()
@@ -548,6 +569,13 @@ languageRouter.post(
     if (!s) return c.json({ error: 'Предложение не найдено' }, 404);
 
     const { wordId, surfaceForm } = c.req.valid('json');
+    const [word] = await db
+      .select({ id: vocabWords.id })
+      .from(vocabWords)
+      .where(and(eq(vocabWords.id, wordId), eq(vocabWords.userId, user.id)))
+      .limit(1);
+    if (!word) return c.json({ error: 'Слово не найдено' }, 404);
+
     const [created] = await db
       .insert(sentenceWordLinks)
       .values({
@@ -602,14 +630,71 @@ languageRouter.post(
   zValidator(
     'json',
     z.object({
-      words: z.array(z.any()),
-      sentences: z.array(z.any()),
-      links: z.array(z.any()),
+      words: z
+        .array(
+          z.object({
+            id: z.string().min(1),
+            term: z.string().min(1).max(200),
+            reading: z.string().optional(),
+            partOfSpeech: z.string().optional(),
+            translation: z.string().optional(),
+            explanation: z.string().optional(),
+            status: z.enum(['new', 'learning', 'known']).optional(),
+            reviewCount: z.number().int().min(0).optional(),
+            nextReviewAt: z.string().nullable().optional(),
+            intervalDays: z.number().optional(),
+            easeFactor: z.number().optional(),
+            lastReviewedAt: z.string().nullable().optional(),
+            aiPayload: z.unknown().optional(),
+            createdAt: z.string().optional(),
+            updatedAt: z.string().optional(),
+            examples: z
+              .array(
+                z.object({
+                  id: z.string().optional(),
+                  sentence: z.string(),
+                  translation: z.string().optional(),
+                  note: z.string().optional(),
+                  source: z.string().optional(),
+                  createdAt: z.string().optional(),
+                }),
+              )
+              .max(100)
+              .optional(),
+          }),
+        )
+        .max(2000),
+      sentences: z
+        .array(
+          z.object({
+            id: z.string().min(1),
+            originalText: z.string().min(1),
+            translation: z.string().optional(),
+            grammarSummary: z.string().optional(),
+            rules: z.array(z.unknown()).max(100).optional(),
+            tokens: z.array(z.unknown()).max(300).optional(),
+            createdAt: z.string().optional(),
+          }),
+        )
+        .max(1000),
+      links: z
+        .array(
+          z.object({
+            id: z.string().optional(),
+            sentenceId: z.string().min(1),
+            wordId: z.string().min(1),
+            surfaceForm: z.string(),
+          }),
+        )
+        .max(5000),
     }),
   ),
   async (c) => {
     const user = c.get('user');
     const languageId = c.req.param('languageId');
+    if (!(await assertLanguageOwner(languageId, user.id))) {
+      return c.json({ error: 'Язык не найден' }, 404);
+    }
     const snap = c.req.valid('json');
 
     await db.transaction(async (tx) => {

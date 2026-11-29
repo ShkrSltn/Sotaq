@@ -13,10 +13,10 @@ import {
   todos,
 } from '../db/schema.js';
 import { nowIso } from '../lib/id.js';
-import { type AppEnv, requireAuth } from '../middleware/auth.js';
+import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const calendarRouter = new Hono<AppEnv>();
-calendarRouter.use('*', requireAuth);
+calendarRouter.use('*', requireAuth, requireFeature('calendar'));
 
 calendarRouter.get('/bundle', async (c) => {
   const user = c.get('user');

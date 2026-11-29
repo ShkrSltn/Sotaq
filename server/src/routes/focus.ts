@@ -14,10 +14,10 @@ import {
   todos,
 } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
-import { type AppEnv, requireAuth } from '../middleware/auth.js';
+import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const focusRouter = new Hono<AppEnv>();
-focusRouter.use('*', requireAuth);
+focusRouter.use('*', requireAuth, requireFeature('focus'));
 
 const DEFAULT_SETTINGS = {
   focusMinutes: 25,

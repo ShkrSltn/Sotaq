@@ -1,9 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 
 import { db } from '../db/index.js';
-import { users } from '../db/schema.js';
+import { sessions, users } from '../db/schema.js';
 import { verifyAccessToken } from '../lib/jwt.js';
+import { computeEffectiveFeatures, type ControllableFeatureKey } from '../lib/rbac.js';
 
 export type AuthUser = {
   id: string;
@@ -32,6 +33,16 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   const payload = await verifyAccessToken(match[1]);
   if (!payload) {
     return c.json({ error: 'Недействительный или истёкший токен' }, 401);
+  }
+
+  const [sessionRow] = await db
+    .select({ id: sessions.id, expiresAt: sessions.expiresAt })
+    .from(sessions)
+    .where(and(eq(sessions.id, payload.sid), eq(sessions.userId, payload.sub)))
+    .limit(1);
+
+  if (!sessionRow || new Date(sessionRow.expiresAt).getTime() <= Date.now()) {
+    return c.json({ error: 'Сессия завершена, войдите заново' }, 401);
   }
 
   const rows = await db
@@ -66,3 +77,21 @@ export const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
   }
   await next();
 };
+
+export function requireFeature(featureKey: ControllableFeatureKey): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const user = c.get('user');
+    if (!user) {
+      return c.json({ error: 'Требуется авторизация' }, 401);
+    }
+    if (user.role === 'admin') {
+      await next();
+      return;
+    }
+    const allowed = await computeEffectiveFeatures(user.id, user.role);
+    if (!allowed[featureKey]) {
+      return c.json({ error: 'Доступ к этому разделу отключён администратором' }, 403);
+    }
+    await next();
+  };
+}

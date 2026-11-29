@@ -43,7 +43,7 @@ export async function getAuthConfig(): Promise<{ registrationMode: RegistrationM
       skipAuth: true,
     });
   } catch {
-    return { registrationMode: 'closed' };
+    return { registrationMode: 'invite' };
   }
 }
 

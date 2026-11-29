@@ -6,7 +6,11 @@ import { setLocale, shouldPushLocaleToAccount, useLocale } from '@/i18n';
 import { APP_LOCALES, type AppLocale, LOCALE_LABELS } from '@/i18n/locale';
 import { useThemeColors } from '@/theme/colors';
 
-export function LanguagePicker() {
+type Props = {
+  compact?: boolean;
+};
+
+export function LanguagePicker({ compact = false }: Props) {
   const colors = useThemeColors();
   const locale = useLocale();
   const { status } = useAuth();
@@ -26,6 +30,7 @@ export function LanguagePicker() {
     <View
       style={[
         styles.track,
+        compact ? styles.trackCompact : null,
         { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
       ]}>
       {APP_LOCALES.map((item) => {
@@ -37,6 +42,7 @@ export function LanguagePicker() {
             onPress={() => void choose(item)}
             style={[
               styles.segment,
+              compact ? styles.segmentCompact : styles.segmentFill,
               active
                 ? {
                     backgroundColor: colors.surface,
@@ -47,13 +53,14 @@ export function LanguagePicker() {
             <Text
               style={[
                 styles.label,
+                compact ? styles.labelCompact : null,
                 {
                   color: active ? colors.text : colors.muted,
                   fontWeight: active ? '600' : '500',
                 },
               ]}
               numberOfLines={1}>
-              {LOCALE_LABELS[item]}
+              {compact ? item.toUpperCase() : LOCALE_LABELS[item]}
             </Text>
           </Pressable>
         );
@@ -71,8 +78,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     gap: 3,
   },
+  trackCompact: {
+    borderRadius: 10,
+    padding: 2,
+    gap: 2,
+  },
   segment: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 7,
@@ -81,7 +92,20 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
   },
+  segmentFill: {
+    flex: 1,
+  },
+  segmentCompact: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    minWidth: 34,
+    borderRadius: 7,
+  },
   label: {
     fontSize: 12,
+  },
+  labelCompact: {
+    fontSize: 11,
+    letterSpacing: 0.4,
   },
 });

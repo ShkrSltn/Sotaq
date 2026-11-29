@@ -108,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<UserRecord | null>(null);
-  const [registrationMode, setRegistrationMode] = useState<RegistrationMode>('closed');
+  const [registrationMode, setRegistrationMode] = useState<RegistrationMode>('invite');
   const [allowedFeatures, setAllowedFeatures] = useState<FeatureAccessMap>(EMPTY_FEATURES);
   const [pagePrefs, setPagePrefs] = useState<UserPagePrefsMap>(() => buildDefaultUserPagePrefs());
 

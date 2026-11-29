@@ -4,7 +4,7 @@ import postgres from 'postgres';
 import * as schema from './schema.js';
 
 const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://sotaq:sotaq_dev_password@localhost:5432/sotaq';
+  process.env.DATABASE_URL ?? 'postgresql://sotaq:sotaq_dev_password@localhost:5433/sotaq';
 
 export const sql = postgres(DATABASE_URL, {
   max: 10,

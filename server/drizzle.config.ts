@@ -6,6 +6,6 @@ export default defineConfig({
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgresql://sotaq:sotaq_dev_password@localhost:5432/sotaq',
+    url: process.env.DATABASE_URL ?? 'postgresql://sotaq:sotaq_dev_password@localhost:5433/sotaq',
   },
 });

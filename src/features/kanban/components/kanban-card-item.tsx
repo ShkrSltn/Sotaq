@@ -11,22 +11,17 @@ import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import {
-  addDaysDateKey,
-  formatDueDateLabel,
   getBoardColorDisplayName,
   hexWithAlpha,
   type KanbanBoardColorRecord,
   type KanbanCardRecord,
   type KanbanColumnRecord,
-  type KanbanPriority,
-  PRIORITY_META,
 } from '@/features/kanban/types';
 import { type ThemeColors } from '@/theme/colors';
 
 export type CardDropPosition = 'before' | 'after';
 
 const DROP_BLUE = '#2383E2';
-const PRIORITIES: readonly KanbanPriority[] = ['high', 'medium', 'low'];
 
 type Props = {
   card: KanbanCardRecord;
@@ -45,11 +40,7 @@ type Props = {
   onMoveColumnStep: (direction: -1 | 1) => void;
   onMoveToColumn: (columnId: string) => void;
   onReorderStep: (direction: -1 | 1) => void;
-  onQuickUpdate: (patch: {
-    priority?: KanbanPriority;
-    dueDate?: string | null;
-    colorId?: string | null;
-  }) => void;
+  onQuickUpdate: (patch: { colorId?: string | null }) => void;
   onDelete: () => void;
   onDragStart?: (cardId: string) => void;
   onDragEnd?: () => void;
@@ -82,25 +73,20 @@ export function KanbanCardItem({
   onDropOnCard,
 }: Props) {
   const [hovered, setHovered] = useState(false);
-  const [priorityMenuOpen, setPriorityMenuOpen] = useState(false);
-  const [priorityAnchor, setPriorityAnchor] = useState<AnchorRect | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [actionsAnchor, setActionsAnchor] = useState<AnchorRect | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const priorityBtnRef = useRef<ComponentRef<typeof View>>(null);
   const actionsBtnRef = useRef<ComponentRef<typeof View>>(null);
 
-  const dueInfo = formatDueDateLabel(card.dueDate);
   const totalSubtasks = card.subtasks.length;
   const doneSubtasks = card.subtasks.filter((item) => item.isDone).length;
   const hasDescription = card.description.trim().length > 0;
-  const priorityMeta = PRIORITY_META[card.priority];
   const cardColor = card.colorId
     ? (boardColors.find((item) => item.id === card.colorId) ?? null)
     : null;
-  const cardColorName = cardColor?.name.trim() ?? '';
   const showDesktopHoverBar = isDesktop && (hovered || actionsMenuOpen) && !isDragging;
+  const showFooter = totalSubtasks > 0 || hasDescription || !isDesktop;
 
   function resolveVerticalPosition(event: WebDomDragEvent): CardDropPosition {
     const target = event.currentTarget as HTMLElement | null;
@@ -109,17 +95,6 @@ export function KanbanCardItem({
       return 'after';
     }
     return event.clientY - rect.top < rect.height * 0.5 ? 'before' : 'after';
-  }
-
-  function openPriorityMenu() {
-    if (priorityMenuOpen) {
-      setPriorityMenuOpen(false);
-      return;
-    }
-    measureAnchor(priorityBtnRef.current, (rect) => {
-      setPriorityAnchor(rect);
-      setPriorityMenuOpen(true);
-    });
   }
 
   function openActionsMenu() {
@@ -136,8 +111,8 @@ export function KanbanCardItem({
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(170)}
-      exiting={FadeOut.duration(130)}
+      entering={FadeInDown.duration(150)}
+      exiting={FadeOut.duration(120)}
       layout={LinearTransition.springify().damping(24).stiffness(260)}
       style={[styles.wrap, isDragging ? styles.dragging : null]}>
       {dropIndicator === 'before' ? (
@@ -195,20 +170,19 @@ export function KanbanCardItem({
           cardColor
             ? {
                 backgroundColor: hovered
-                  ? hexWithAlpha(cardColor.color, 0.24)
-                  : hexWithAlpha(cardColor.color, 0.16),
+                  ? hexWithAlpha(cardColor.color, 0.26)
+                  : hexWithAlpha(cardColor.color, 0.17),
                 borderColor:
-                  hovered || actionsMenuOpen || priorityMenuOpen
-                    ? hexWithAlpha(cardColor.color, 0.55)
-                    : hexWithAlpha(cardColor.color, 0.32),
+                  hovered || actionsMenuOpen
+                    ? hexWithAlpha(cardColor.color, 0.58)
+                    : hexWithAlpha(cardColor.color, 0.34),
               }
             : {
                 backgroundColor: hovered ? colors.surfaceActive : colors.surfaceSubtle,
-                borderColor:
-                  hovered || actionsMenuOpen || priorityMenuOpen ? colors.line : 'transparent',
+                borderColor: hovered || actionsMenuOpen ? colors.line : 'transparent',
               },
         ]}>
-        {/* Main clickable title area (independent sibling, never wraps buttons) */}
+        {/* Clean compact title */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={card.title}
@@ -219,164 +193,79 @@ export function KanbanCardItem({
           </Text>
         </Pressable>
 
-        {/* Bottom Meta & Controls Row */}
-        <View style={styles.footerRow}>
-          <View style={styles.metaRow}>
-            {cardColor && cardColorName.length > 0 ? (
-              <Pressable
-                onPress={onPress}
-                style={[
-                  styles.metaPill,
-                  {
-                    backgroundColor: hexWithAlpha(cardColor.color, 0.2),
-                    borderColor: hexWithAlpha(cardColor.color, 0.45),
-                    borderWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}>
-                <View style={[styles.priorityDot, { backgroundColor: cardColor.color }]} />
-                <Text style={[styles.metaText, { color: colors.text }]} numberOfLines={1}>
-                  {cardColorName}
-                </Text>
-              </Pressable>
-            ) : null}
+        {/* Minimal Footer — only when subtasks/description exist or on Mobile */}
+        {showFooter ? (
+          <View style={styles.footerRow}>
+            <View style={styles.metaRow}>
+              {totalSubtasks > 0 ? (
+                <Pressable onPress={onPress} style={styles.subtleMeta}>
+                  <AppIcon
+                    name="check"
+                    size={11}
+                    color={doneSubtasks === totalSubtasks ? colors.success : colors.muted}
+                  />
+                  <Text
+                    style={[
+                      styles.metaText,
+                      {
+                        color: doneSubtasks === totalSubtasks ? colors.success : colors.muted,
+                      },
+                    ]}>
+                    {doneSubtasks}/{totalSubtasks}
+                  </Text>
+                </Pressable>
+              ) : null}
 
-            {/* 1-click Priority Pill */}
-            <View ref={priorityBtnRef} collapsable={false}>
-              <RipplePressable
-                accessibilityLabel={`Приоритет: ${priorityMeta.label}`}
-                onPress={openPriorityMenu}
-                style={StyleSheet.flatten([
-                  styles.priorityPill,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: priorityMenuOpen ? colors.text : colors.line,
-                  },
-                ])}>
-                <View style={[styles.priorityDot, { backgroundColor: priorityMeta.dotColor }]} />
-                <Text style={[styles.metaText, { color: colors.muted }]}>
-                  {priorityMeta.shortLabel}
-                </Text>
-              </RipplePressable>
+              {hasDescription ? (
+                <Pressable onPress={onPress} style={styles.subtleMeta}>
+                  <AppIcon name="alignLeft" size={11} color={colors.muted} />
+                </Pressable>
+              ) : null}
             </View>
 
-            {dueInfo ? (
-              <Pressable
-                onPress={onPress}
-                style={[
-                  styles.metaPill,
-                  {
-                    backgroundColor: dueInfo.isOverdue
-                      ? colors.dangerBg
-                      : dueInfo.isToday
-                        ? colors.warningBg
-                        : colors.surface,
-                  },
-                ]}>
-                <AppIcon
-                  name="calendar"
-                  size={11}
-                  color={
-                    dueInfo.isOverdue
-                      ? colors.danger
-                      : dueInfo.isToday
-                        ? colors.warning
-                        : colors.muted
-                  }
-                />
-                <Text
-                  style={[
-                    styles.metaText,
-                    {
-                      color: dueInfo.isOverdue
-                        ? colors.danger
-                        : dueInfo.isToday
-                          ? colors.warning
-                          : colors.muted,
-                    },
-                  ]}>
-                  {dueInfo.text}
-                </Text>
-              </Pressable>
-            ) : null}
-
-            {totalSubtasks > 0 ? (
-              <Pressable
-                onPress={onPress}
-                style={[
-                  styles.metaPill,
-                  {
-                    backgroundColor:
-                      doneSubtasks === totalSubtasks ? colors.successBg : colors.surface,
-                  },
-                ]}>
-                <AppIcon
-                  name="check"
-                  size={11}
-                  color={doneSubtasks === totalSubtasks ? colors.success : colors.muted}
-                />
-                <Text
-                  style={[
-                    styles.metaText,
-                    {
-                      color: doneSubtasks === totalSubtasks ? colors.success : colors.muted,
-                    },
-                  ]}>
-                  {doneSubtasks}/{totalSubtasks}
-                </Text>
-              </Pressable>
-            ) : null}
-
-            {hasDescription ? (
-              <Pressable
-                onPress={onPress}
-                style={[styles.metaPill, { backgroundColor: colors.surface }]}>
-                <AppIcon name="alignLeft" size={11} color={colors.muted} />
-              </Pressable>
+            {/* Mobile compact column arrows & menu */}
+            {!isDesktop ? (
+              <View style={styles.mobileActions}>
+                {canMoveLeft ? (
+                  <RipplePressable
+                    accessibilityLabel="В предыдущую колонку"
+                    hitSlop={4}
+                    onPress={() => onMoveColumnStep(-1)}
+                    style={StyleSheet.flatten([
+                      styles.mobileActionBtn,
+                      { backgroundColor: colors.surface },
+                    ])}>
+                    <AppIcon name="chevronLeft" size="xs" color={colors.muted} />
+                  </RipplePressable>
+                ) : null}
+                {canMoveRight ? (
+                  <RipplePressable
+                    accessibilityLabel="В следующую колонку"
+                    hitSlop={4}
+                    onPress={() => onMoveColumnStep(1)}
+                    style={StyleSheet.flatten([
+                      styles.mobileActionBtn,
+                      { backgroundColor: colors.surface },
+                    ])}>
+                    <AppIcon name="chevronRight" size="xs" color={colors.muted} />
+                  </RipplePressable>
+                ) : null}
+                <View ref={actionsBtnRef} collapsable={false}>
+                  <RipplePressable
+                    accessibilityLabel="Действия с карточкой"
+                    hitSlop={4}
+                    onPress={openActionsMenu}
+                    style={StyleSheet.flatten([
+                      styles.mobileActionBtn,
+                      { backgroundColor: colors.surface },
+                    ])}>
+                    <AppIcon name="more" size="xs" color={colors.muted} />
+                  </RipplePressable>
+                </View>
+              </View>
             ) : null}
           </View>
-
-          {/* Mobile compact column arrows & menu */}
-          {!isDesktop ? (
-            <View style={styles.mobileActions}>
-              {canMoveLeft ? (
-                <RipplePressable
-                  accessibilityLabel="В предыдущую колонку"
-                  hitSlop={4}
-                  onPress={() => onMoveColumnStep(-1)}
-                  style={StyleSheet.flatten([
-                    styles.mobileActionBtn,
-                    { backgroundColor: colors.surface },
-                  ])}>
-                  <AppIcon name="chevronLeft" size="xs" color={colors.muted} />
-                </RipplePressable>
-              ) : null}
-              {canMoveRight ? (
-                <RipplePressable
-                  accessibilityLabel="В следующую колонку"
-                  hitSlop={4}
-                  onPress={() => onMoveColumnStep(1)}
-                  style={StyleSheet.flatten([
-                    styles.mobileActionBtn,
-                    { backgroundColor: colors.surface },
-                  ])}>
-                  <AppIcon name="chevronRight" size="xs" color={colors.muted} />
-                </RipplePressable>
-              ) : null}
-              <View ref={actionsBtnRef} collapsable={false}>
-                <RipplePressable
-                  accessibilityLabel="Действия с карточкой"
-                  hitSlop={4}
-                  onPress={openActionsMenu}
-                  style={StyleSheet.flatten([
-                    styles.mobileActionBtn,
-                    { backgroundColor: colors.surface },
-                  ])}>
-                  <AppIcon name="more" size="xs" color={colors.muted} />
-                </RipplePressable>
-              </View>
-            </View>
-          ) : null}
-        </View>
+        ) : null}
 
         {/* Desktop Web Floating Quick-Move Bar on Hover (zero layout shift!) */}
         {isDesktop ? (
@@ -448,51 +337,12 @@ export function KanbanCardItem({
         </View>
       ) : null}
 
-      {/* Floating Priority Picker Popover */}
-      <AnchoredPopover
-        visible={priorityMenuOpen}
-        anchor={priorityAnchor}
-        width={176}
-        estimatedHeight={124}
-        align="left"
-        colors={colors}
-        onClose={() => setPriorityMenuOpen(false)}>
-        <View style={styles.popoverList}>
-          {PRIORITIES.map((item) => {
-            const meta = PRIORITY_META[item];
-            const selected = card.priority === item;
-            return (
-              <Pressable
-                key={item}
-                onPress={() => {
-                  setPriorityMenuOpen(false);
-                  if (item !== card.priority) {
-                    onQuickUpdate({ priority: item });
-                  }
-                }}
-                style={({ hovered: rowHovered }: { hovered?: boolean }) => [
-                  styles.popoverRow,
-                  selected
-                    ? { backgroundColor: colors.surfaceActive }
-                    : rowHovered
-                      ? { backgroundColor: colors.surfaceSubtle }
-                      : null,
-                ]}>
-                <View style={[styles.priorityDot, { backgroundColor: meta.dotColor }]} />
-                <Text style={[styles.popoverLabel, { color: colors.text }]}>{meta.label}</Text>
-                {selected ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </AnchoredPopover>
-
-      {/* Floating Card Quick Actions Popover (Color, Priority, Column, Due Date, Reorder, Delete) */}
+      {/* Floating Card Quick Actions Popover (Color, Column, Reorder, Details, Delete) */}
       <AnchoredPopover
         visible={actionsMenuOpen}
         anchor={actionsAnchor}
-        width={244}
-        estimatedHeight={boardColors.length > 0 ? 410 : 340}
+        width={236}
+        estimatedHeight={boardColors.length > 0 ? 310 : 240}
         align="right"
         colors={colors}
         onClose={() => {
@@ -524,7 +374,7 @@ export function KanbanCardItem({
                           borderColor: selected ? item.color : 'transparent',
                         },
                       ])}>
-                      <View style={[styles.priorityDot, { backgroundColor: item.color }]} />
+                      <View style={[styles.colorDot, { backgroundColor: item.color }]} />
                       <Text
                         style={[styles.quickChipText, { color: colors.text }]}
                         numberOfLines={1}>
@@ -551,40 +401,6 @@ export function KanbanCardItem({
             </View>
           ) : null}
 
-          {/* Quick Priority Row */}
-          <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.popoverCaption, { color: colors.muted }]}>Приоритет</Text>
-            <View style={styles.quickChipRow}>
-              {PRIORITIES.map((item) => {
-                const meta = PRIORITY_META[item];
-                const selected = card.priority === item;
-                return (
-                  <RipplePressable
-                    key={item}
-                    onPress={() => {
-                      onQuickUpdate({ priority: item });
-                      setActionsMenuOpen(false);
-                    }}
-                    style={StyleSheet.flatten([
-                      styles.quickChip,
-                      {
-                        backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                      },
-                    ])}>
-                    <View style={[styles.priorityDot, { backgroundColor: meta.dotColor }]} />
-                    <Text
-                      style={[
-                        styles.quickChipText,
-                        { color: selected ? colors.accentText : colors.text },
-                      ]}>
-                      {meta.shortLabel}
-                    </Text>
-                  </RipplePressable>
-                );
-              })}
-            </View>
-          </View>
-
           {/* Move to Column */}
           <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
             <Text style={[styles.popoverCaption, { color: colors.muted }]}>Колонка</Text>
@@ -608,7 +424,7 @@ export function KanbanCardItem({
                           ? { backgroundColor: colors.surfaceSubtle }
                           : null,
                     ]}>
-                    <View style={[styles.priorityDot, { backgroundColor: col.accent }]} />
+                    <View style={[styles.colorDot, { backgroundColor: col.accent }]} />
                     <Text
                       style={[styles.popoverLabel, { color: colors.text }]}
                       numberOfLines={1}>
@@ -618,56 +434,6 @@ export function KanbanCardItem({
                   </Pressable>
                 );
               })}
-            </View>
-          </View>
-
-          {/* Quick Due Date Presets */}
-          <View style={[styles.popoverSection, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.popoverCaption, { color: colors.muted }]}>Срок</Text>
-            <View style={styles.quickChipRow}>
-              {[
-                { label: 'Сегодня', value: addDaysDateKey(0) },
-                { label: 'Завтра', value: addDaysDateKey(1) },
-                { label: '+3д', value: addDaysDateKey(3) },
-              ].map((preset) => {
-                const selected = card.dueDate === preset.value;
-                return (
-                  <RipplePressable
-                    key={preset.label}
-                    onPress={() => {
-                      onQuickUpdate({ dueDate: preset.value });
-                      setActionsMenuOpen(false);
-                    }}
-                    style={StyleSheet.flatten([
-                      styles.quickChip,
-                      {
-                        backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                      },
-                    ])}>
-                    <Text
-                      style={[
-                        styles.quickChipText,
-                        { color: selected ? colors.accentText : colors.text },
-                      ]}>
-                      {preset.label}
-                    </Text>
-                  </RipplePressable>
-                );
-              })}
-              {card.dueDate ? (
-                <RipplePressable
-                  accessibilityLabel="Убрать срок"
-                  onPress={() => {
-                    onQuickUpdate({ dueDate: null });
-                    setActionsMenuOpen(false);
-                  }}
-                  style={StyleSheet.flatten([
-                    styles.quickIconChip,
-                    { backgroundColor: colors.surfaceSubtle },
-                  ])}>
-                  <AppIcon name="close" size="xs" color={colors.muted} />
-                </RipplePressable>
-              ) : null}
             </View>
           </View>
 
@@ -761,10 +527,10 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   dropLineBefore: {
-    top: -7,
+    top: -6,
   },
   dropLineAfter: {
-    bottom: -7,
+    bottom: -6,
   },
   dropDot: {
     width: 7,
@@ -781,11 +547,11 @@ const styles = StyleSheet.create({
   },
   card: {
     position: 'relative',
-    borderRadius: 12,
+    borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    gap: 9,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    gap: 5,
     ...(Platform.OS === 'web'
       ? ({
           cursor: 'grab',
@@ -798,9 +564,9 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   title: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '500',
-    lineHeight: 20,
+    lineHeight: 18,
   },
   footerRow: {
     flexDirection: 'row',
@@ -811,29 +577,16 @@ const styles = StyleSheet.create({
   metaRow: {
     flex: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 5,
+    gap: 8,
   },
-  priorityPill: {
+  subtleMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 7,
-    borderWidth: StyleSheet.hairlineWidth,
+    gap: 3,
+    opacity: 0.8,
   },
-  metaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 7,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
-  },
-  priorityDot: {
+  colorDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
@@ -849,21 +602,21 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   mobileActionBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 7,
+    width: 24,
+    height: 24,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   hoverToolbar: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: 4,
+    right: 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 1,
     padding: 2,
-    borderRadius: 8,
+    borderRadius: 7,
     borderWidth: StyleSheet.hairlineWidth,
     zIndex: 10,
     ...(Platform.OS === 'web'
@@ -880,9 +633,9 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   hoverBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 5,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -891,7 +644,8 @@ const styles = StyleSheet.create({
   },
   popoverSection: {
     paddingHorizontal: 4,
-    paddingVertical: 6,
+    paddingBottom: 8,
+    marginBottom: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 6,
   },
@@ -918,23 +672,21 @@ const styles = StyleSheet.create({
   },
   popoverLabel: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '500',
   },
   quickChipRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    flexWrap: 'wrap',
+    gap: 5,
     paddingHorizontal: 2,
   },
   quickChip: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 6,
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
     borderRadius: 7,
   },
   quickIconChip: {
@@ -945,7 +697,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quickChipText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   disabled: {

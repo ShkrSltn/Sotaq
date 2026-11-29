@@ -22,7 +22,8 @@ import { FadeIn, ScreenLoader } from '@/components/screen-loader';
 import { DragTrashZone } from '@/components/drag-trash-zone';
 import { MobileSearchBar } from '@/components/mobile-search-bar';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { HistoryToast, UndoRedoButtons } from '@/components/undo-redo-bar';
+import { useToast } from '@/components/toast-context';
+import { UndoRedoButtons } from '@/components/undo-redo-bar';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
@@ -69,20 +70,9 @@ import {
   type KanbanBoardRecord,
   type KanbanCardRecord,
   type KanbanColumnRecord,
-  type KanbanPriority,
-  PRIORITY_META,
 } from '@/features/kanban/types';
 import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
 import { type ThemeColors, useThemeColors, useViewport } from '@/theme/colors';
-
-type PriorityFilter = 'all' | KanbanPriority;
-
-const PRIORITY_FILTERS: readonly { key: PriorityFilter; label: string }[] = [
-  { key: 'all', label: 'Все' },
-  { key: 'high', label: 'Высокий' },
-  { key: 'medium', label: 'Обычный' },
-  { key: 'low', label: 'Низкий' },
-];
 
 type CardDropTarget = {
   columnId: string;
@@ -123,6 +113,7 @@ export function KanbanWorkspace() {
   const userId = user?.id ?? '';
   const colors = useThemeColors();
   const { width, isDesktop } = useViewport();
+  const toast = useToast();
 
   const [boards, setBoards] = useState<KanbanBoardRecord[]>([]);
   const [activeBoardId, setActiveBoardId] = useState<string | null>(null);
@@ -130,16 +121,12 @@ export function KanbanWorkspace() {
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState('');
-  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all');
   const [colorFilter, setColorFilter] = useState<'all' | string>('all');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [boardMenuOpen, setBoardMenuOpen] = useState(false);
   const [boardMenuAnchor, setBoardMenuAnchor] = useState<AnchorRect | null>(null);
-  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
-  const [filterMenuAnchor, setFilterMenuAnchor] = useState<AnchorRect | null>(null);
 
   const boardMenuBtnRef = useRef<ComponentRef<typeof View>>(null);
-  const filterMenuBtnRef = useRef<ComponentRef<typeof View>>(null);
 
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
   const [createCardModal, setCreateCardModal] = useState<{
@@ -171,36 +158,15 @@ export function KanbanWorkspace() {
   const mobilePagerRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
-  const [historyToast, setHistoryToast] = useState<string | null>(null);
   const historyByBoardRef = useRef<
     Map<string, { past: BoardHistoryEntry[]; future: BoardHistoryEntry[] }>
   >(new Map());
   const boardDataRef = useRef<KanbanBoardData | null>(null);
   const restoringRef = useRef(false);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     boardDataRef.current = boardData;
   }, [boardData]);
-
-  const showHistoryToast = useCallback((message: string) => {
-    setHistoryToast(message);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => {
-      setHistoryToast(null);
-      toastTimerRef.current = null;
-    }, 1800);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
 
   const syncHistoryMeta = useCallback((boardId: string | null) => {
     if (!boardId) {
@@ -303,11 +269,11 @@ export function KanbanWorkspace() {
       await restoreBoardSnapshot(db, activeBoardId, previous);
       await refreshBoard(activeBoardId);
       setHistoryMeta({ canUndo: entry.past.length > 0, canRedo: entry.future.length > 0 });
-      showHistoryToast(`Отменено: ${previous.label}`);
+      toast.show({ title: 'Отменено', description: previous.label, tone: 'undo' });
     } finally {
       restoringRef.current = false;
     }
-  }, [activeBoardId, db, refreshBoard, showHistoryToast]);
+  }, [activeBoardId, db, refreshBoard, toast]);
 
   const handleRedoBoard = useCallback(async () => {
     if (!activeBoardId || restoringRef.current) {
@@ -325,11 +291,11 @@ export function KanbanWorkspace() {
       await restoreBoardSnapshot(db, activeBoardId, next);
       await refreshBoard(activeBoardId);
       setHistoryMeta({ canUndo: entry.past.length > 0, canRedo: entry.future.length > 0 });
-      showHistoryToast(`Возвращено: ${next.label}`);
+      toast.show({ title: 'Возвращено', description: next.label, tone: 'undo', icon: 'redo' });
     } finally {
       restoringRef.current = false;
     }
-  }, [activeBoardId, db, refreshBoard, showHistoryToast]);
+  }, [activeBoardId, db, refreshBoard, toast]);
 
   useUndoRedoHotkeys({
     enabled:
@@ -371,14 +337,10 @@ export function KanbanWorkspace() {
   }, [boardColors, colorFilter]);
 
   const normalizedSearch = search.trim().toLowerCase();
-  const hasActiveFilters =
-    normalizedSearch.length > 0 || priorityFilter !== 'all' || activeColorFilterId !== 'all';
+  const hasActiveFilters = normalizedSearch.length > 0 || activeColorFilterId !== 'all';
 
   const filteredCards = useMemo(() => {
     return allCards.filter((card) => {
-      if (priorityFilter !== 'all' && card.priority !== priorityFilter) {
-        return false;
-      }
       if (activeColorFilterId !== 'all' && card.colorId !== activeColorFilterId) {
         return false;
       }
@@ -390,7 +352,7 @@ export function KanbanWorkspace() {
       }
       return true;
     });
-  }, [activeColorFilterId, allCards, normalizedSearch, priorityFilter]);
+  }, [activeColorFilterId, allCards, normalizedSearch]);
 
   const selectedCard = useMemo(
     () => allCards.find((card) => card.id === selectedCardId) ?? null,
@@ -421,7 +383,6 @@ export function KanbanWorkspace() {
       boardId: activeBoardId,
       columnId,
       title: trimmed,
-      priority: priorityFilter === 'all' ? 'medium' : priorityFilter,
       colorId: activeColorFilterId === 'all' ? null : activeColorFilterId,
     });
     await refreshBoard(activeBoardId);
@@ -431,8 +392,6 @@ export function KanbanWorkspace() {
     columnId: string;
     title: string;
     description: string;
-    priority: KanbanPriority;
-    dueDate: string | null;
     colorId: string | null;
     subtasks: string[];
   }) {
@@ -445,8 +404,6 @@ export function KanbanWorkspace() {
       columnId: input.columnId,
       title: input.title,
       description: input.description,
-      priority: input.priority,
-      dueDate: input.dueDate,
       colorId: input.colorId,
       subtasks: input.subtasks,
     });
@@ -455,18 +412,12 @@ export function KanbanWorkspace() {
 
   async function handleQuickUpdateCard(
     cardId: string,
-    patch: { priority?: KanbanPriority; dueDate?: string | null; colorId?: string | null },
+    patch: { colorId?: string | null },
   ) {
     if (!activeBoardId) {
       return;
     }
-    pushBoardHistory(
-      patch.colorId !== undefined
-        ? 'Смена цвета'
-        : patch.priority !== undefined
-          ? 'Смена приоритета'
-          : 'Изменение срока',
-    );
+    pushBoardHistory('Смена цвета');
     await updateCard(db, cardId, patch);
     await refreshBoard(activeBoardId);
   }
@@ -604,8 +555,6 @@ export function KanbanWorkspace() {
     patch: {
       title: string;
       description: string;
-      priority: KanbanPriority;
-      dueDate: string | null;
       colorId?: string | null;
     },
   ) {
@@ -621,9 +570,16 @@ export function KanbanWorkspace() {
     if (!activeBoardId) {
       return;
     }
+    const targetCard = allCards.find((item) => item.id === cardId);
     pushBoardHistory('Удаление карточки');
     await deleteCard(db, cardId);
     await refreshBoard(activeBoardId);
+    toast.show({
+      title: 'Карточка удалена',
+      description: targetCard?.title,
+      tone: 'danger',
+      action: { label: 'Отменить', onPress: handleUndoBoard },
+    });
   }
 
   async function handleAddSubtask(cardId: string, title: string) {
@@ -673,10 +629,12 @@ export function KanbanWorkspace() {
       }
       setColorFilter('all');
       await refreshBoard(created.id);
+      toast.show({ title: 'Доска создана', description: title, tone: 'success' });
     } else if (activeBoardId) {
       await renameBoard(db, activeBoardId, title);
       await saveBoardColors(db, activeBoardId, colorDrafts);
       await refreshBoard(activeBoardId);
+      toast.show({ title: 'Настройки доски сохранены', description: title, tone: 'success' });
     }
   }
 
@@ -708,10 +666,17 @@ export function KanbanWorkspace() {
     if (!activeBoardId || !columnDialog.column || columns.length <= 1) {
       return;
     }
+    const deletedTitle = columnDialog.column.title;
     pushBoardHistory('Удаление колонки');
     await deleteColumn(db, columnDialog.column.id);
     setActiveColumnIndex((prev) => Math.max(0, Math.min(prev, columns.length - 2)));
     await refreshBoard(activeBoardId);
+    toast.show({
+      title: 'Колонка удалена',
+      description: deletedTitle,
+      tone: 'danger',
+      action: { label: 'Отменить', onPress: handleUndoBoard },
+    });
   }
 
   const mobileColumnWidth = Math.max(260, Math.min(420, width - 32));
@@ -732,9 +697,6 @@ export function KanbanWorkspace() {
       return;
     }
     const matchesQuery = (card: KanbanCardRecord) => {
-      if (priorityFilter !== 'all' && card.priority !== priorityFilter) {
-        return false;
-      }
       if (activeColorFilterId !== 'all' && card.colorId !== activeColorFilterId) {
         return false;
       }
@@ -763,9 +725,6 @@ export function KanbanWorkspace() {
     }
     const matchesColor = (card: KanbanCardRecord) => {
       if (card.colorId !== nextColorId) {
-        return false;
-      }
-      if (priorityFilter !== 'all' && card.priority !== priorityFilter) {
         return false;
       }
       if (normalizedSearch.length > 0) {
@@ -957,68 +916,6 @@ export function KanbanWorkspace() {
                   </RipplePressable>
                 ) : null}
               </View>
-
-              <View ref={filterMenuBtnRef} collapsable={false}>
-                <RipplePressable
-                  accessibilityLabel="Фильтр по приоритету"
-                  onPress={() => {
-                    if (filterMenuOpen) {
-                      setFilterMenuOpen(false);
-                      return;
-                    }
-                    measureAnchor(filterMenuBtnRef.current, (rect) => {
-                      setFilterMenuAnchor(rect);
-                      setFilterMenuOpen(true);
-                    });
-                  }}
-                  style={StyleSheet.flatten([
-                    styles.filterTriggerBtn,
-                    {
-                      backgroundColor:
-                        priorityFilter !== 'all' || filterMenuOpen
-                          ? colors.surfaceActive
-                          : colors.surface,
-                      borderColor:
-                        priorityFilter !== 'all' || filterMenuOpen
-                          ? colors.text
-                          : colors.line,
-                    },
-                  ])}>
-                  {priorityFilter !== 'all' ? (
-                    <View
-                      style={[
-                        styles.filterDot,
-                        { backgroundColor: PRIORITY_META[priorityFilter].dotColor },
-                      ]}
-                    />
-                  ) : (
-                    <AppIcon name="filter" size="xs" color={colors.muted} />
-                  )}
-                  <Text
-                    style={[
-                      styles.filterTriggerText,
-                      { color: priorityFilter !== 'all' ? colors.text : colors.muted },
-                    ]}>
-                    {priorityFilter === 'all'
-                      ? 'Приоритет'
-                      : PRIORITY_META[priorityFilter].label}
-                  </Text>
-                  {priorityFilter !== 'all' ? (
-                    <Pressable
-                      accessibilityLabel="Сбросить фильтр"
-                      hitSlop={6}
-                      onPress={(event) => {
-                        event.stopPropagation?.();
-                        setPriorityFilter('all');
-                      }}
-                      style={styles.filterResetHit}>
-                      <AppIcon name="close" size={11} color={colors.muted} />
-                    </Pressable>
-                  ) : (
-                    <AppIcon name="chevronDown" size={11} color={colors.muted} />
-                  )}
-                </RipplePressable>
-              </View>
             </View>
 
             <View style={[styles.toolbarDivider, { backgroundColor: colors.line }]} />
@@ -1121,45 +1018,6 @@ export function KanbanWorkspace() {
                     />
                   ) : null}
 
-                  <View ref={filterMenuBtnRef} collapsable={false}>
-                    <RipplePressable
-                      accessibilityLabel="Фильтр по приоритету"
-                      onPress={() => {
-                        if (filterMenuOpen) {
-                          setFilterMenuOpen(false);
-                          return;
-                        }
-                        measureAnchor(filterMenuBtnRef.current, (rect) => {
-                          setFilterMenuAnchor(rect);
-                          setFilterMenuOpen(true);
-                        });
-                      }}
-                      style={StyleSheet.flatten([
-                        styles.mobileIconBtn,
-                        {
-                          backgroundColor:
-                            priorityFilter !== 'all' || filterMenuOpen
-                              ? colors.surfaceActive
-                              : colors.surfaceSubtle,
-                          borderColor:
-                            priorityFilter !== 'all' || filterMenuOpen
-                              ? colors.text
-                              : 'transparent',
-                        },
-                      ])}>
-                      {priorityFilter !== 'all' ? (
-                        <View
-                          style={[
-                            styles.filterDot,
-                            { backgroundColor: PRIORITY_META[priorityFilter].dotColor },
-                          ]}
-                        />
-                      ) : (
-                        <AppIcon name="filter" size="sm" color={colors.muted} />
-                      )}
-                    </RipplePressable>
-                  </View>
-
                   <RipplePressable
                     accessibilityLabel="Поиск карточек"
                     onPress={() => setMobileSearchOpen(true)}
@@ -1191,29 +1049,6 @@ export function KanbanWorkspace() {
               </>
             )}
           </View>
-
-          {/* Mobile active priority dismissible chip */}
-          {priorityFilter !== 'all' ? (
-            <View style={styles.mobileActiveFilterRow}>
-              <RipplePressable
-                onPress={() => setPriorityFilter('all')}
-                style={StyleSheet.flatten([
-                  styles.mobileActiveChip,
-                  { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                ])}>
-                <View
-                  style={[
-                    styles.filterDot,
-                    { backgroundColor: PRIORITY_META[priorityFilter].dotColor },
-                  ]}
-                />
-                <Text style={[styles.mobileActiveChipText, { color: colors.text }]}>
-                  Приоритет: {PRIORITY_META[priorityFilter].label}
-                </Text>
-                <AppIcon name="close" size={11} color={colors.muted} />
-              </RipplePressable>
-            </View>
-          ) : null}
 
           {/* Mobile Underline Column Tabs + Columns Manager Button */}
           <View style={styles.mobileTabsBar}>
@@ -1551,63 +1386,12 @@ export function KanbanWorkspace() {
         </View>
       </AnchoredPopover>
 
-      {/* Floating Priority Filter Popover */}
-      <AnchoredPopover
-        visible={filterMenuOpen}
-        anchor={filterMenuAnchor}
-        width={190}
-        estimatedHeight={164}
-        align="right"
-        colors={colors}
-        onClose={() => setFilterMenuOpen(false)}>
-        <View style={styles.popoverBody}>
-          <Text style={[styles.popoverCaption, { color: colors.muted }]}>Приоритет</Text>
-          <View style={styles.popoverList}>
-            {PRIORITY_FILTERS.map((filter) => {
-              const active = priorityFilter === filter.key;
-              return (
-                <Pressable
-                  key={filter.key}
-                  onPress={() => {
-                    setPriorityFilter(filter.key);
-                    setFilterMenuOpen(false);
-                  }}
-                  style={({ hovered }: { hovered?: boolean }) => [
-                    styles.popoverRow,
-                    active
-                      ? { backgroundColor: colors.surfaceActive }
-                      : hovered
-                        ? { backgroundColor: colors.surfaceSubtle }
-                        : null,
-                  ]}>
-                  {filter.key !== 'all' ? (
-                    <View
-                      style={[
-                        styles.filterDot,
-                        { backgroundColor: PRIORITY_META[filter.key].dotColor },
-                      ]}
-                    />
-                  ) : (
-                    <AppIcon name="circle" size={11} color={colors.muted} />
-                  )}
-                  <Text style={[styles.popoverLabel, { color: colors.text }]}>
-                    {filter.label}
-                  </Text>
-                  {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </AnchoredPopover>
-
       {/* Modals */}
       <CreateCardModal
         visible={createCardModal.open}
         columns={columns}
         boardColors={boardColors}
         initialColumnId={createCardModal.columnId}
-        initialPriority={priorityFilter === 'all' ? 'medium' : priorityFilter}
         initialColorId={activeColorFilterId === 'all' ? null : activeColorFilterId}
         onClose={() => setCreateCardModal((prev) => ({ ...prev, open: false }))}
         onCreate={handleCreateDetailedCard}
@@ -1697,7 +1481,7 @@ export function KanbanWorkspace() {
         }}
       />
 
-      <HistoryToast message={historyToast} colors={colors} />
+
     </View>
     </FadeIn>
   );
@@ -1764,7 +1548,7 @@ function KanbanColumnView({
   onReorderCard: (cardId: string, direction: -1 | 1) => void;
   onQuickUpdateCard: (
     cardId: string,
-    patch: { priority?: KanbanPriority; dueDate?: string | null; colorId?: string | null },
+    patch: { colorId?: string | null },
   ) => void;
   onDeleteCard: (cardId: string) => void;
   onEditColumn: () => void;

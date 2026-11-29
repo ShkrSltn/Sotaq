@@ -18,15 +18,11 @@ import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox } from '@/components/web-drag-box';
 import {
-  addDaysDateKey,
-  formatDueDateLabel,
   getBoardColorDisplayName,
   hexWithAlpha,
   type KanbanBoardColorRecord,
   type KanbanCardRecord,
   type KanbanColumnRecord,
-  type KanbanPriority,
-  PRIORITY_META,
 } from '@/features/kanban/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
@@ -42,8 +38,6 @@ type Props = {
     patch: {
       title: string;
       description: string;
-      priority: KanbanPriority;
-      dueDate: string | null;
       colorId?: string | null;
     },
   ) => Promise<void>;
@@ -55,8 +49,6 @@ type Props = {
   onDeleteSubtask: (cardId: string, subtaskId: string) => Promise<void>;
   onReorderSubtasks?: (cardId: string, orderedSubtaskIds: string[]) => Promise<void>;
 };
-
-const PRIORITIES: readonly KanbanPriority[] = ['low', 'medium', 'high'];
 
 export function CardDetailModal(props: Props) {
   if (!props.card) {
@@ -87,8 +79,6 @@ function CardDetailModalContent({
 
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
-  const [priority, setPriority] = useState<KanbanPriority>(card.priority);
-  const [dueDate, setDueDate] = useState<string | null>(card.dueDate);
   const [colorId, setColorId] = useState<string | null>(card.colorId);
   const [subtaskDraft, setSubtaskDraft] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -99,7 +89,6 @@ function CardDetailModalContent({
   } | null>(null);
 
   const activeCard = card;
-  const dueInfo = formatDueDateLabel(dueDate);
   const doneSubtasks = activeCard.subtasks.filter((item) => item.isDone).length;
   const totalSubtasks = activeCard.subtasks.length;
   const progressRatio = totalSubtasks > 0 ? doneSubtasks / totalSubtasks : 0;
@@ -109,15 +98,11 @@ function CardDetailModalContent({
     if (
       cleanTitle !== activeCard.title ||
       description !== activeCard.description ||
-      priority !== activeCard.priority ||
-      dueDate !== activeCard.dueDate ||
       colorId !== activeCard.colorId
     ) {
       await onSave(activeCard.id, {
         title: cleanTitle,
         description,
-        priority,
-        dueDate,
         colorId,
       });
     }
@@ -128,21 +113,15 @@ function CardDetailModalContent({
     override: Partial<{
       title: string;
       description: string;
-      priority: KanbanPriority;
-      dueDate: string | null;
       colorId: string | null;
     }>,
   ) {
     const nextTitle = (override.title ?? title).trim() || activeCard.title;
     const nextDescription = override.description ?? description;
-    const nextPriority = override.priority ?? priority;
-    const nextDueDate = override.dueDate !== undefined ? override.dueDate : dueDate;
     const nextColorId = override.colorId !== undefined ? override.colorId : colorId;
     await onSave(activeCard.id, {
       title: nextTitle,
       description: nextDescription,
-      priority: nextPriority,
-      dueDate: nextDueDate,
       colorId: nextColorId,
     });
   }
@@ -386,101 +365,6 @@ function CardDetailModalContent({
                 </View>
               </View>
             ) : null}
-
-            <View style={styles.fieldGroup}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>Приоритет</Text>
-              <View style={styles.pillRow}>
-                {PRIORITIES.map((item) => {
-                  const selected = priority === item;
-                  const meta = PRIORITY_META[item];
-                  return (
-                    <RipplePressable
-                      key={item}
-                      onPress={() => {
-                        setPriority(item);
-                        savePatch({ priority: item });
-                      }}
-                      style={StyleSheet.flatten([
-                        styles.pill,
-                        {
-                          backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                          borderColor: selected ? colors.accent : colors.line,
-                        },
-                      ])}>
-                      <View style={[styles.dot, { backgroundColor: meta.dotColor }]} />
-                      <Text
-                        style={[
-                          styles.pillText,
-                          { color: selected ? colors.accentText : colors.text },
-                        ]}>
-                        {meta.label}
-                      </Text>
-                    </RipplePressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <View style={styles.fieldHeaderRow}>
-                <Text style={[styles.fieldLabel, { color: colors.muted }]}>Срок</Text>
-                {dueInfo ? (
-                  <Text
-                    style={[
-                      styles.duePreview,
-                      { color: dueInfo.isOverdue ? colors.danger : colors.text },
-                    ]}>
-                    {dueInfo.text}
-                  </Text>
-                ) : null}
-              </View>
-              <View style={styles.pillRow}>
-                {[
-                  { label: 'Сегодня', value: addDaysDateKey(0) },
-                  { label: 'Завтра', value: addDaysDateKey(1) },
-                  { label: '+3 дня', value: addDaysDateKey(3) },
-                  { label: 'Неделя', value: addDaysDateKey(7) },
-                ].map((preset) => {
-                  const selected = dueDate === preset.value;
-                  return (
-                    <RipplePressable
-                      key={preset.label}
-                      onPress={() => {
-                        setDueDate(preset.value);
-                        savePatch({ dueDate: preset.value });
-                      }}
-                      style={StyleSheet.flatten([
-                        styles.pill,
-                        {
-                          backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                          borderColor: selected ? colors.accent : colors.line,
-                        },
-                      ])}>
-                      <Text
-                        style={[
-                          styles.pillText,
-                          { color: selected ? colors.accentText : colors.text },
-                        ]}>
-                        {preset.label}
-                      </Text>
-                    </RipplePressable>
-                  );
-                })}
-                {dueDate ? (
-                  <RipplePressable
-                    onPress={() => {
-                      setDueDate(null);
-                      savePatch({ dueDate: null });
-                    }}
-                    style={StyleSheet.flatten([
-                      styles.pill,
-                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                    ])}>
-                    <Text style={[styles.pillText, { color: colors.muted }]}>Убрать</Text>
-                  </RipplePressable>
-                ) : null}
-              </View>
-            </View>
 
             <View style={styles.fieldGroup}>
               <View style={styles.fieldHeaderRow}>

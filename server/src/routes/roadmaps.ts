@@ -475,9 +475,14 @@ roadmapsRouter.post(
       const data = await callOpenAiJson<{ nodes?: AiNodeSeed[] }>({
         apiKey: cfg.apiKey,
         model: cfg.model,
-        systemPrompt: `You are a practical personal coach and roadmap architect. Return ONLY a JSON object with key "nodes": an array of 3-4 top-level items representing a clear tree roadmap.
-Each item has: "title" (concise string, max 60 chars), "description" (1 short practical sentence), "nodeType" ("branch" | "step" | "milestone"), optional "milestoneLabel" (short badge like "Stage 1" or "Goal" for milestones), optional "color" (hex like "#10B981", "#3B82F6", "#F59E0B", "#EC4899", "#8B5CF6"), and optional "children" (array of 2-4 child nodes).
-Respond in the same language as the user's goal. Include at least 2 realistic milestones.`,
+        systemPrompt: `You are a practical personal coach and roadmap architect. Return ONLY a JSON object with key "nodes".
+CRITICAL STRUCTURE RULE — BUILD DEEP, NOT WIDE:
+- The roadmap MUST progress IN DEPTH (4 to 6 levels deep) as a sequential journey from start to finish, NOT a wide flat list of parallel stages!
+- Put ONLY 1 (or at most 2) starting node(s) in the top-level "nodes" array. NEVER put sequential phases (like Phase 1, Phase 2, Phase 3) as siblings!
+- Sequential phases and milestones MUST be nested inside "children" of the previous phase or milestone (e.g., Start/Phase 1 -> [1-2 concrete actions + Milestone 1 -> [Phase 2 actions + Milestone 2 -> [Final actions + Final Milestone]]]).
+- Keep branching factor tight (1-2, max 3 children per node) so the visual tree flows naturally step-by-step into depth.
+Each node object has: "title" (concise, max 55 chars), "description" (1 short practical sentence), "nodeType" ("branch" | "step" | "milestone"), optional "milestoneLabel" (short badge for milestones), optional "color" (hex like "#10B981", "#3B82F6", "#F59E0B", "#EC4899", "#8B5CF6"), and optional "children" (nested array of next steps/milestones).
+Respond in the same language as the user's goal. Include 2-3 progressive milestones along the depth path.`,
         userPrompt: `Goal: "${map.title}". Current -> Target: "${map.startValue || 'start'}" -> "${map.targetValue || 'goal'}". Details: "${goalPrompt}"`,
         maxCompletionTokens: 1600,
       });

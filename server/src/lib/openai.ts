@@ -1,6 +1,32 @@
 export const DEFAULT_OPENAI_MODEL = 'gpt-6-luna';
 
 const OPENAI_CHAT_URL = 'https://api.openai.com/v1/chat/completions';
+const OPENAI_SPEECH_URL = 'https://api.openai.com/v1/audio/speech';
+
+const TTS_LANG_NAMES: Record<string, string> = {
+  en: 'English',
+  de: 'German',
+  es: 'Spanish',
+  fr: 'French',
+  it: 'Italian',
+  pt: 'Portuguese',
+  ru: 'Russian',
+  uk: 'Ukrainian',
+  pl: 'Polish',
+  tr: 'Turkish',
+  nl: 'Dutch',
+  cs: 'Czech',
+  sv: 'Swedish',
+  ja: 'Japanese',
+  ko: 'Korean',
+  zh: 'Mandarin Chinese',
+  ar: 'Arabic',
+  el: 'Greek',
+  he: 'Hebrew',
+  hi: 'Hindi',
+  vi: 'Vietnamese',
+  th: 'Thai',
+};
 
 export class OpenAiRequestError extends Error {
   status: number;
@@ -98,4 +124,55 @@ export async function callOpenAiJson<T>(options: ChatJsonOptions): Promise<T> {
   } catch {
     throw new OpenAiRequestError('Не удалось разобрать JSON-ответ от модели.', 502);
   }
+}
+
+type SpeechOptions = {
+  apiKey: string;
+  text: string;
+  langCode: string;
+  speed?: number;
+};
+
+export async function callOpenAiSpeech(options: SpeechOptions): Promise<ArrayBuffer> {
+  const shortLang = options.langCode.trim().toLowerCase().replace('_', '-').split('-')[0] || 'en';
+  const languageName = TTS_LANG_NAMES[shortLang] ?? shortLang;
+  const speed = Math.min(1.5, Math.max(0.5, options.speed ?? 1.0));
+
+  async function requestModel(model: string, withInstructions: boolean): Promise<Response> {
+    const payload: Record<string, unknown> = {
+      model,
+      voice: 'coral',
+      input: options.text,
+      response_format: 'mp3',
+      speed,
+    };
+    if (withInstructions) {
+      payload.instructions = `Speak strictly in ${languageName} with clear, natural native ${languageName} pronunciation. Do not translate or add any extra words.`;
+    }
+    return fetch(OPENAI_SPEECH_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${options.apiKey}`,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20_000),
+    });
+  }
+
+  let response: Response;
+  try {
+    response = await requestModel('gpt-4o-mini-tts', true);
+    if (response.status === 404 || response.status === 400) {
+      response = await requestModel('tts-1', false);
+    }
+  } catch {
+    throw new OpenAiRequestError('Не удалось связаться с сервером OpenAI TTS.', 504);
+  }
+
+  if (!response.ok) {
+    throw new OpenAiRequestError(`Ошибка OpenAI TTS (${response.status}).`, response.status === 401 ? 401 : 502);
+  }
+
+  return response.arrayBuffer();
 }

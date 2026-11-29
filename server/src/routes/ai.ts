@@ -7,7 +7,12 @@ import { db } from '../db/index.js';
 import { userAiSettings } from '../db/schema.js';
 import { decryptSecret, encryptSecret, maskApiKey } from '../lib/crypto.js';
 import { nowIso } from '../lib/id.js';
-import { callOpenAiJson, DEFAULT_OPENAI_MODEL, OpenAiRequestError } from '../lib/openai.js';
+import {
+  callOpenAiJson,
+  callOpenAiSpeech,
+  DEFAULT_OPENAI_MODEL,
+  OpenAiRequestError,
+} from '../lib/openai.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rate-limit.js';
 
@@ -371,6 +376,56 @@ aiRouter.post(
         return c.json({ error: err.message }, err.status as 400 | 401 | 429 | 502 | 504);
       }
       return c.json({ error: 'Не удалось разобрать предложение.' }, 502);
+    }
+  },
+);
+
+const aiTtsRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  keyPrefix: 'ai-tts',
+  message: 'Слишком много запросов на озвучку. Подождите немного.',
+});
+
+aiRouter.post(
+  '/tts',
+  requireFeature('language'),
+  aiTtsRateLimit,
+  zValidator(
+    'json',
+    z.object({
+      text: z.string().trim().min(1).max(600),
+      langCode: z.string().trim().min(2).max(16),
+      speed: z.number().min(0.5).max(1.5).optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const cfg = await resolveUserAiConfig(user.id);
+    if (!cfg) {
+      return c.json({ error: 'OpenAI API-ключ не настроен.' }, 400);
+    }
+
+    const input = c.req.valid('json');
+    try {
+      const audioBuffer = await callOpenAiSpeech({
+        apiKey: cfg.apiKey,
+        text: input.text,
+        langCode: input.langCode,
+        speed: input.speed,
+      });
+      return new Response(audioBuffer, {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'private, max-age=86400',
+        },
+      });
+    } catch (err) {
+      if (err instanceof OpenAiRequestError) {
+        return c.json({ error: err.message }, err.status as 400 | 401 | 429 | 502 | 504);
+      }
+      return c.json({ error: 'Не удалось озвучить текст.' }, 502);
     }
   },
 );

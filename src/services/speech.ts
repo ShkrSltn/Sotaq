@@ -2,6 +2,9 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { API_BASE_URL } from '@/services/api-client';
+import { tokenStorage } from '@/services/token-storage';
+
 const LANG_CODE_TO_LOCALE: Record<string, string> = {
   // Primary 2-letter ISO 639-1
   en: 'en-US',
@@ -211,6 +214,21 @@ function getWebVoicesAsync(): Promise<SpeechSynthesisVoice[]> {
   });
 }
 
+const VOICE_NAME_HINTS: Record<string, RegExp> = {
+  de: /german|deutsch|anna|helena|petra|markus|martin|viktor|yannick/i,
+  fr: /french|français|francais|thomas|am[eé]lie|audrey|aur[eé]lie/i,
+  es: /spanish|español|espanol|m[oó]nica|jorge|paulina|juan/i,
+  it: /italian|italiano|alice|federica|luca|paola/i,
+  pt: /portuguese|português|luciana|joana/i,
+  ru: /russian|русск|milena|yuri|katya/i,
+  tr: /turkish|türkçe|yelda|cem/i,
+  pl: /polish|polski|zosia|krzysztof/i,
+  ja: /japanese|kyoko|otoya|hattori/i,
+  ko: /korean|yuna|sora/i,
+  zh: /chinese|mandarin|tingting|sinji|meijia/i,
+  nl: /dutch|nederlands|xander|claire|ellen/i,
+};
+
 function pickBestWebVoice(
   voices: SpeechSynthesisVoice[],
   locale: string,
@@ -218,10 +236,14 @@ function pickBestWebVoice(
   if (voices.length === 0) return null;
   const targetLower = locale.toLowerCase();
   const shortLang = targetLower.split('-')[0];
+  const nameHint = VOICE_NAME_HINTS[shortLang];
 
   const candidates = voices.filter((v) => {
     const vLang = (v.lang || '').replace('_', '-').toLowerCase();
-    return vLang === targetLower || vLang.startsWith(`${shortLang}-`) || vLang === shortLang;
+    if (vLang === targetLower || vLang.startsWith(`${shortLang}-`) || vLang === shortLang) {
+      return true;
+    }
+    return Boolean(nameHint && !vLang && nameHint.test(v.name || ''));
   });
 
   if (candidates.length === 0) return null;
@@ -231,14 +253,14 @@ function pickBestWebVoice(
     const name = (v.name || '').toLowerCase();
     let score = 0;
     if (vLang === targetLower) score += 50;
-    if (name.includes('natural') || name.includes('neural')) score += 35;
-    if (name.includes('enhanced') || name.includes('premium')) score += 30;
-    if (name.includes('google')) score += 25;
+    if (v.localService) score += 30;
+    if (name.includes('enhanced') || name.includes('premium')) score += 28;
+    if (name.includes('natural') || name.includes('neural')) score += 25;
     if (name.includes('anna') || name.includes('helena') || name.includes('petra') || name.includes('markus')) {
-      score += 18;
+      score += 20;
     }
-    if (v.localService) score += 8;
-    if (v.default) score += 5;
+    if (name.includes('google')) score += 10;
+    if (v.default) score += 4;
     return score;
   };
 
@@ -281,14 +303,196 @@ async function pickBestNativeVoice(locale: string): Promise<string | undefined> 
 }
 
 // ============================================================================
+// WEB OPENAI TTS AUDIO CACHE + PLAYBACK
+// ============================================================================
+
+const MAX_TTS_CACHE = 100;
+const ttsAudioCache = new Map<string, string>();
+let activeWebAudio: HTMLAudioElement | null = null;
+let activeWebUtterance: SpeechSynthesisUtterance | null = null;
+let activeSpeechToken = 0;
+let openAiTtsSkipUntil = 0;
+
+function cacheTtsUrl(key: string, url: string) {
+  if (ttsAudioCache.size >= MAX_TTS_CACHE) {
+    const firstKey = ttsAudioCache.keys().next().value;
+    if (firstKey) {
+      const oldUrl = ttsAudioCache.get(firstKey);
+      ttsAudioCache.delete(firstKey);
+      if (oldUrl && typeof URL !== 'undefined') {
+        URL.revokeObjectURL(oldUrl);
+      }
+    }
+  }
+  ttsAudioCache.set(key, url);
+}
+
+function stopWebPlayback(): void {
+  activeSpeechToken += 1;
+  if (activeWebAudio) {
+    activeWebAudio.pause();
+    activeWebAudio.currentTime = 0;
+    activeWebAudio = null;
+  }
+  activeWebUtterance = null;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function speakViaWebSpeech(
+  clean: string,
+  locale: string,
+  rate: number,
+  token: number,
+  options?: {
+    onStart?: () => void;
+    onDone?: () => void;
+    onError?: () => void;
+  },
+): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    options?.onDone?.();
+    return;
+  }
+  const synth = window.speechSynthesis;
+
+  const runWithVoices = (voices: SpeechSynthesisVoice[]) => {
+    if (token !== activeSpeechToken) {
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = locale;
+    utterance.rate = rate;
+
+    const matchedVoice = pickBestWebVoice(voices, locale);
+    if (matchedVoice) {
+      utterance.voice = matchedVoice;
+      utterance.lang = (matchedVoice.lang || locale).replace('_', '-');
+    }
+
+    activeWebUtterance = utterance;
+    utterance.onstart = () => options?.onStart?.();
+    utterance.onend = () => {
+      if (activeWebUtterance === utterance) {
+        activeWebUtterance = null;
+      }
+      options?.onDone?.();
+    };
+    utterance.onerror = () => {
+      if (activeWebUtterance === utterance) {
+        activeWebUtterance = null;
+      }
+      options?.onError?.();
+    };
+
+    synth.speak(utterance);
+  };
+
+  const immediate = refreshWebVoices();
+  if (immediate.length > 0) {
+    runWithVoices(immediate);
+  } else {
+    void getWebVoicesAsync().then(runWithVoices);
+  }
+}
+
+async function tryPlayOpenAiTtsWeb(
+  clean: string,
+  locale: string,
+  rate: number,
+  token: number,
+  options?: {
+    onStart?: () => void;
+    onDone?: () => void;
+    onError?: () => void;
+  },
+): Promise<boolean> {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') {
+    return false;
+  }
+  if (Date.now() < openAiTtsSkipUntil) {
+    return false;
+  }
+
+  const cacheKey = `${locale}|${rate.toFixed(2)}|${clean}`;
+  let audioUrl = ttsAudioCache.get(cacheKey);
+
+  if (!audioUrl) {
+    const accessToken = await tokenStorage.getAccessToken();
+    if (!accessToken || token !== activeSpeechToken) {
+      return false;
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/ai/tts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          text: clean,
+          langCode: locale,
+          speed: rate,
+        }),
+      });
+      if (res.status === 400 || res.status === 401) {
+        openAiTtsSkipUntil = Date.now() + 60_000;
+        return false;
+      }
+      if (!res.ok) {
+        return false;
+      }
+      const blob = await res.blob();
+      if (token !== activeSpeechToken) {
+        return true;
+      }
+      audioUrl = URL.createObjectURL(blob);
+      cacheTtsUrl(cacheKey, audioUrl);
+    } catch {
+      return false;
+    }
+  }
+
+  if (token !== activeSpeechToken) {
+    return true;
+  }
+
+  return new Promise<boolean>((resolve) => {
+    const audio = new Audio(audioUrl);
+    activeWebAudio = audio;
+    audio.onplay = () => options?.onStart?.();
+    audio.onended = () => {
+      if (activeWebAudio === audio) {
+        activeWebAudio = null;
+      }
+      options?.onDone?.();
+    };
+    audio.onerror = () => {
+      if (activeWebAudio === audio) {
+        activeWebAudio = null;
+      }
+      resolve(false);
+    };
+    void audio
+      .play()
+      .then(() => resolve(true))
+      .catch(() => {
+        if (activeWebAudio === audio) {
+          activeWebAudio = null;
+        }
+        resolve(false);
+      });
+  });
+}
+
+// ============================================================================
 // PUBLIC API
 // ============================================================================
 
 export function stopSpeaking(): void {
   if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopWebPlayback();
     return;
   }
   Speech.stop();
@@ -315,29 +519,13 @@ export function speakText(
   const rate = options?.rate ?? 1.0;
 
   if (Platform.OS === 'web') {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      options?.onDone?.();
-      return;
-    }
-    const synth = window.speechSynthesis;
-    synth.cancel();
+    stopWebPlayback();
+    const token = activeSpeechToken;
 
-    void getWebVoicesAsync().then((voices) => {
-      const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.lang = locale;
-      utterance.rate = rate;
-
-      const matchedVoice = pickBestWebVoice(voices, locale);
-      if (matchedVoice) {
-        utterance.voice = matchedVoice;
-        utterance.lang = (matchedVoice.lang || locale).replace('_', '-');
+    void tryPlayOpenAiTtsWeb(clean, locale, rate, token, options).then((played) => {
+      if (!played && token === activeSpeechToken) {
+        speakViaWebSpeech(clean, locale, rate, token, options);
       }
-
-      utterance.onstart = () => options?.onStart?.();
-      utterance.onend = () => options?.onDone?.();
-      utterance.onerror = () => options?.onError?.();
-
-      synth.speak(utterance);
     });
     return;
   }

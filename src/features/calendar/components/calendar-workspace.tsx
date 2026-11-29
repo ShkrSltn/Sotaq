@@ -501,7 +501,7 @@ export function CalendarWorkspace() {
     });
     await rescheduleCalendarItem(db, item, nextDate);
     await refresh();
-    showToast(nextDate ? `Перенесено на ${formatShortDateRu(nextDate)}` : t('Дата убрана'));
+    showToast(nextDate ? `${t('Перенесено на {date}', { date: formatShortDateRu(nextDate) })}` : t('Дата убрана'));
   }
 
   async function handleMoveAllOverdueToToday() {
@@ -518,7 +518,7 @@ export function CalendarWorkspace() {
       await rescheduleCalendarItem(db, move.item, todayKey);
     }
     await refresh();
-    showToast(`Перенесено на сегодня: ${moves.length}`);
+    showToast(`${t('Перенесено на сегодня: {n}', { n: moves.length })}`);
   }
 
   function handleSendToFocus(item: CalendarItem) {
@@ -531,7 +531,7 @@ export function CalendarWorkspace() {
     if (!focus.isRunning) {
       focus.start();
     }
-    showToast(`В фокусе: ${item.title}`);
+    showToast(`${t('В фокусе: {title}', { title: item.title })}`);
   }
 
   async function handleDeleteItem(item: CalendarItem) {
@@ -1290,7 +1290,7 @@ export function CalendarWorkspace() {
                           value={dayQuickDraft}
                           onChangeText={setDayQuickDraft}
                           onSubmitEditing={handleDayQuickAdd}
-                          placeholder={`Добавить задачу на ${formatShortDateRu(dayData.day.dateKey)}…`}
+                          placeholder={`${t('Добавить задачу на {date}…', { date: formatShortDateRu(dayData.day.dateKey) })}`}
                           placeholderTextColor={colors.muted}
                           style={[styles.dayQuickAddInput, { color: colors.text }]}
                         />
@@ -1393,7 +1393,7 @@ export function CalendarWorkspace() {
                           },
                         ]}>
                         <Pressable
-                          accessibilityLabel={`Открыть день ${day.dateKey}`}
+                          accessibilityLabel={`${t('Открыть день {date}', { date: day.dateKey })}`}
                           onPress={() => openDayView(day.dateKey)}
                           style={styles.weekColTitleGroup}>
                           <View
@@ -1453,7 +1453,7 @@ export function CalendarWorkspace() {
                           ) : null}
 
                           <RipplePressable
-                            accessibilityLabel={`Быстро добавить на ${day.dateKey}`}
+                            accessibilityLabel={`${t('Быстро добавить на {date}', { date: day.dateKey })}`}
                             onPress={() => {
                               if (isAddingHere) {
                                 setInlineAddDateKey(null);
@@ -1686,7 +1686,7 @@ export function CalendarWorkspace() {
                         </Pressable>
 
                         <RipplePressable
-                          accessibilityLabel={`Добавить на ${cell.dateKey}`}
+                          accessibilityLabel={`${t('Добавить на {date}', { date: cell.dateKey })}`}
                           onPress={() =>
                             setCreateTodoState({ open: true, dueDate: cell.dateKey })
                           }

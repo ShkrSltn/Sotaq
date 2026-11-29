@@ -74,7 +74,7 @@ export function VoronoiYearMap({
           {visualStyle === 'grid'
             ? t('По месяцам')
             : selectedHabit
-              ? `Карта привычки «${selectedHabit.title}»`
+              ? `${t('Карта привычки «{title}»', { title: selectedHabit.title })}`
               : t('Годовая карта всех привычек')}
         </Text>
 
@@ -86,7 +86,7 @@ export function VoronoiYearMap({
                     ? hoverInfo.doneCount > 0
                       ? t('Выполнено ✓')
                       : t('Не отмечено')
-                    : `Выполнено ${hoverInfo.doneCount} из ${hoverInfo.totalCount}`
+                    : `${t('Выполнено {done} из {total}', { done: hoverInfo.doneCount, total: hoverInfo.totalCount })}`
                 }`
               : t('Нажми на заголовок месяца, чтобы открыть его крупно')}
           </Text>

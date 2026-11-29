@@ -236,9 +236,9 @@ export function AdminWorkspace() {
             ]}>
             {(
               [
-                { key: 'pages', label: `Страницы (${enabledMyPagesCount})` },
+                { key: 'pages', label: `${t('Страницы ({n})', { n: enabledMyPagesCount })}` },
                 { key: 'roles', label: t('Роли') },
-                { key: 'users', label: `Люди (${stats.total})` },
+                { key: 'users', label: `${t('Люди ({n})', { n: stats.total })}` },
               ] as const
             ).map((item) => {
               const active = tab === item.key;
@@ -372,7 +372,7 @@ export function AdminWorkspace() {
                     <View style={styles.pageControls}>
                       {isDesktop && enabled && feature.route ? (
                         <RipplePressable
-                          accessibilityLabel={`Открыть ${t(feature.title)}`}
+                          accessibilityLabel={`${t('Открыть {title}', { title: t(feature.title) })}`}
                           onPress={() => {
                             if (feature.route) router.navigate(feature.route);
                           }}

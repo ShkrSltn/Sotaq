@@ -213,7 +213,7 @@ export function FocusWorkspace() {
             <View style={[styles.stateMiniPill, { backgroundColor: stateBg }]}>
               <AppIcon name={analytics.stateMeta.icon} size={11} color={stateColor} />
               <Text style={[styles.stateMiniText, { color: stateColor }]}>
-                {analytics.stateMeta.shortLabel}
+                {t(analytics.stateMeta.shortLabel)}
               </Text>
             </View>
             <Text style={[styles.heroClock, { color: colors.text }]}>
@@ -457,7 +457,7 @@ export function FocusWorkspace() {
           </View>
 
           <Text style={[styles.stateDescription, { color: colors.muted }]}>
-            {analytics.stateMeta.description}
+            {t(analytics.stateMeta.description)}
           </Text>
         </View>
       </View>
@@ -489,7 +489,15 @@ export function FocusWorkspace() {
           </Text>
           <Text style={[styles.calloutText, { color: colors.text }]}>
             {analytics.recoverySessionsNeeded > 0
-              ? `Доведи до конца ${analytics.recoverySessionsNeeded} ${analytics.recoverySessionsNeeded === 1 ? t('сессию') : analytics.recoverySessionsNeeded <= 4 ? t('сессии') : t('сессий')} подряд, чтобы вернуть нормальный ритм.`
+              ? t('Доведи до конца {n} {unit} подряд, чтобы вернуть нормальный ритм.', {
+                  n: analytics.recoverySessionsNeeded,
+                  unit:
+                    analytics.recoverySessionsNeeded === 1
+                      ? t('сессию')
+                      : analytics.recoverySessionsNeeded <= 4
+                        ? t('сессии')
+                        : t('сессий'),
+                })
               : t('Закрой сегодня хотя бы одну полную сессию, чтобы вернуть темп.')}
           </Text>
         </View>
@@ -798,8 +806,8 @@ export function FocusWorkspace() {
                   <Text style={[styles.historyMeta, { color: colors.muted }]}>
                     {formatSessionTime(session.endedAt)} ·{' '}
                     {session.completed
-                      ? `${elapsedMin} мин`
-                      : `брошено на ${elapsedMin} из ${targetMin} мин`}
+                      ? t('{n} мин', { n: elapsedMin })
+                      : t('брошено на {done} из {total} мин', { done: elapsedMin, total: targetMin })}
                   </Text>
                 </View>
 

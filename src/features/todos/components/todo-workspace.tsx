@@ -345,7 +345,7 @@ export function TodoWorkspace() {
     statusFilter === 'done'
       ? `${activeFilterMeta.subtitle} · ${completedTodos.length}`
       : `${activeFilterMeta.subtitle} · ${activeTodos.length}${
-          completedTodos.length > 0 ? ` · выполнено ${completedTodos.length}` : ''
+          completedTodos.length > 0 ? t(' · выполнено {n}', { n: completedTodos.length }) : ''
         }`;
 
   const handleUndoTodo = useCallback(async () => {
@@ -633,17 +633,23 @@ export function TodoWorkspace() {
     if (normalizedSearch.length > 0) {
       return t('По запросу задач не найдено');
     }
-    const scopeSuffix = activeList ? ` в списке «${activeList.title}»` : '';
+    const title = activeList?.title;
     switch (statusFilter) {
       case 'today':
-        return `На сегодня${scopeSuffix} всё чисто — можно выдохнуть`;
+        return title
+          ? t('На сегодня в списке «{title}» всё чисто — можно выдохнуть', { title })
+          : t('На сегодня всё чисто — можно выдохнуть');
       case 'upcoming':
-        return `Задач с датой${scopeSuffix} пока нет`;
+        return title
+          ? t('Задач с датой в списке «{title}» пока нет', { title })
+          : t('Задач с датой пока нет');
       case 'done':
-        return `Выполненных задач${scopeSuffix} пока нет`;
+        return title
+          ? t('Выполненных задач в списке «{title}» пока нет', { title })
+          : t('Выполненных задач пока нет');
       default:
-        return activeList
-          ? `В списке «${activeList.title}» пока нет активных задач`
+        return title
+          ? t('В списке «{title}» пока нет активных задач', { title })
           : t('Нет активных задач — добавьте первую ниже');
     }
   }
@@ -879,7 +885,7 @@ export function TodoWorkspace() {
                         {isHovered ? (
                           <View style={styles.railListHoverActions}>
                             <RipplePressable
-                              accessibilityLabel={`Добавить задачу в «${list.title}»`}
+                              accessibilityLabel={t('Добавить задачу в «{title}»', { title: list.title })}
                               hitSlop={4}
                               onPress={() =>
                                 setCreateModal({ open: true, listId: list.id })
@@ -888,7 +894,7 @@ export function TodoWorkspace() {
                               <AppIcon name="plus" size="xs" color={colors.muted} />
                             </RipplePressable>
                             <RipplePressable
-                              accessibilityLabel={`Настроить список «${list.title}»`}
+                              accessibilityLabel={t('Настроить список «{title}»', { title: list.title })}
                               hitSlop={4}
                               onPress={() => setListDialog({ open: true, mode: 'edit', list })}
                               style={styles.railListEditBtn}>
@@ -1356,7 +1362,7 @@ export function TodoWorkspace() {
                         }}
                         placeholder={
                           activeList
-                            ? `Новая задача в «${activeList.title}»…`
+                            ? t('Новая задача в «{title}»…', { title: activeList.title })
                             : t('Новая задача…')
                         }
                         placeholderTextColor={colors.muted}
@@ -1399,7 +1405,7 @@ export function TodoWorkspace() {
                       <AppIcon name="plus" size={13} color={colors.muted} />
                       <Text style={[styles.inlineAddTriggerText, { color: colors.muted }]}>
                         {activeList
-                          ? `Добавить задачу в «${activeList.title}»`
+                          ? t('Добавить задачу в «{title}»', { title: activeList.title })
                           : t('Добавить задачу')}
                       </Text>
                     </Pressable>
@@ -1466,7 +1472,7 @@ export function TodoWorkspace() {
                   onChangeText={setQuickDraft}
                   onSubmitEditing={handleQuickAddTodo}
                   placeholder={
-                    activeList ? `Новая задача в «${activeList.title}»…` : t('Новая задача…')
+                    activeList ? t('Новая задача в «{title}»…', { title: activeList.title }) : t('Новая задача…')
                   }
                   placeholderTextColor={colors.muted}
                   returnKeyType="done"
@@ -1595,7 +1601,7 @@ export function TodoWorkspace() {
                     </RipplePressable>
 
                     <RipplePressable
-                      accessibilityLabel={`Настроить список ${list.title}`}
+                      accessibilityLabel={t('Настроить список {title}', { title: list.title })}
                       onPress={() => {
                         setMobileNavOpen(false);
                         setListDialog({ open: true, mode: 'edit', list });

@@ -255,7 +255,7 @@ function FlashcardStudyModalContent({
                 [
                   { key: 'due', label: t('К повторению') },
                   { key: 'learning', label: t('Новые и учу') },
-                  { key: 'all', label: `Все (${words.length})` },
+                  { key: 'all', label: t('Все ({n})', { n: words.length }) },
                 ] as const
               ).map((item) => {
                 const active = deckMode === item.key;
@@ -311,7 +311,13 @@ function FlashcardStudyModalContent({
                 </Text>
                 <Text style={[styles.doneSub, { color: colors.muted }]}>
                   {stats.reviewed > 0
-                    ? `Пройдено: ${stats.reviewed} · Запомнено: ${Math.round((stats.remembered / stats.reviewed) * 100)}%${stats.mastered > 0 ? ` · Выучено новых: ${stats.mastered}` : ''}`
+                    ? t('Пройдено: {reviewed} · Запомнено: {percent}%', {
+                        reviewed: stats.reviewed,
+                        percent: Math.round((stats.remembered / stats.reviewed) * 100),
+                      }) +
+                      (stats.mastered > 0
+                        ? t(' · Выучено новых: {n}', { n: stats.mastered })
+                        : '')
                     : t('Выберите колоду «Все» выше или добавьте новые слова в словарь.')}
                 </Text>
 

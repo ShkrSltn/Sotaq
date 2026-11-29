@@ -258,7 +258,7 @@ function CreateCardModalContent({
             {/* Initial Subtasks */}
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-                Подзадачи {subtasks.length > 0 ? `(${subtasks.length})` : ''}
+                {t('Подзадачи')} {subtasks.length > 0 ? `(${subtasks.length})` : ''}
               </Text>
 
               {subtasks.length > 0 ? (

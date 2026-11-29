@@ -38,17 +38,20 @@ export const mockLanguageAIProvider: LanguageAIProvider = {
       term,
       reading: `[${term.toLowerCase()}]`,
       partOfSpeech: t('слово / фраза'),
-      translation: `Перевод «${term}» (подключится ИИ на Этапе 7)`,
-      explanation: `Локальная заготовка разбора для языка «${input.targetLangName}». После подключения AI-модели здесь будут нюансы употребления, оттенки смысла и частые сочетания.`,
+      translation: t('Перевод «{term}» (подключится ИИ на Этапе 7)', { term }),
+      explanation: t(
+        'Локальная заготовка разбора для языка «{lang}». После подключения AI-модели здесь будут нюансы употребления, оттенки смысла и частые сочетания.',
+        { lang: input.targetLangName },
+      ),
       examples: [
         {
           sentence: `Example using "${term}" in everyday context.`,
-          translation: `Пример употребления «${term}» в повседневном контексте.`,
+          translation: t('Пример употребления «{term}» в повседневном контексте.', { term }),
           note: t('Сгенерировано локальным mock-провайдером'),
         },
         {
           sentence: `Try to notice how "${term}" sounds in a natural sentence.`,
-          translation: `Обратите внимание, как «${term}» звучит в живом предложении.`,
+          translation: t('Обратите внимание, как «{term}» звучит в живом предложении.', { term }),
           note: t('Второй шаблонный пример'),
         },
       ],
@@ -62,17 +65,17 @@ export const mockLanguageAIProvider: LanguageAIProvider = {
     const templates = [
       {
         sentence: `In practice, "${term}" often appears in short conversations.`,
-        translation: `На практике «${term}» часто встречается в коротких диалогах.`,
+        translation: t('На практике «{term}» часто встречается в коротких диалогах.', { term }),
         note: t('Разговорный пример (mock)'),
       },
       {
         sentence: `Writing a note with "${term}" helps lock it into memory.`,
-        translation: `Запись примера с «${term}» помогает быстрее закрепить слово.`,
+        translation: t('Запись примера с «{term}» помогает быстрее закрепить слово.', { term }),
         note: t('Учебный пример (mock)'),
       },
       {
         sentence: `We heard "${term}" several times while watching a video.`,
-        translation: `Мы слышали «${term}» несколько раз во время просмотра видео.`,
+        translation: t('Мы слышали «{term}» несколько раз во время просмотра видео.', { term }),
         note: t('Контекстный пример (mock)'),
       },
     ];
@@ -89,14 +92,20 @@ export const mockLanguageAIProvider: LanguageAIProvider = {
       surface,
       lemma: surface.toLowerCase(),
       partOfSpeech: index === 0 ? t('слово') : t('лексема'),
-      translation: `Значение «${surface}»`,
+      translation: t('Значение «{word}»', { word: surface }),
       role: index === 0 ? t('начало фразы') : t('элемент предложения'),
     }));
 
     return {
       originalText,
-      translation: `Перевод предложения (${input.targetLangName} → ${input.nativeLangCode.toUpperCase()}) появится после подключения AI на Этапе 7.`,
-      grammarSummary: `Предложение разбито на ${tokens.length} слов(а). Вы уже можете добавлять незнакомые слова в личный словарь в 1 клик — реальный грамматический разбор подключится на Этапе 7.`,
+      translation: t(
+        'Перевод предложения ({from} → {to}) появится после подключения AI на Этапе 7.',
+        { from: input.targetLangName, to: input.nativeLangCode.toUpperCase() },
+      ),
+      grammarSummary: t(
+        'Предложение разбито на {n} слов(а). Вы уже можете добавлять незнакомые слова в личный словарь в 1 клик — реальный грамматический разбор подключится на Этапе 7.',
+        { n: tokens.length },
+      ),
       tokens,
       rules: [
         {

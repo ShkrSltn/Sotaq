@@ -103,7 +103,7 @@ function TodoListDialogContent({
                 return (
                   <RipplePressable
                     key={iconName}
-                    accessibilityLabel={`Иконка ${iconName}`}
+                    accessibilityLabel={`${t('Иконка {name}', { name: iconName })}`}
                     onPress={() => setIcon(iconName)}
                     style={StyleSheet.flatten([
                       styles.iconCell,

@@ -227,9 +227,9 @@ export function formatClock(totalSeconds: number): string {
 
 export function formatDurationCompact(minutes: number): string {
   if (minutes < 60) {
-    return `${minutes}м`;
+    return t('{n}м', { n: minutes });
   }
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m > 0 ? `${h}ч ${m}м` : `${h}ч`;
+  return m > 0 ? t('{h}ч {m}м', { h, m }) : t('{h}ч', { h });
 }

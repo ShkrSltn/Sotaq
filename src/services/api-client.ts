@@ -126,7 +126,7 @@ async function request<T>(path: string, options: RequestOptions = {}, retried = 
     const errMsg =
       parsed && typeof parsed === 'object' && 'error' in parsed && typeof parsed.error === 'string'
         ? parsed.error
-        : `Ошибка сервера (${response.status})`;
+        : t('Ошибка сервера ({status})', { status: response.status });
     throw new ApiError(errMsg, response.status);
   }
 

@@ -43,12 +43,12 @@ function formatSessionsLabel(count: number): string {
   const mod10 = count % 10;
   const mod100 = count % 100;
   if (mod10 === 1 && mod100 !== 11) {
-    return `${count} сессия`;
+    return t('{n} сессия', { n: count });
   }
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return `${count} сессии`;
+    return t('{n} сессии', { n: count });
   }
-  return `${count} сессий`;
+  return t('{n} сессий', { n: count });
 }
 
 export function TaskPickerModal({
@@ -308,7 +308,7 @@ export function FocusSidebarWidget() {
 
           <View style={styles.cardHeaderRight}>
             <Text style={[styles.todayMeta, { color: colors.muted }]}>
-              {focus.stats.todayMinutes > 0 ? `${focus.stats.todayMinutes}м` : t('0м')}
+              {focus.stats.todayMinutes > 0 ? `${t('{n}м', { n: focus.stats.todayMinutes })}` : t('0м')}
             </Text>
             <RipplePressable
               accessibilityLabel={t('Открыть страницу фокуса')}
@@ -696,7 +696,7 @@ export function FocusMobileTrigger() {
                 </Text>
                 <AppIcon name={focus.analytics.stateMeta.icon} size={12} color={colors.muted} />
                 <Text style={[styles.statsFooterText, { color: colors.muted }]}>
-                  {focus.analytics.stateMeta.shortLabel} ({focus.analytics.disciplineScore})
+                  {t(focus.analytics.stateMeta.shortLabel)} ({focus.analytics.disciplineScore})
                 </Text>
               </View>
 
@@ -753,9 +753,9 @@ export function FocusAbandonGuardModal() {
           </View>
           <Text style={[styles.guardTitle, { color: colors.text }]}>{t('Бросить текущую сессию?')}</Text>
           <Text style={[styles.guardBody, { color: colors.muted }]}>
-            Прошло {elapsedMin} мин. Если выйти сейчас, сессия запишется как срыв
+            {t('Прошло {n} мин. Если выйти сейчас, сессия запишется как срыв', { n: elapsedMin })}
             {focus.analytics.currentCombo > 0
-              ? `, комбо (×${focus.analytics.currentCombo}) сбросится`
+              ? t(', комбо (×{n}) сбросится', { n: focus.analytics.currentCombo })
               : ''}
             , а дисциплина просядет.
           </Text>

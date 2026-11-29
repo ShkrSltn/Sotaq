@@ -226,7 +226,7 @@ function BoardDialogContent({
                   return (
                     <RipplePressable
                       key={iconName}
-                      accessibilityLabel={`Иконка доски ${iconName}`}
+                      accessibilityLabel={t('Иконка доски {name}', { name: iconName })}
                       onPress={() => setIcon(iconName)}
                       style={StyleSheet.flatten([
                         styles.boardIconCell,
@@ -434,7 +434,7 @@ function BoardDialogContent({
                     return (
                       <Pressable
                         key={swatch}
-                        accessibilityLabel={`Оттенок ${swatch}`}
+                        accessibilityLabel={t('Оттенок {color}', { color: swatch })}
                         onPress={() => {
                           const targetIdx = paletteRowIndex;
                           setColorRows((prev) =>
@@ -561,7 +561,7 @@ function ColumnDialogContent({
               return (
                 <Pressable
                   key={swatch}
-                  accessibilityLabel={`Цвет ${swatch}`}
+                  accessibilityLabel={t('Цвет {color}', { color: swatch })}
                   onPress={() => setAccent(swatch)}
                   style={({ hovered }: { hovered?: boolean }) => [
                     styles.swatchOuter,
@@ -727,7 +727,7 @@ export function ColumnsManagerDialog({
                   {columns.length > 1 ? (
                     <View style={styles.rowReorderGroup}>
                       <RipplePressable
-                        accessibilityLabel={`Поднять «${col.title}» выше`}
+                        accessibilityLabel={t('Поднять «{title}» выше', { title: col.title })}
                         disabled={index === 0 || busyId !== null}
                         onPress={() => handleMove(col.id, -1)}
                         style={StyleSheet.flatten([
@@ -738,7 +738,7 @@ export function ColumnsManagerDialog({
                         <AppIcon name="arrowUp" size={13} color={colors.text} />
                       </RipplePressable>
                       <RipplePressable
-                        accessibilityLabel={`Опустить «${col.title}» ниже`}
+                        accessibilityLabel={t('Опустить «{title}» ниже', { title: col.title })}
                         disabled={index === columns.length - 1 || busyId !== null}
                         onPress={() => handleMove(col.id, 1)}
                         style={StyleSheet.flatten([
@@ -752,7 +752,7 @@ export function ColumnsManagerDialog({
                   ) : null}
 
                   <RipplePressable
-                    accessibilityLabel={`Редактировать «${col.title}»`}
+                    accessibilityLabel={t('Редактировать «{title}»', { title: col.title })}
                     onPress={() => {
                       onClose();
                       onEditColumn(col);

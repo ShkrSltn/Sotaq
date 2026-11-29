@@ -242,10 +242,10 @@ export function formatCompletedAtLabel(iso: string | null): string | null {
   const yesterday = addDaysDateKey(-1);
 
   if (dateKey === today) {
-    return `Сегодня, ${timePart}`;
+    return t('Сегодня, {time}', { time: timePart });
   }
   if (dateKey === yesterday) {
-    return `Вчера, ${timePart}`;
+    return t('Вчера, {time}', { time: timePart });
   }
   const months = [
     t('янв'),
@@ -280,10 +280,10 @@ export function formatDueDateLabel(dueDate: string | null): {
   const tomorrowKey = toDateKey(tomorrow);
 
   if (dueDate === todayKey) {
-    return { text: 'Сегодня', isOverdue: false, isToday: true };
+    return { text: t('Сегодня'), isOverdue: false, isToday: true };
   }
   if (dueDate === tomorrowKey) {
-    return { text: 'Завтра', isOverdue: false, isToday: false };
+    return { text: t('Завтра'), isOverdue: false, isToday: false };
   }
 
   const parts = dueDate.split('-');
@@ -309,7 +309,7 @@ export function formatDueDateLabel(dueDate: string | null): {
   const dayNum = Number(parts[2]);
   const text =
     monthIdx >= 0 && monthIdx < 12 && !Number.isNaN(dayNum)
-      ? `${dayNum} ${monthNames[monthIdx]}`
+      ? `${dayNum} ${t(monthNames[monthIdx])}`
       : dueDate;
 
   return {

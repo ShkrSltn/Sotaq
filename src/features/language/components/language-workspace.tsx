@@ -761,7 +761,7 @@ export function LanguageWorkspace() {
       return;
     }
     await handleChangeWordStatus(word, targetStatus);
-    showToast(`Статус: ${t(VOCAB_STATUS_META[targetStatus].label)}`);
+    showToast(t('Статус: {status}', { status: t(VOCAB_STATUS_META[targetStatus].label) }));
   }
 
   // Sentences CRUD & Ordering
@@ -808,13 +808,13 @@ export function LanguageWorkspace() {
       term: token.lemma || token.surface,
       partOfSpeech: token.partOfSpeech,
       translation: token.translation,
-      explanation: token.role ? `Роль в предложении: ${token.role}` : '',
+      explanation: token.role ? `${t('Роль в предложении: {role}', { role: token.role })}` : '',
       status: 'new',
       source: 'ai',
     });
     await linkWordToSentence(db, sentenceId, createdId, token.surface);
     await refreshLanguageData(activeLanguage.id);
-    showToast(`Добавлено: ${token.lemma || token.surface}`);
+    showToast(t('Добавлено: {word}', { word: token.lemma || token.surface }));
   }
 
   async function handleAddAllTokensToVocab(sentenceId: string, tokens: SentenceToken[]) {
@@ -836,7 +836,7 @@ export function LanguageWorkspace() {
         term,
         partOfSpeech: token.partOfSpeech,
         translation: token.translation,
-        explanation: token.role ? `Роль в предложении: ${token.role}` : '',
+        explanation: token.role ? `${t('Роль в предложении: {role}', { role: token.role })}` : '',
         status: 'new',
         source: 'ai',
       });
@@ -846,7 +846,7 @@ export function LanguageWorkspace() {
 
     await refreshLanguageData(activeLanguage.id);
     if (added > 0) {
-      showToast(`Добавлено слов: ${added}`);
+      showToast(t('Добавлено слов: {n}', { n: added }));
     }
   }
 
@@ -1374,7 +1374,8 @@ export function LanguageWorkspace() {
                       ])}>
                       <AppIcon name="study" size="xs" color={colors.text} />
                       <Text style={[styles.studyBtnText, { color: colors.text }]}>
-                        Тренировка{dueReviewCount > 0 ? ` · ${dueReviewCount}` : ''}
+                        {t('Тренировка')}
+                        {dueReviewCount > 0 ? ` · ${dueReviewCount}` : ''}
                       </Text>
                     </RipplePressable>
                   </View>
@@ -1553,7 +1554,7 @@ export function LanguageWorkspace() {
                           ]}>
                           {knownSectionHover
                             ? t('Отпустите, чтобы отметить как выученное')
-                            : `Выучено (${knownWords.length})`}
+                            : `${t('Выучено ({n})', { n: knownWords.length })}`}
                         </Text>
                       </View>
                     </RipplePressable>
@@ -1627,7 +1628,7 @@ export function LanguageWorkspace() {
                   value={sentenceDraft}
                   onChangeText={setSentenceDraft}
                   multiline
-                  placeholder={`Предложение на языке «${activeLanguage.name}» для разбора…`}
+                  placeholder={`${t('Предложение на языке «{name}» для разбора…', { name: activeLanguage.name })}`}
                   placeholderTextColor={colors.muted}
                   textAlignVertical="top"
                   onKeyPress={(event) => {
@@ -1788,7 +1789,7 @@ export function LanguageWorkspace() {
                 </RipplePressable>
 
                 <RipplePressable
-                  accessibilityLabel={`Настроить язык ${lang.name}`}
+                  accessibilityLabel={`${t('Настроить язык {name}', { name: lang.name })}`}
                   onPress={() => {
                     setLangMenuOpen(false);
                     setLangDialog({ open: true, mode: 'edit', language: lang });

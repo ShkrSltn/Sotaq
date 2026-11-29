@@ -899,7 +899,10 @@ export function KanbanWorkspace() {
 
             <Text style={[styles.boardCountMeta, { color: colors.muted }]}>
               {hasActiveFilters
-                ? `${filteredCards.length} из ${allCards.length}`
+                ? t('{shown} из {total}', {
+                    shown: filteredCards.length,
+                    total: allCards.length,
+                  })
                 : `${allCards.length} ${allCards.length === 1 ? t('задача') : allCards.length >= 2 && allCards.length <= 4 ? t('задачи') : t('задач')}`}
             </Text>
           </View>
@@ -1188,7 +1191,7 @@ export function KanbanWorkspace() {
                   <Pressable
                     key={item.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`Фильтр по цвету: ${getBoardColorDisplayName(item)}`}
+                    accessibilityLabel={t('Фильтр по цвету: {name}', { name: getBoardColorDisplayName(item) })}
                     onPress={() => handleToggleColorFilter(item.id)}
                     style={({ hovered }: { hovered?: boolean }) => [
                       styles.colorLegendSegmentDesktop,
@@ -1230,7 +1233,7 @@ export function KanbanWorkspace() {
                 return (
                   <RipplePressable
                     key={item.id}
-                    accessibilityLabel={`Фильтр: ${getBoardColorDisplayName(item)}`}
+                    accessibilityLabel={t('Фильтр: {name}', { name: getBoardColorDisplayName(item) })}
                     onPress={() => handleToggleColorFilter(item.id)}
                     style={StyleSheet.flatten([
                       styles.colorLegendPillMobile,
@@ -1704,14 +1707,14 @@ function KanbanColumnView({
 
             <View style={styles.colHeaderActions}>
               <RipplePressable
-                accessibilityLabel={`Создать карточку в «${column.title}»`}
+                accessibilityLabel={t('Создать карточку в «{title}»', { title: column.title })}
                 hitSlop={4}
                 onPress={onOpenCreateModal}
                 style={styles.colMenuBtn}>
                 <AppIcon name="plus" size="sm" color={colors.muted} />
               </RipplePressable>
               <RipplePressable
-                accessibilityLabel={`Настроить колонку «${column.title}»`}
+                accessibilityLabel={t('Настроить колонку «{title}»', { title: column.title })}
                 hitSlop={4}
                 onPress={onEditColumn}
                 style={styles.colMenuBtn}>
@@ -1884,7 +1887,7 @@ function KanbanColumnView({
             style={[styles.composerInput, { color: colors.text }]}
           />
           <RipplePressable
-            accessibilityLabel={`Быстро добавить в «${column.title}»`}
+            accessibilityLabel={t('Быстро добавить в «{title}»', { title: column.title })}
             disabled={draft.trim().length === 0}
             onPress={submitQuickAdd}
             style={StyleSheet.flatten([

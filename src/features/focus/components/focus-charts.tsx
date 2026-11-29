@@ -62,7 +62,7 @@ export function DailyFocusBarChart({
           <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Фокус по дням')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
             {formatDurationCompact(totalRangeMinutes)} за {range} дн.
-            {totalRangeAbandoned > 0 ? ` · ${totalRangeAbandoned} срыв.` : ''}
+            {totalRangeAbandoned > 0 ? `${t(' · {n} срыв.', { n: totalRangeAbandoned })}` : ''}
           </Text>
         </View>
 
@@ -233,7 +233,7 @@ export function DailyFocusBarChart({
           {buckets.map((bucket) => (
             <Pressable
               key={bucket.dateKey}
-              accessibilityLabel={`${bucket.shortDate}: ${bucket.completedMinutes} мин`}
+              accessibilityLabel={`${t('{date}: {n} мин', { date: bucket.shortDate, n: bucket.completedMinutes })}`}
               onPress={() => setSelectedDateKey(bucket.dateKey)}
               style={styles.barTouchCol}
             />
@@ -487,9 +487,9 @@ export function DisciplineDonutCard({
 
           <Text style={[styles.sparkHint, { color: colors.muted }]}>
             {analytics.consecutiveAbandons >= 2
-              ? `Серия срывов (${analytics.consecutiveAbandons} подряд) — дисциплина быстро падает`
+              ? `${t('Серия срывов ({n} подряд) — дисциплина быстро падает', { n: analytics.consecutiveAbandons })}`
               : analytics.currentCombo >= 3
-                ? `Отличный темп: комбо ×${analytics.currentCombo} без срывов`
+                ? `${t('Отличный темп: комбо ×{n} без срывов', { n: analytics.currentCombo })}`
                 : t('Зелёные точки — завершённые, красные — брошенные')}
           </Text>
         </View>
@@ -505,7 +505,7 @@ export function DisciplineDonutCard({
         </View>
         <View style={[styles.miniStatCell, { backgroundColor: colors.surfaceSubtle }]}>
           <Text style={[styles.miniStatVal, { color: colors.text }]}>
-            {avgMinutes > 0 ? `${avgMinutes}м` : '—'}
+            {avgMinutes > 0 ? `${t('{n}м', { n: avgMinutes })}` : '—'}
           </Text>
           <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{t('Средняя сессия')}</Text>
         </View>
@@ -549,7 +549,7 @@ export function ProductivityBreakdownCard({
           <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Пики времени и задачи')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
             {peakHour && peakHour.minutes > 0
-              ? `Лучше всего идёт: ${peakHour.label.toLowerCase()} (${peakHour.range})`
+              ? `${t('Лучше всего идёт: {label} ({range})', { label: peakHour.label.toLowerCase(), range: peakHour.range })}`
               : t('Появится после первых завершённых сессий')}
           </Text>
         </View>

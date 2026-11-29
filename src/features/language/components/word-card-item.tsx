@@ -274,7 +274,7 @@ export function WordCardItem({
           <View style={styles.footer}>
             <Text style={[styles.meta, { color: colors.muted }]}>
               {word.examples.length > 0
-                ? `Примеров: ${word.examples.length}`
+                ? t('Примеров: {n}', { n: word.examples.length })
                 : t('Без примеров')}
             </Text>
             <View style={[styles.openHint, { opacity: hovered ? 1 : 0.65 }]}>

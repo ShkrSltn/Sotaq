@@ -49,12 +49,12 @@ function formatRelativeDate(iso: string): string {
   if (Number.isNaN(date.getTime())) return '';
   const diffMin = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
   if (diffMin < 1) return t('только что');
-  if (diffMin < 60) return `${diffMin} мин`;
+  if (diffMin < 60) return t('{n} мин', { n: diffMin });
   const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return `${diffH} ч`;
+  if (diffH < 24) return t('{n} ч', { n: diffH });
   const diffD = Math.floor(diffH / 24);
   if (diffD === 1) return t('вчера');
-  return `${diffD} дн.`;
+  return t('{n} дн.', { n: diffD });
 }
 
 const EMPTY_DASHBOARD: HomeDashboardData = {
@@ -175,8 +175,8 @@ export default function HomeScreen() {
     toast.show({
       title: nextDone ? t('Задача выполнена') : t('Возвращена в план'),
       description: nextDone
-        ? `«${item.title}» — в «Выполнено сегодня»`
-        : `«${item.title}» снова активна`,
+        ? t('«{title}» — в «Выполнено сегодня»', { title: item.title })
+        : t('«{title}» снова активна', { title: item.title }),
       tone: nextDone ? 'success' : 'undo',
       action: {
         label: t('Отменить'),
@@ -405,7 +405,7 @@ export default function HomeScreen() {
 
         {!isCompletedRow && canFocus ? (
           <RipplePressable
-            accessibilityLabel={`Запустить фокус на «${item.title}»`}
+            accessibilityLabel={t('Запустить фокус на «{title}»', { title: item.title })}
             onPress={() => handleFocusPlanItem(item)}
             style={StyleSheet.flatten([
               styles.rowFocusBtn,
@@ -447,7 +447,10 @@ export default function HomeScreen() {
               <Text style={[styles.cardTitle, { color: colors.text }]}>{t('План на сегодня')}</Text>
               <Text style={[styles.cardCaption, { color: colors.muted }]}>
                 {data.todayTotalTasks > 0
-                  ? `${data.todayCompletedTasks} из ${data.todayTotalTasks} выполнено`
+                  ? t('{done} из {total} выполнено', {
+                      done: data.todayCompletedTasks,
+                      total: data.todayTotalTasks,
+                    })
                   : t('Список пуст')}
               </Text>
             </View>
@@ -591,7 +594,9 @@ export default function HomeScreen() {
           <View style={styles.cardHeaderTitles}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Привычки на сегодня')}</Text>
             <Text style={[styles.cardCaption, { color: colors.muted }]}>
-              {habitsTotal > 0 ? `${habitsDoneCount} из ${habitsTotal} отмечено` : t('Не настроены')}
+              {habitsTotal > 0
+                ? t('{done} из {total} отмечено', { done: habitsDoneCount, total: habitsTotal })
+                : t('Не настроены')}
             </Text>
           </View>
         </RipplePressable>
@@ -843,7 +848,7 @@ export default function HomeScreen() {
             <View style={styles.langStats}>
               <Text style={[styles.langBigNum, { color: colors.text }]}>
                 {data.languageSummary.dueReviewCount > 0
-                  ? `${data.languageSummary.dueReviewCount} к повторению`
+                  ? t('{n} к повторению', { n: data.languageSummary.dueReviewCount })
                   : t('Всё повторено')}
               </Text>
               <Text style={[styles.langSub, { color: colors.muted }]}>

@@ -197,7 +197,7 @@ function CreateWordModalContent({
                   value={term}
                   onChangeText={setTerm}
                   onSubmitEditing={handleSubmit}
-                  placeholder={`Например, на языке «${language.name}»…`}
+                  placeholder={t('Например, на языке «{name}»…', { name: language.name })}
                   placeholderTextColor={colors.muted}
                   style={[
                     styles.input,

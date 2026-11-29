@@ -267,7 +267,7 @@ export function computeFocusAnalytics(
     const abandonedMinutes = raw ? Math.round(raw.abandonedSec / 60) : 0;
     dailyBuckets.push({
       dateKey: dk,
-      label: SHORT_WEEKDAYS[parsed.getDay()],
+      label: t(SHORT_WEEKDAYS[parsed.getDay()]),
       shortDate: `${String(parsed.getDate()).padStart(2, '0')}.${String(parsed.getMonth() + 1).padStart(2, '0')}`,
       completedMinutes,
       abandonedMinutes,
@@ -350,7 +350,7 @@ export function computeFocusAnalytics(
     {
       id: 'goal_day',
       title: t('Цель дня'),
-      description: `Набрать ${safeGoal} мин фокуса за день`,
+      description: t('Набрать {n} мин фокуса за день', { n: safeGoal }),
       unlocked: hasGoalDay,
       tone: 'accent',
     },

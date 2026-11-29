@@ -103,7 +103,7 @@ export function HabitTodayList({
                       : null,
                 ]}>
                 <RipplePressable
-                  accessibilityLabel={`Отметить ${habit.title} за сегодня`}
+                  accessibilityLabel={`${t('Отметить {title} за сегодня', { title: habit.title })}`}
                   onPress={() => onToggleToday(habit.id, todayKey)}
                   style={styles.itemMain}>
                   <View
@@ -159,7 +159,7 @@ export function HabitTodayList({
                 </RipplePressable>
 
                 <RipplePressable
-                  accessibilityLabel={`Настроить ${habit.title}`}
+                  accessibilityLabel={`${t('Настроить {title}', { title: habit.title })}`}
                   onPress={() => onEditHabit(habit)}
                   style={styles.editBtn}>
                   <AppIcon name="more" size="xs" color={colors.muted} />

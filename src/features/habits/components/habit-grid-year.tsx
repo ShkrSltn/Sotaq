@@ -330,7 +330,7 @@ export const HabitGridYear = memo(function HabitGridYear({
         <View style={styles.headerLeft}>
           <View style={[styles.accentDot, { backgroundColor: accentBaseColor }]} />
           <Text style={[styles.title, { color: colors.text }]}>
-            {selectedHabit ? selectedHabit.title : `Активность за ${year}`}
+            {selectedHabit ? selectedHabit.title : `${t('Активность за {year}', { year })}`}
           </Text>
           <View style={[styles.statPill, { backgroundColor: colors.surfaceSubtle }]}>
             <Text style={[styles.statPillText, { color: colors.text }]}>
@@ -364,7 +364,7 @@ export const HabitGridYear = memo(function HabitGridYear({
                       ? hovered.doneCount > 0
                         ? t('Выполнено ✓')
                         : t('Не отмечено')
-                      : `${hovered.doneCount} из ${hovered.totalCount}`
+                      : `${t('{done} из {total}', { done: hovered.doneCount, total: hovered.totalCount })}`
                   }`
                 : t('Наведи или нажми на день')}
             </Text>

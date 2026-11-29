@@ -419,7 +419,7 @@ export function PageTree({
         <View style={[styles.mobileTabsBar, { borderBottomColor: colors.line }]}>
           {(
             [
-              { key: 'all', label: `Все (${pages.length})`, icon: null },
+              { key: 'all', label: `${t('Все ({n})', { n: pages.length })}`, icon: null },
               { key: 'favorites', label: `${favorites.length}`, icon: 'star' },
               { key: 'recent', label: t('Недавние'), icon: null },
             ] as const

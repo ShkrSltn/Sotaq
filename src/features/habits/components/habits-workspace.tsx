@@ -690,7 +690,7 @@ export function HabitsWorkspace() {
 
                       {active ? (
                         <RipplePressable
-                          accessibilityLabel={`Редактировать ${habit.title}`}
+                          accessibilityLabel={`${t('Редактировать {title}', { title: habit.title })}`}
                           onPress={() => setDialog({ open: true, mode: 'edit', habit })}
                           style={StyleSheet.flatten([
                             styles.pillEditBtn,
@@ -752,10 +752,10 @@ export function HabitsWorkspace() {
                                       ? monthHoverInfo.doneCount > 0
                                         ? t('Выполнено ✓')
                                         : t('Не отмечено')
-                                      : `Выполнено ${monthHoverInfo.doneCount} из ${monthHoverInfo.totalCount}`
+                                      : `${t('Выполнено {done} из {total}', { done: monthHoverInfo.doneCount, total: monthHoverInfo.totalCount })}`
                                   }`
                                 : selectedHabit
-                                  ? `Клик по ячейке отмечает «${selectedHabit.title}»`
+                                  ? `${t('Клик по ячейке отмечает «{title}»', { title: selectedHabit.title })}`
                                   : t('Наведи или нажми на любую ячейку дня')}
                             </Text>
                           </View>
@@ -984,7 +984,7 @@ export function HabitsWorkspace() {
                       </Text>
                       <Text style={[styles.footerMottoSub, { color: colors.muted }]}>
                         {selectedHabit
-                          ? `Привычка «${selectedHabit.title}» — тап по любой ячейке отмечает день`
+                          ? `${t('Привычка «{title}» — тап по любой ячейке отмечает день', { title: selectedHabit.title })}`
                           : t('Общая карта года — нажми на заголовок любого месяца, чтобы открыть его крупно')}
                       </Text>
                     </View>
@@ -1119,8 +1119,8 @@ export function HabitsWorkspace() {
                           { color: allMarked ? colors.success : colors.muted },
                         ]}>
                         {allMarked
-                          ? `Все ${habits.length} выполнены ✓`
-                          : `Выполнено ${doneForDay} из ${habits.length}`}
+                          ? `${t('Все {n} выполнены ✓', { n: habits.length })}`
+                          : `${t('Выполнено {done} из {total}', { done: doneForDay, total: habits.length })}`}
                       </Text>
                     </View>
 
@@ -1234,8 +1234,8 @@ export function HabitsWorkspace() {
                             { color: allMarked ? colors.text : colors.accentText },
                           ]}>
                           {allMarked
-                            ? `Снять все (${habits.length})`
-                            : `Отметить все (+${remainingForDay})`}
+                            ? `${t('Снять все ({n})', { n: habits.length })}`
+                            : `${t('Отметить все (+{n})', { n: remainingForDay })}`}
                         </Text>
                       </RipplePressable>
 

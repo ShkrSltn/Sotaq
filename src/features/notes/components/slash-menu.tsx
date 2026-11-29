@@ -120,7 +120,7 @@ export function SlashMenu({
           {mode === 'insert'
             ? t('Добавить блок ниже')
             : query.trim().length > 0
-              ? `Команда: /${query}`
+              ? `${t('Команда: /{query}', { query })}`
               : t('Выберите блок · ↑↓ Enter')}
         </Text>
         <RipplePressable onPress={onClose} style={styles.closeBtn}>

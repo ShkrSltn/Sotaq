@@ -6,6 +6,7 @@ import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { LANGUAGE_PRESETS, type LanguageRecord } from '@/features/language/types';
+import { inferLanguageCode } from '@/services/speech';
 import { useThemeColors } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
@@ -65,7 +66,7 @@ function AddLanguageDialogContent({
     if (!trimmedName) {
       return;
     }
-    const resolvedCode = code.trim().toLowerCase() || trimmedName.slice(0, 2).toLowerCase();
+    const resolvedCode = code.trim().toLowerCase() || inferLanguageCode(trimmedName);
     if (mode === 'edit' && language && onUpdate) {
       await onUpdate(language.id, { code: resolvedCode, name: trimmedName });
     } else {

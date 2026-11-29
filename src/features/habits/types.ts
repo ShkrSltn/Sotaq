@@ -62,6 +62,19 @@ export const HABIT_ICONS: readonly IconName[] = [
   'sparkles',
 ];
 
+export type HabitMapStyle = 'voronoi' | 'crystal' | 'grid';
+
+export const HABIT_MAP_STYLES: readonly {
+  key: HabitMapStyle;
+  label: string;
+  subtitle: string;
+  icon: IconName;
+}[] = [
+  { key: 'voronoi', label: 'Вороной', subtitle: 'Органическая мозаика', icon: 'sparkles' },
+  { key: 'crystal', label: 'Кристалл', subtitle: 'Острые грани-самоцветы', icon: 'zap' },
+  { key: 'grid', label: 'Сетка', subtitle: 'Календарь в стиле GitHub', icon: 'calendarDays' },
+] as const;
+
 export const MONTH_NAMES_RU = [
   'Январь',
   'Февраль',

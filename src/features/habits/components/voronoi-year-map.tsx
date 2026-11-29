@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { HabitGridYear } from '@/features/habits/components/habit-grid-year';
 import { VoronoiMonth } from '@/features/habits/components/voronoi-month';
-import type { HabitWithStats } from '@/features/habits/types';
+import type { HabitMapStyle, HabitWithStats } from '@/features/habits/types';
 import type { ThemeColors } from '@/theme/colors';
 import { formatDateKeyRu } from '@/utils/date-key';
 
@@ -20,6 +21,7 @@ type Props = {
   isDesktop: boolean;
   habits: HabitWithStats[];
   selectedHabit: HabitWithStats | null;
+  visualStyle?: HabitMapStyle;
   colors: ThemeColors;
   onPressDay: (dateKey: string) => void;
   onOpenMonthZoom: (monthIndex: number) => void;
@@ -31,6 +33,7 @@ export function VoronoiYearMap({
   isDesktop,
   habits,
   selectedHabit,
+  visualStyle = 'voronoi',
   colors,
   onPressDay,
   onOpenMonthZoom,
@@ -48,12 +51,27 @@ export function VoronoiYearMap({
 
   return (
     <View style={styles.wrap}>
+      {/* Flagship 52-week GitHub Contribution Heatmap when in Grid style */}
+      {visualStyle === 'grid' ? (
+        <HabitGridYear
+          year={year}
+          todayKey={todayKey}
+          isDesktop={isDesktop}
+          habits={habits}
+          selectedHabit={selectedHabit}
+          colors={colors}
+          onPressDay={onPressDay}
+        />
+      ) : null}
+
       {/* Subtle top caption + live Web hover readout (fixed height — zero layout jump) */}
       <View style={styles.captionRow}>
         <Text style={[styles.captionLabel, { color: colors.muted }]}>
-          {selectedHabit
-            ? `Карта привычки «${selectedHabit.title}»`
-            : 'Годовая карта всех привычек'}
+          {visualStyle === 'grid'
+            ? 'По месяцам'
+            : selectedHabit
+              ? `Карта привычки «${selectedHabit.title}»`
+              : 'Годовая карта всех привычек'}
         </Text>
 
         {isDesktop ? (
@@ -94,6 +112,7 @@ export function VoronoiYearMap({
             currentYear={currentYear}
             habits={habits}
             selectedHabit={selectedHabit}
+            visualStyle={visualStyle}
             colors={colors}
             onPressDay={onPressDay}
             onOpenZoom={onOpenMonthZoom}

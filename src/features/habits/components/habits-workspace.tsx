@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -11,6 +11,11 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  AnchoredPopover,
+  type AnchorRect,
+  measureAnchor,
+} from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
 import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
 import { RipplePressable } from '@/components/ripple-pressable';
@@ -36,6 +41,8 @@ import {
 } from '@/features/habits/habits-repository';
 import {
   HABIT_COLORS,
+  HABIT_MAP_STYLES,
+  type HabitMapStyle,
   type HabitRecord,
   type HabitsSnapshot,
   type HabitWithStats,
@@ -46,6 +53,24 @@ import { useThemeColors, useViewport } from '@/theme/colors';
 import { daysInMonth, formatDateKeyRu, todayKey } from '@/utils/date-key';
 
 const MAX_HISTORY = 40;
+const HABIT_STYLE_STORAGE_KEY = 'sotaq_habits_visual_style';
+const VALID_STYLE_KEYS = new Set<string>(HABIT_MAP_STYLES.map((s) => s.key));
+
+function readInitialVisualStyle(): HabitMapStyle {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    return 'voronoi';
+  }
+  try {
+    const saved = window.localStorage.getItem(HABIT_STYLE_STORAGE_KEY);
+    if (saved && VALID_STYLE_KEYS.has(saved)) {
+      return saved as HabitMapStyle;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'voronoi';
+}
+
 type HabitsViewMode = 'month' | 'year';
 
 function pad2(n: number): string {
@@ -64,6 +89,10 @@ export function HabitsWorkspace() {
   const [habits, setHabits] = useState<HabitWithStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<HabitsViewMode>('month');
+  const [visualStyle, setVisualStyle] = useState<HabitMapStyle>(readInitialVisualStyle);
+  const [styleMenuOpen, setStyleMenuOpen] = useState(false);
+  const [styleMenuAnchor, setStyleMenuAnchor] = useState<AnchorRect | null>(null);
+  const styleBtnRef = useRef<ComponentRef<typeof View>>(null);
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [monthIndex, setMonthIndex] = useState(() => new Date().getMonth());
   const [selectedHabitId, setSelectedHabitId] = useState<string | 'all'>('all');
@@ -86,6 +115,21 @@ export function HabitsWorkspace() {
   const futureRef = useRef<HabitsSnapshot[]>([]);
   const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
   const historyBusyRef = useRef(false);
+
+  function handleSelectVisualStyle(next: HabitMapStyle) {
+    setVisualStyle(next);
+    setStyleMenuOpen(false);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(HABIT_STYLE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  const activeStyleMeta =
+    HABIT_MAP_STYLES.find((s) => s.key === visualStyle) ?? HABIT_MAP_STYLES[0];
 
   const currentTodayKey = todayKey();
 
@@ -513,6 +557,36 @@ export function HabitsWorkspace() {
             />
           ) : null}
 
+          <View ref={styleBtnRef} collapsable={false}>
+            <RipplePressable
+              accessibilityLabel="Выбрать стиль карты привычек"
+              onPress={() => {
+                if (styleMenuOpen) {
+                  setStyleMenuOpen(false);
+                  return;
+                }
+                measureAnchor(styleBtnRef.current, (rect) => {
+                  setStyleMenuAnchor(rect);
+                  setStyleMenuOpen(true);
+                });
+              }}
+              style={StyleSheet.flatten([
+                styles.styleTriggerBtn,
+                {
+                  backgroundColor: styleMenuOpen ? colors.surfaceActive : colors.surface,
+                  borderColor: styleMenuOpen ? colors.text : colors.line,
+                },
+              ])}>
+              <AppIcon name={activeStyleMeta.icon} size="xs" color={colors.text} />
+              {isDesktop ? (
+                <Text style={[styles.styleTriggerText, { color: colors.text }]} numberOfLines={1}>
+                  {activeStyleMeta.label}
+                </Text>
+              ) : null}
+              <AppIcon name="chevronDown" size={11} color={colors.muted} />
+            </RipplePressable>
+          </View>
+
           <RipplePressable
             accessibilityLabel="Новая привычка"
             onPress={() => setDialog({ open: true, mode: 'create', habit: null })}
@@ -657,6 +731,7 @@ export function HabitsWorkspace() {
                       currentYear={now.getFullYear()}
                       habits={habits}
                       selectedHabit={selectedHabit}
+                      visualStyle={visualStyle}
                       colors={colors}
                       large
                       onPressDay={handlePressMapDay}
@@ -839,6 +914,7 @@ export function HabitsWorkspace() {
                       currentYear={now.getFullYear()}
                       habits={habits}
                       selectedHabit={selectedHabit}
+                      visualStyle={visualStyle}
                       colors={colors}
                       large
                       onPressDay={handlePressMapDay}
@@ -901,6 +977,7 @@ export function HabitsWorkspace() {
                     isDesktop={isDesktop}
                     habits={habits}
                     selectedHabit={selectedHabit}
+                    visualStyle={visualStyle}
                     colors={colors}
                     onPressDay={handlePressMapDay}
                     onOpenMonthZoom={(mIdx) => {
@@ -967,6 +1044,55 @@ export function HabitsWorkspace() {
           )}
         </View>
       </ScrollView>
+
+      {/* Visual Style Selector Popover */}
+      <AnchoredPopover
+        visible={styleMenuOpen}
+        anchor={styleMenuAnchor}
+        width={236}
+        estimatedHeight={172}
+        align="right"
+        colors={colors}
+        onClose={() => setStyleMenuOpen(false)}>
+        <View style={styles.stylePopoverBody}>
+          <Text style={[styles.stylePopoverCaption, { color: colors.muted }]}>Стиль карты</Text>
+          {HABIT_MAP_STYLES.map((item) => {
+            const active = visualStyle === item.key;
+            return (
+              <RipplePressable
+                key={item.key}
+                onPress={() => handleSelectVisualStyle(item.key)}
+                style={StyleSheet.flatten([
+                  styles.stylePopoverRow,
+                  active ? { backgroundColor: colors.surfaceActive } : null,
+                ])}>
+                <View
+                  style={[
+                    styles.stylePopoverIconBox,
+                    {
+                      backgroundColor: active ? colors.accent : colors.surfaceSubtle,
+                    },
+                  ]}>
+                  <AppIcon
+                    name={item.icon}
+                    size="xs"
+                    color={active ? colors.accentText : colors.muted}
+                  />
+                </View>
+                <View style={styles.stylePopoverTexts}>
+                  <Text style={[styles.stylePopoverTitle, { color: colors.text }]}>
+                    {item.label}
+                  </Text>
+                  <Text style={[styles.stylePopoverSub, { color: colors.muted }]} numberOfLines={1}>
+                    {item.subtitle}
+                  </Text>
+                </View>
+                {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
+              </RipplePressable>
+            );
+          })}
+        </View>
+      </AnchoredPopover>
 
       {/* Day Picker Modal / Mobile Sheet for 'All' Mode */}
       <Modal
@@ -1684,5 +1810,58 @@ const styles = StyleSheet.create({
   dayModalDoneText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  styleTriggerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 32,
+    paddingHorizontal: 10,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  styleTriggerText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  stylePopoverBody: {
+    gap: 3,
+  },
+  stylePopoverCaption: {
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    paddingHorizontal: 8,
+    paddingTop: 2,
+    paddingBottom: 4,
+  },
+  stylePopoverRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  stylePopoverIconBox: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stylePopoverTexts: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
+  stylePopoverTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  stylePopoverSub: {
+    fontSize: 11,
+    fontWeight: '500',
   },
 });

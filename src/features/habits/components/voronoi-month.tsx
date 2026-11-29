@@ -11,8 +11,13 @@ import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
-import { type HabitWithStats, MONTH_NAMES_RU } from '@/features/habits/types';
-import { findDayCellAtPoint, getMonthVoronoi } from '@/features/habits/voronoi';
+import { HabitGridMonth } from '@/features/habits/components/habit-grid-month';
+import { getMonthMapCells, hitTestMapCell } from '@/features/habits/habit-map-styles';
+import {
+  type HabitMapStyle,
+  type HabitWithStats,
+  MONTH_NAMES_RU,
+} from '@/features/habits/types';
 import type { ThemeColors } from '@/theme/colors';
 import { daysInMonth } from '@/utils/date-key';
 
@@ -25,6 +30,7 @@ type Props = {
   currentYear: number;
   habits: HabitWithStats[];
   selectedHabit: HabitWithStats | null; // null => 'all' mode
+  visualStyle?: HabitMapStyle;
   colors: ThemeColors;
   zoomMode?: boolean;
   large?: boolean;
@@ -37,7 +43,32 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-export const VoronoiMonth = memo(function VoronoiMonth({
+export const VoronoiMonth = memo(function VoronoiMonth(props: Props) {
+  if (props.visualStyle === 'grid') {
+    return (
+      <HabitGridMonth
+        year={props.year}
+        monthIndex={props.monthIndex}
+        size={props.size}
+        todayKey={props.todayKey}
+        currentMonthIndex={props.currentMonthIndex}
+        currentYear={props.currentYear}
+        habits={props.habits}
+        selectedHabit={props.selectedHabit}
+        colors={props.colors}
+        zoomMode={props.zoomMode}
+        large={props.large}
+        onPressDay={props.onPressDay}
+        onOpenZoom={props.onOpenZoom}
+        onHoverDayChange={props.onHoverDayChange}
+      />
+    );
+  }
+
+  return <VoronoiSvgMonth {...props} />;
+});
+
+const VoronoiSvgMonth = memo(function VoronoiSvgMonth({
   year,
   monthIndex,
   size,
@@ -46,6 +77,7 @@ export const VoronoiMonth = memo(function VoronoiMonth({
   currentYear,
   habits,
   selectedHabit,
+  visualStyle = 'voronoi',
   colors,
   zoomMode = false,
   large = false,
@@ -57,8 +89,8 @@ export const VoronoiMonth = memo(function VoronoiMonth({
 
   const dayCount = daysInMonth(year, monthIndex);
   const cells = useMemo(
-    () => getMonthVoronoi(year, monthIndex, dayCount),
-    [year, monthIndex, dayCount],
+    () => getMonthMapCells(visualStyle, year, monthIndex, dayCount),
+    [visualStyle, year, monthIndex, dayCount],
   );
 
   const monthPrefix = `${year}-${pad2(monthIndex + 1)}-`;
@@ -147,7 +179,7 @@ export const VoronoiMonth = memo(function VoronoiMonth({
     if (vx < 0 || vx > 100 || vy < 0 || vy > 100) {
       return null;
     }
-    return findDayCellAtPoint(cells, vx, vy);
+    return hitTestMapCell(cells, visualStyle, vx, vy);
   }
 
   function handleSvgPress(event: GestureResponderEvent) {
@@ -278,26 +310,35 @@ export const VoronoiMonth = memo(function VoronoiMonth({
           Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null,
         ]}>
         <Svg width={svgSize} height={svgSize} viewBox="0 0 100 100" pointerEvents="none">
-          {/* Layer 1: Rounded Voronoi Pebbles */}
+          {/* Layer 1: Day Cells */}
           {dayStates.items.map((item) => {
             const isHovered = hoveredDay === item.cell.day && !item.isFuture;
+
             return (
-              <Path
-                key={item.cell.day}
-                d={item.cell.pathD}
-                fill={item.fill}
-                fillOpacity={
-                  isHovered && !item.isMarked
-                    ? Math.min(1, item.fillOpacity + 0.35)
-                    : item.fillOpacity
-                }
-                stroke={isHovered ? colors.muted : 'none'}
-                strokeWidth={isHovered ? 0.7 : 0}
-              />
+              <G key={item.cell.day}>
+                <Path
+                  d={item.cell.pathD}
+                  fill={item.fill}
+                  fillOpacity={
+                    isHovered && !item.isMarked
+                      ? Math.min(1, item.fillOpacity + 0.35)
+                      : item.fillOpacity
+                  }
+                  stroke={isHovered ? colors.text : 'none'}
+                  strokeWidth={isHovered ? 0.8 : 0}
+                />
+                {visualStyle === 'crystal' && item.cell.facetPathD ? (
+                  <Path
+                    d={item.cell.facetPathD}
+                    fill="#FFFFFF"
+                    fillOpacity={item.isMarked ? 0.17 : 0.05}
+                  />
+                ) : null}
+              </G>
             );
           })}
 
-          {/* Layer 2: Subtle Constellation Chain connecting consecutive completed days */}
+          {/* Layer 2: Subtle Streak Chain (for Voronoi & Crystal) */}
           {dayStates.items.map((item, idx) => {
             if (idx === 0 || !item.isMarked) {
               return null;
@@ -332,7 +373,7 @@ export const VoronoiMonth = memo(function VoronoiMonth({
             />
           ) : null}
 
-          {/* Layer 4: Centered Seed Dots (multi-habit color dots in 'All' mode) & Crisp Day Numbers */}
+          {/* Layer 4: Seed Dots & Crisp Day Numbers */}
           {dayStates.items.map((item) => {
             const dotFill = item.isMarked ? '#FFFFFF' : colors.muted;
             const textColor = item.isMarked ? '#FFFFFF' : item.isToday ? colors.text : colors.muted;

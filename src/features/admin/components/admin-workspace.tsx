@@ -350,7 +350,7 @@ export function AdminWorkspace() {
                           <View
                             style={[styles.countPill, { backgroundColor: colors.surfaceSubtle }]}>
                             <Text style={[styles.countPillText, { color: colors.muted }]}>
-                              {modCount.count} {modCount.label}
+                              {modCount.count} {t(modCount.label)}
                             </Text>
                           </View>
                         ) : null}

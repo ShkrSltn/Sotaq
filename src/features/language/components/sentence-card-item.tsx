@@ -258,7 +258,7 @@ export function SentenceCardItem({
               <View style={styles.subBlock}>
                 <View style={styles.subBlockHeader}>
                   <Text style={[styles.subBlockLabel, { color: colors.muted }]}>
-                    Слова ({sentence.tokens.length})
+                    {t('Слова ({n})', { n: sentence.tokens.length })}
                   </Text>
                   {unsavedTokens.length > 0 ? (
                     <RipplePressable
@@ -269,7 +269,7 @@ export function SentenceCardItem({
                       ])}>
                       <AppIcon name="plus" size="xs" color={colors.text} />
                       <Text style={[styles.addAllText, { color: colors.text }]}>
-                        Все новые ({unsavedTokens.length})
+                        {t('Все новые ({n})', { n: unsavedTokens.length })}
                       </Text>
                     </RipplePressable>
                   ) : (
@@ -393,7 +393,7 @@ export function SentenceCardItem({
               style={styles.menuRow}>
               <AppIcon name="plus" size="xs" color={colors.muted} />
               <Text style={[styles.menuRowText, { color: colors.text }]}>
-                Добавить новые ({unsavedTokens.length})
+                {t('Добавить новые ({n})', { n: unsavedTokens.length })}
               </Text>
             </RipplePressable>
           ) : null}

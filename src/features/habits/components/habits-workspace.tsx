@@ -658,7 +658,7 @@ export function HabitsWorkspace() {
                           activeSelectedHabitId === 'all' ? colors.accentText : colors.text,
                       },
                     ]}>
-                    Все ({habits.length})
+                    {t('Все ({n})', { n: habits.length })}
                   </Text>
                 </RipplePressable>
 
@@ -767,7 +767,7 @@ export function HabitsWorkspace() {
                               { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                             ])}>
                             <Text style={[styles.toYearBtnText, { color: colors.text }]}>
-                              Весь {year}
+                              {t('Весь {year}', { year })}
                             </Text>
                             <AppIcon name="arrowRight" size={11} color={colors.muted} />
                           </RipplePressable>
@@ -800,7 +800,7 @@ export function HabitsWorkspace() {
                               {monthBreakdown.activeDays}/{monthBreakdown.totalDays}
                             </Text>
                             <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                              дней ({monthBreakdown.monthPct}%)
+                              {t('дней ({n}%)', { n: monthBreakdown.monthPct })}
                             </Text>
                           </View>
 
@@ -810,7 +810,7 @@ export function HabitsWorkspace() {
                               { backgroundColor: colors.surfaceSubtle },
                             ]}>
                             <Text style={[styles.footerStatVal, { color: colors.warning }]}>
-                              {yearStats.currentStreak} дн.
+                              {t('{n} дн.', { n: yearStats.currentStreak })}
                             </Text>
                             <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('текущая серия')}</Text>
                           </View>
@@ -821,7 +821,7 @@ export function HabitsWorkspace() {
                               { backgroundColor: colors.surfaceSubtle },
                             ]}>
                             <Text style={[styles.footerStatVal, { color: colors.success }]}>
-                              {yearStats.bestStreak} дн.
+                              {t('{n} дн.', { n: yearStats.bestStreak })}
                             </Text>
                             <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('лучшая серия')}</Text>
                           </View>
@@ -925,7 +925,7 @@ export function HabitsWorkspace() {
                             {monthBreakdown.activeDays}/{monthBreakdown.totalDays}
                           </Text>
                           <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                            за месяц ({monthBreakdown.monthPct}%)
+                            {t('за месяц ({n}%)', { n: monthBreakdown.monthPct })}
                           </Text>
                         </View>
 
@@ -935,7 +935,7 @@ export function HabitsWorkspace() {
                             { backgroundColor: colors.surfaceSubtle },
                           ]}>
                           <Text style={[styles.footerStatVal, { color: colors.warning }]}>
-                            {yearStats.currentStreak} дн.
+                            {t('{n} дн.', { n: yearStats.currentStreak })}
                           </Text>
                           <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('серия')}</Text>
                         </View>
@@ -946,7 +946,7 @@ export function HabitsWorkspace() {
                             { backgroundColor: colors.surfaceSubtle },
                           ]}>
                           <Text style={[styles.footerStatVal, { color: colors.success }]}>
-                            {yearStats.bestStreak} дн.
+                            {t('{n} дн.', { n: yearStats.bestStreak })}
                           </Text>
                           <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('рекорд')}</Text>
                         </View>
@@ -980,7 +980,7 @@ export function HabitsWorkspace() {
                     ]}>
                     <View style={styles.footerMottoCol}>
                       <Text style={[styles.footerMottoTitle, { color: colors.text }]}>
-                        НЕ РАЗРЫВАЙ ЦЕПЬ · {year}
+                        {t('НЕ РАЗРЫВАЙ ЦЕПЬ · {year}', { year })}
                       </Text>
                       <Text style={[styles.footerMottoSub, { color: colors.muted }]}>
                         {selectedHabit
@@ -999,14 +999,14 @@ export function HabitsWorkspace() {
                           </Text>
                         </Text>
                         <Text style={[styles.footerStatLbl, { color: colors.muted }]}>
-                          дней в {year}
+                          {t('дней в {year}', { year })}
                         </Text>
                       </View>
 
                       <View
                         style={[styles.footerStatTile, { backgroundColor: colors.surfaceSubtle }]}>
                         <Text style={[styles.footerStatVal, { color: colors.warning }]}>
-                          {yearStats.currentStreak} дн.
+                          {t('{n} дн.', { n: yearStats.currentStreak })}
                         </Text>
                         <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('текущая серия')}</Text>
                       </View>
@@ -1014,7 +1014,7 @@ export function HabitsWorkspace() {
                       <View
                         style={[styles.footerStatTile, { backgroundColor: colors.surfaceSubtle }]}>
                         <Text style={[styles.footerStatVal, { color: colors.success }]}>
-                          {yearStats.bestStreak} дн.
+                          {t('{n} дн.', { n: yearStats.bestStreak })}
                         </Text>
                         <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('лучшая серия')}</Text>
                       </View>

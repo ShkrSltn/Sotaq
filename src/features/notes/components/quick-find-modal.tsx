@@ -240,7 +240,7 @@ function QuickFindModalContent({
                       style={[styles.resultTitle, { color: colors.text }]}
                       numberOfLines={1}
                     >
-                      Создать страницу «{query.trim()}»
+                      {t('Создать страницу «{title}»', { title: query.trim() })}
                     </Text>
                   </Pressable>
                 ) : null}

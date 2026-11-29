@@ -53,6 +53,27 @@ const EN: Record<string, string> = {
     'Username can only use letters, digits, and _ . -',
   'Пароль должен быть не короче 8 символов': 'Password must be at least 8 characters',
   'Пароль слишком длинный': 'Password is too long',
+  'Слишком много попыток регистрации. Попробуйте позже.':
+    'Too many registration attempts. Try again later.',
+  'Бэклог': 'Backlog',
+  'В работе': 'In progress',
+  'Готово': 'Done',
+  'Основная': 'Main',
+  'Личное': 'Personal',
+  'Копия': 'Copy',
+  '{title} (копия)': '{title} (copy)',
+  'Добро пожаловать в Заметки': 'Welcome to Notes',
+  'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.':
+    'Write thoughts, notes, and plans. Type / to insert a block.',
+  'Английский': 'English',
+  'Проект 1': 'Project 1',
+  'Проект 2': 'Project 2',
+  'Проект 3': 'Project 3',
+  'Другое': 'Other',
+  'Задачи': 'Tasks',
+  'Задачи · {name}': 'Tasks · {name}',
+  'Доска': 'Board',
+  '{board} · {column}': '{board} · {column}',
 };
 
 const TR: Record<string, string> = {
@@ -105,6 +126,27 @@ const TR: Record<string, string> = {
     'Kullanıcı adı yalnızca harf, rakam ve _ . - içerebilir',
   'Пароль должен быть не короче 8 символов': 'Parola en az 8 karakter olmalı',
   'Пароль слишком длинный': 'Parola çok uzun',
+  'Слишком много попыток регистрации. Попробуйте позже.':
+    'Çok fazla kayıt denemesi. Daha sonra tekrar deneyin.',
+  'Бэклог': 'Bekleyenler',
+  'В работе': 'İşlemde',
+  'Готово': 'Bitti',
+  'Основная': 'Ana',
+  'Личное': 'Kişisel',
+  'Копия': 'Kopya',
+  '{title} (копия)': '{title} (kopya)',
+  'Добро пожаловать в Заметки': 'Notlara hoş geldiniz',
+  'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.':
+    'Düşünce, not ve plan yazın. Blok eklemek için / yazın.',
+  'Английский': 'İngilizce',
+  'Проект 1': 'Proje 1',
+  'Проект 2': 'Proje 2',
+  'Проект 3': 'Proje 3',
+  'Другое': 'Diğer',
+  'Задачи': 'Görevler',
+  'Задачи · {name}': 'Görevler · {name}',
+  'Доска': 'Pano',
+  '{board} · {column}': '{board} · {column}',
 };
 
 export function resolveLocale(header: string | undefined): AppLocale {

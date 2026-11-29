@@ -7,7 +7,7 @@ import { db } from '../db/index.js';
 import { noteBlocks, notePages } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
-import { apiError } from '../i18n/index.js';
+import { apiError, resolveLocale, t } from '../i18n/index.js';
 
 const notesRouter = new Hono<AppEnv>();
 notesRouter.use('*', requireAuth, requireFeature('notes'));
@@ -21,7 +21,7 @@ async function assertPageOwner(pageId: string, userId: string): Promise<boolean>
   return Boolean(row);
 }
 
-async function ensureStarterNote(userId: string) {
+async function ensureStarterNote(userId: string, locale: ReturnType<typeof resolveLocale> = 'ru') {
   const existing = await db
     .select()
     .from(notePages)
@@ -37,7 +37,7 @@ async function ensureStarterNote(userId: string) {
       id: pageId,
       userId,
       parentId: null,
-      title: 'Добро пожаловать в Заметки',
+      title: t(locale, 'Добро пожаловать в Заметки'),
       icon: 'sparkles',
       isFavorite: true,
       coverColor: 'ocean',
@@ -53,7 +53,7 @@ async function ensureStarterNote(userId: string) {
       id: createId(),
       pageId,
       type: 'paragraph',
-      content: 'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.',
+      content: t(locale, 'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.'),
       checked: false,
       collapsed: false,
       toggleBody: '',
@@ -70,7 +70,7 @@ async function ensureStarterNote(userId: string) {
 
 notesRouter.get('/pages', async (c) => {
   const user = c.get('user');
-  const pages = await ensureStarterNote(user.id);
+  const pages = await ensureStarterNote(user.id, resolveLocale(c.req.header('accept-language')));
   return c.json({ pages });
 });
 
@@ -233,7 +233,9 @@ notesRouter.post('/pages/:id/duplicate', async (c) => {
       id: newId,
       userId: user.id,
       parentId: src.parentId,
-      title: src.title ? `${src.title} (копия)` : 'Копия',
+      title: src.title
+        ? t(resolveLocale(c.req.header('accept-language')), '{title} (копия)', { title: src.title })
+        : t(resolveLocale(c.req.header('accept-language')), 'Копия'),
       icon: src.icon,
       isFavorite: false,
       coverColor: src.coverColor,

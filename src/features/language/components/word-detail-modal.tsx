@@ -407,7 +407,7 @@ function WordDetailModalContent({
             <View style={styles.field}>
               <View style={styles.sectionHeaderRow}>
                 <Text style={[styles.label, { color: colors.muted }]}>
-                  Примеры ({word.examples.length})
+                  {t('Примеры ({n})', { n: word.examples.length })}
                 </Text>
                 <RipplePressable
                   disabled={aiGenerating}

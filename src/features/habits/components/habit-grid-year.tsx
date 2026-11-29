@@ -225,7 +225,7 @@ export const HabitGridYear = memo(function HabitGridYear({
           {AXIS_WEEKDAYS.map((wd, idx) => (
             <View key={`wd-${idx}`} style={[styles.axisCell, { height: tileSize }]}>
               {wd ? (
-                <Text style={[styles.axisText, { color: colors.muted }]}>{wd}</Text>
+                <Text style={[styles.axisText, { color: colors.muted }]}>{t(wd)}</Text>
               ) : null}
             </View>
           ))}
@@ -334,11 +334,11 @@ export const HabitGridYear = memo(function HabitGridYear({
           </Text>
           <View style={[styles.statPill, { backgroundColor: colors.surfaceSubtle }]}>
             <Text style={[styles.statPillText, { color: colors.text }]}>
-              {activeDays} дн.
+              {t('{n} дн.', { n: activeDays })}
             </Text>
             {!selectedHabit && totalCheckIns > activeDays ? (
               <Text style={[styles.statPillMuted, { color: colors.muted }]}>
-                · {totalCheckIns} отм.
+                {t('· {n} отм.', { n: totalCheckIns })}
               </Text>
             ) : null}
           </View>

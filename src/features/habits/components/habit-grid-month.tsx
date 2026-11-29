@@ -502,7 +502,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
         {isExpanded ? (
           <View style={styles.legendRow}>
             <Text style={[styles.legendMeta, { color: colors.muted }]}>
-              {progressPct}% выполнено
+              {t('{n}% выполнено', { n: progressPct })}
             </Text>
 
             <View style={styles.legendScale}>

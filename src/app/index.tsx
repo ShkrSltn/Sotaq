@@ -460,7 +460,7 @@ export default function HomeScreen() {
             {data.overdueCount > 0 ? (
               <View style={[styles.overduePill, { backgroundColor: colors.dangerBg }]}>
                 <Text style={[styles.overduePillText, { color: colors.danger }]}>
-                  Просрочено: {data.overdueCount}
+                  {t('Просрочено: {n}', { n: data.overdueCount })}
                 </Text>
               </View>
             ) : null}
@@ -508,7 +508,7 @@ export default function HomeScreen() {
               {overdueItems.length > 0 ? (
                 <View style={styles.planSubgroup}>
                   <Text style={[styles.subgroupLabel, { color: colors.danger }]}>
-                    ПРОСРОЧЕНО ({overdueItems.length})
+                    {t('ПРОСРОЧЕНО ({n})', { n: overdueItems.length })}
                   </Text>
                   <View
                     style={[
@@ -524,7 +524,7 @@ export default function HomeScreen() {
                 <View style={styles.planSubgroup}>
                   {overdueItems.length > 0 ? (
                     <Text style={[styles.subgroupLabel, { color: colors.muted }]}>
-                      СЕГОДНЯ ({activeTodayItems.length})
+                      {t('СЕГОДНЯ ({n})', { n: activeTodayItems.length })}
                     </Text>
                   ) : null}
                   <View
@@ -548,7 +548,7 @@ export default function HomeScreen() {
                 <View style={styles.completedToggleLeft}>
                   <AppIcon name="checkCircle" size="xs" color={colors.success} />
                   <Text style={[styles.completedToggleText, { color: colors.muted }]}>
-                    Выполнено сегодня ({data.completedTodayItems.length})
+                    {t('Выполнено сегодня ({n})', { n: data.completedTodayItems.length })}
                   </Text>
                 </View>
                 <AppIcon
@@ -668,7 +668,7 @@ export default function HomeScreen() {
                   </Text>
                   {habit.currentStreak > 0 ? (
                     <Text style={[styles.habitStreakNum, { color: colors.muted }]}>
-                      {habit.currentStreak}д
+                      {t('{n}д', { n: habit.currentStreak })}
                     </Text>
                   ) : null}
                 </RipplePressable>
@@ -700,8 +700,10 @@ export default function HomeScreen() {
           <View style={styles.cardHeaderTitles}>
             <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Фокус')}</Text>
             <Text style={[styles.cardCaption, { color: colors.muted }]}>
-              {formatDurationCompact(focus.analytics.todayCompletedMinutes)} из{' '}
-              {formatDurationCompact(focus.analytics.dailyGoalMinutes)}
+              {t('{done} из {total}', {
+                done: formatDurationCompact(focus.analytics.todayCompletedMinutes),
+                total: formatDurationCompact(focus.analytics.dailyGoalMinutes),
+              })}
             </Text>
           </View>
         </RipplePressable>
@@ -830,7 +832,7 @@ export default function HomeScreen() {
                 {data.languageSummary.languageName}
               </Text>
               <Text style={[styles.cardCaption, { color: colors.muted }]}>
-                {data.languageSummary.totalWords} слов в словаре
+                {t('{n} слов в словаре', { n: data.languageSummary.totalWords })}
               </Text>
             </View>
           </RipplePressable>
@@ -852,7 +854,10 @@ export default function HomeScreen() {
                   : t('Всё повторено')}
               </Text>
               <Text style={[styles.langSub, { color: colors.muted }]}>
-                Выучено: {data.languageSummary.knownCount} из {data.languageSummary.totalWords}
+                {t('Выучено: {known} из {total}', {
+                  known: data.languageSummary.knownCount,
+                  total: data.languageSummary.totalWords,
+                })}
               </Text>
             </View>
 
@@ -1063,7 +1068,10 @@ export default function HomeScreen() {
                     <View style={[styles.kpiChip, { backgroundColor: colors.surfaceSubtle }]}>
                       <AppIcon name="todos" size={12} color={colors.muted} />
                       <Text style={[styles.kpiChipText, { color: colors.text }]}>
-                        Задачи: {data.todayCompletedTasks}/{data.todayTotalTasks}
+                        {t('Задачи: {done}/{total}', {
+                          done: data.todayCompletedTasks,
+                          total: data.todayTotalTasks,
+                        })}
                       </Text>
                     </View>
                   ) : null}
@@ -1071,7 +1079,10 @@ export default function HomeScreen() {
                     <View style={[styles.kpiChip, { backgroundColor: colors.surfaceSubtle }]}>
                       <AppIcon name="flame" size={12} color={colors.warning} />
                       <Text style={[styles.kpiChipText, { color: colors.text }]}>
-                        Привычки: {habitsDoneCount}/{habitsTotal}
+                        {t('Привычки: {done}/{total}', {
+                          done: habitsDoneCount,
+                          total: habitsTotal,
+                        })}
                       </Text>
                     </View>
                   ) : null}
@@ -1079,7 +1090,9 @@ export default function HomeScreen() {
                     <View style={[styles.kpiChip, { backgroundColor: colors.surfaceSubtle }]}>
                       <AppIcon name="timer" size={12} color={colors.muted} />
                       <Text style={[styles.kpiChipText, { color: colors.text }]}>
-                        Фокус: {formatDurationCompact(focus.analytics.todayCompletedMinutes)}
+                        {t('Фокус: {time}', {
+                          time: formatDurationCompact(focus.analytics.todayCompletedMinutes),
+                        })}
                       </Text>
                     </View>
                   ) : null}

@@ -13,7 +13,7 @@ import {
 } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
-import { apiError } from '../i18n/index.js';
+import { apiError, resolveLocale, t, type AppLocale } from '../i18n/index.js';
 
 const kanbanRouter = new Hono<AppEnv>();
 kanbanRouter.use('*', requireAuth, requireFeature('kanban'));
@@ -25,7 +25,12 @@ const DEFAULT_BOARD_COLORS = [
   { name: 'Другое', color: '#FBBF24' },
 ];
 
-async function createBoardWithDefaults(userId: string, title: string, icon = 'kanban') {
+async function createBoardWithDefaults(
+  userId: string,
+  title: string,
+  icon = 'kanban',
+  locale: AppLocale = 'ru',
+) {
   const existing = await db.select().from(kanbanBoards).where(eq(kanbanBoards.userId, userId));
   const maxPos = existing.reduce((acc, b) => Math.max(acc, b.position), -1);
   const boardId = createId();
@@ -46,7 +51,7 @@ async function createBoardWithDefaults(userId: string, title: string, icon = 'ka
       {
         id: createId(),
         boardId,
-        title: 'Бэклог',
+        title: t(locale, 'Бэклог'),
         accent: '#6B7280',
         position: 0,
         isDoneColumn: false,
@@ -55,7 +60,7 @@ async function createBoardWithDefaults(userId: string, title: string, icon = 'ka
       {
         id: createId(),
         boardId,
-        title: 'В работе',
+        title: t(locale, 'В работе'),
         accent: '#3B82F6',
         position: 1,
         isDoneColumn: false,
@@ -64,7 +69,7 @@ async function createBoardWithDefaults(userId: string, title: string, icon = 'ka
       {
         id: createId(),
         boardId,
-        title: 'Готово',
+        title: t(locale, 'Готово'),
         accent: '#1E8E5A',
         position: 2,
         isDoneColumn: true,
@@ -76,7 +81,7 @@ async function createBoardWithDefaults(userId: string, title: string, icon = 'ka
       DEFAULT_BOARD_COLORS.map((c, idx) => ({
         id: createId(),
         boardId,
-        name: c.name,
+        name: t(locale, c.name),
         color: c.color,
         position: idx,
         createdAt: ts,
@@ -106,7 +111,12 @@ kanbanRouter.get('/boards', async (c) => {
     .orderBy(asc(kanbanBoards.position), asc(kanbanBoards.createdAt));
 
   if (boards.length === 0) {
-    const def = await createBoardWithDefaults(user.id, 'Основная', 'kanban');
+    const def = await createBoardWithDefaults(
+      user.id,
+      t(resolveLocale(c.req.header('accept-language')), 'Основная'),
+      'kanban',
+      resolveLocale(c.req.header('accept-language')),
+    );
     boards = [def];
   }
   return c.json({ boards });
@@ -124,7 +134,12 @@ kanbanRouter.post(
   async (c) => {
     const user = c.get('user');
     const body = c.req.valid('json');
-    const board = await createBoardWithDefaults(user.id, body.title, body.icon ?? 'kanban');
+    const board = await createBoardWithDefaults(
+      user.id,
+      body.title,
+      body.icon ?? 'kanban',
+      resolveLocale(c.req.header('accept-language')),
+    );
     return c.json({ board }, 201);
   },
 );

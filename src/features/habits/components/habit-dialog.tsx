@@ -141,13 +141,13 @@ function HabitDialogContent({
               <View style={styles.streakRow}>
                 <View style={[styles.statTile, { backgroundColor: colors.surfaceSubtle }]}>
                   <Text style={[styles.statVal, { color: colors.text }]}>
-                    {habit.currentStreak} дн.
+                    {t('{n} дн.', { n: habit.currentStreak })}
                   </Text>
                   <Text style={[styles.statLbl, { color: colors.muted }]}>{t('Текущая серия')}</Text>
                 </View>
                 <View style={[styles.statTile, { backgroundColor: colors.surfaceSubtle }]}>
                   <Text style={[styles.statVal, { color: colors.text }]}>
-                    {habit.bestStreak} дн.
+                    {t('{n} дн.', { n: habit.bestStreak })}
                   </Text>
                   <Text style={[styles.statLbl, { color: colors.muted }]}>{t('Лучшая серия')}</Text>
                 </View>

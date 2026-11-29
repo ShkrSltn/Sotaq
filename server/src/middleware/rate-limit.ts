@@ -52,7 +52,7 @@ export function createRateLimiter(options: RateLimitOptions): MiddlewareHandler 
       const retryMin = Math.max(1, Math.ceil(retryAfterSec / 60));
       c.header('Retry-After', String(retryAfterSec));
       if (options.message) {
-        return c.json({ error: options.message }, 429);
+        return apiError(c, options.message, 429);
       }
       return apiError(c, 'Слишком много попыток. Попробуйте снова через {minutes} мин.', 429, {
         minutes: retryMin,

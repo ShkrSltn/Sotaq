@@ -7,12 +7,12 @@ import { db } from '../db/index.js';
 import { todoLists, todos } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
-import { apiError } from '../i18n/index.js';
+import { apiError, resolveLocale, t } from '../i18n/index.js';
 
 const todosRouter = new Hono<AppEnv>();
 todosRouter.use('*', requireAuth, requireFeature('todos'));
 
-async function ensureDefaultList(userId: string) {
+async function ensureDefaultList(userId: string, locale: ReturnType<typeof resolveLocale> = 'ru') {
   const existing = await db
     .select()
     .from(todoLists)
@@ -29,7 +29,7 @@ async function ensureDefaultList(userId: string) {
     .values({
       id: createId(),
       userId,
-      title: 'Личное',
+      title: t(locale, 'Личное'),
       icon: 'home',
       position: 0,
       createdAt: ts,
@@ -41,7 +41,7 @@ async function ensureDefaultList(userId: string) {
 
 todosRouter.get('/', async (c) => {
   const user = c.get('user');
-  const lists = await ensureDefaultList(user.id);
+  const lists = await ensureDefaultList(user.id, resolveLocale(c.req.header('accept-language')));
   const items = await db
     .select()
     .from(todos)

@@ -688,7 +688,7 @@ export function CalendarWorkspace() {
               <View style={styles.overdueTitleRow}>
                 <View style={[styles.overdueDot, { backgroundColor: colors.danger }]} />
                 <Text style={[styles.inboxSectionLabel, { color: colors.danger }]}>
-                  ПРОСРОЧЕНО · {overdueItems.length}
+                  {t('ПРОСРОЧЕНО · {n}', { n: overdueItems.length })}
                 </Text>
               </View>
 
@@ -725,7 +725,7 @@ export function CalendarWorkspace() {
                 <View style={styles.inboxSubgroupHeader}>
                   <AppIcon name="todos" size={11} color={colors.muted} />
                   <Text style={[styles.inboxSectionLabel, { color: colors.muted }]}>
-                    ЗАДАЧИ · {todoUnscheduled.length}
+                    {t('ЗАДАЧИ · {n}', { n: todoUnscheduled.length })}
                   </Text>
                 </View>
                 <View style={styles.inboxList}>
@@ -745,7 +745,7 @@ export function CalendarWorkspace() {
                 <View style={styles.inboxSubgroupHeader}>
                   <AppIcon name="kanban" size={11} color={colors.muted} />
                   <Text style={[styles.inboxSectionLabel, { color: colors.muted }]}>
-                    ДОСКА · {kanbanUnscheduled.length}
+                    {t('ДОСКА · {n}', { n: kanbanUnscheduled.length })}
                   </Text>
                 </View>
                 <View style={styles.inboxList}>
@@ -768,7 +768,7 @@ export function CalendarWorkspace() {
               />
               <AppIcon name="checkCircle" size={11} color={colors.success} />
               <Text style={[styles.inboxSectionLabel, { color: colors.muted }]}>
-                ВЫПОЛНЕНО · {doneUnscheduledItems.length}
+                {t('ВЫПОЛНЕНО · {n}', { n: doneUnscheduledItems.length })}
               </Text>
             </RipplePressable>
             {inboxDoneExpanded ? (
@@ -1242,7 +1242,10 @@ export function CalendarWorkspace() {
                         {currentDayItems.length > 0 ? (
                           <View style={styles.dayProgressRow}>
                             <Text style={[styles.dayProgressText, { color: colors.muted }]}>
-                              Выполнено {doneDayItems.length} из {currentDayItems.length}
+                              {t('Выполнено {done} из {total}', {
+                                done: doneDayItems.length,
+                                total: currentDayItems.length,
+                              })}
                             </Text>
                             <View
                               style={[
@@ -1327,7 +1330,7 @@ export function CalendarWorkspace() {
                               color={colors.muted}
                             />
                             <Text style={[styles.dayDoneTitle, { color: colors.muted }]}>
-                              Выполнено ({doneDayItems.length})
+                              {t('Выполнено ({n})', { n: doneDayItems.length })}
                             </Text>
                           </RipplePressable>
 
@@ -1709,7 +1712,7 @@ export function CalendarWorkspace() {
                             }}
                             style={styles.moreBtn}>
                             <Text style={[styles.moreCountText, { color: colors.muted }]}>
-                              +{overflowCount} ещё
+                              {t('+{n} ещё', { n: overflowCount })}
                             </Text>
                           </RipplePressable>
                         ) : null}
@@ -2111,7 +2114,7 @@ export function CalendarWorkspace() {
             </View>
             <View style={[styles.mobileSheetHeader, { borderBottomColor: colors.line }]}>
               <Text style={[styles.mobileSheetTitle, { color: colors.text }]}>
-                Входящие ({inboxCount})
+                {t('Входящие ({n})', { n: inboxCount })}
               </Text>
               <RipplePressable
                 onPress={() => setMobileInboxOpen(false)}

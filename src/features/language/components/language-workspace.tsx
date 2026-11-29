@@ -1274,7 +1274,7 @@ export function LanguageWorkspace() {
                         styles.filterChipText,
                         { color: statusFilter === 'all' ? colors.text : colors.muted },
                       ]}>
-                      Все ({statusCounts.all})
+                      {t('Все ({n})', { n: statusCounts.all })}
                     </Text>
                   </RipplePressable>
 
@@ -1354,7 +1354,7 @@ export function LanguageWorkspace() {
                   <View style={styles.statusRightGroup}>
                     <View style={styles.progressWrap}>
                       <Text style={[styles.progressText, { color: colors.muted }]}>
-                        Выучено {statusCounts.known}/{words.length}
+                        {t('Выучено {known}/{total}', { known: statusCounts.known, total: words.length })}
                       </Text>
                       <View style={[styles.progressTrack, { backgroundColor: colors.surfaceSubtle }]}>
                         <View

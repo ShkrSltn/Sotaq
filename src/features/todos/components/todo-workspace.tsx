@@ -1426,7 +1426,7 @@ export function TodoWorkspace() {
                         />
                         <AppIcon name="checkCircle" size="xs" color={colors.success} />
                         <Text style={[styles.completedHeading, { color: colors.muted }]}>
-                          Выполненные · {completedTodos.length}
+                          {t('Выполненные · {n}', { n: completedTodos.length })}
                         </Text>
                       </RipplePressable>
 

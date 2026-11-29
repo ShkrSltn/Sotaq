@@ -336,7 +336,7 @@ export function FocusWorkspace() {
                     styles.presetPillText,
                     { color: active ? colors.text : colors.muted },
                   ]}>
-                  {mins} мин
+                  {t('{n} мин', { n: mins })}
                 </Text>
               </RipplePressable>
             );
@@ -507,7 +507,10 @@ export function FocusWorkspace() {
       <View style={styles.kpiRow}>
         <View style={[styles.kpiTile, { backgroundColor: colors.surfaceSubtle }]}>
           <Text style={[styles.kpiVal, { color: colors.text }]}>
-            {analytics.todayCompletedMinutes}/{analytics.dailyGoalMinutes}м
+            {t('{done}/{goal}м', {
+              done: analytics.todayCompletedMinutes,
+              goal: analytics.dailyGoalMinutes,
+            })}
           </Text>
           <Text style={[styles.kpiLbl, { color: colors.muted }]}>{t('Цель дня')}</Text>
           <View style={[styles.kpiBarTrack, { backgroundColor: colors.line }]}>
@@ -553,16 +556,16 @@ export function FocusWorkspace() {
             </Text>
           </View>
           <Text style={[styles.kpiLbl, { color: colors.muted }]}>
-            Комбо (рек. {analytics.bestCombo})
+            {t('Комбо (рек. {n})', { n: analytics.bestCombo })}
           </Text>
         </View>
 
         <View style={[styles.kpiTile, { backgroundColor: colors.surfaceSubtle }]}>
           <Text style={[styles.kpiVal, { color: colors.text }]}>
-            {analytics.currentDayStreak} дн.
+            {t('{n} дн.', { n: analytics.currentDayStreak })}
           </Text>
           <Text style={[styles.kpiLbl, { color: colors.muted }]}>
-            Серия (рек. {analytics.bestDayStreak})
+            {t('Серия (рек. {n})', { n: analytics.bestDayStreak })}
           </Text>
         </View>
       </View>
@@ -628,10 +631,13 @@ export function FocusWorkspace() {
         ]}>
         <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Сегодня')}</Text>
         <Text style={[styles.statsSummaryVal, { color: colors.text }]}>
-          {analytics.todayCompletedMinutes}/{analytics.dailyGoalMinutes}м
+          {t('{done}/{goal}м', {
+            done: analytics.todayCompletedMinutes,
+            goal: analytics.dailyGoalMinutes,
+          })}
         </Text>
         <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
-          {analytics.todayGoalProgress}% дневной цели
+          {t('{n}% дневной цели', { n: analytics.todayGoalProgress })}
         </Text>
       </View>
 
@@ -684,7 +690,7 @@ export function FocusWorkspace() {
           </Text>
         </View>
         <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
-          Рекорд: ×{analytics.bestCombo}
+          {t('Рекорд: ×{n}', { n: analytics.bestCombo })}
         </Text>
       </View>
 
@@ -696,10 +702,10 @@ export function FocusWorkspace() {
         ]}>
         <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Серия дней')}</Text>
         <Text style={[styles.statsSummaryVal, { color: colors.text }]}>
-          {analytics.currentDayStreak} дн.
+          {t('{n} дн.', { n: analytics.currentDayStreak })}
         </Text>
         <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
-          Рекорд: {analytics.bestDayStreak} дн.
+          {t('Рекорд: {n} дн.', { n: analytics.bestDayStreak })}
         </Text>
       </View>
     </View>
@@ -735,8 +741,11 @@ export function FocusWorkspace() {
         <View>
           <Text style={[styles.cardTitle, { color: colors.text }]}>{t('История сессий')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
-            Всего: {formatDurationCompact(analytics.totalCompletedMinutes)} ·{' '}
-            {analytics.totalCompletedSessions} зав. / {analytics.totalAbandonedSessions} срыв.
+            {t('Всего: {time} · {done} зав. / {quit} срыв.', {
+              time: formatDurationCompact(analytics.totalCompletedMinutes),
+              done: analytics.totalCompletedSessions,
+              quit: analytics.totalAbandonedSessions,
+            })}
           </Text>
         </View>
 
@@ -980,7 +989,7 @@ export function FocusWorkspace() {
                         styles.settingChipText,
                         { color: active ? colors.accentText : colors.text },
                       ]}>
-                      {mins}м
+                      {t('{n}м', { n: mins })}
                     </Text>
                   </RipplePressable>
                 );
@@ -1009,7 +1018,7 @@ export function FocusWorkspace() {
                         styles.settingChipText,
                         { color: active ? colors.accentText : colors.text },
                       ]}>
-                      {mins}м
+                      {t('{n}м', { n: mins })}
                     </Text>
                   </RipplePressable>
                 );
@@ -1038,7 +1047,7 @@ export function FocusWorkspace() {
                         styles.settingChipText,
                         { color: active ? colors.accentText : colors.text },
                       ]}>
-                      {mins}м
+                      {t('{n}м', { n: mins })}
                     </Text>
                   </RipplePressable>
                 );
@@ -1066,7 +1075,9 @@ export function FocusWorkspace() {
                 color={colors.text}
               />
               <Text style={[styles.togglePillText, { color: colors.text }]}>
-                Звук {focus.settings.soundEnabled ? t('вкл') : t('выкл')}
+                {t('Звук {state}', {
+                  state: focus.settings.soundEnabled ? t('вкл') : t('выкл'),
+                })}
               </Text>
             </RipplePressable>
 
@@ -1085,7 +1096,9 @@ export function FocusWorkspace() {
               ])}>
               <AppIcon name="play" size="xs" color={colors.text} />
               <Text style={[styles.togglePillText, { color: colors.text }]}>
-                Авто-перерыв: {focus.settings.autoStartBreaks ? t('да') : t('нет')}
+                {t('Авто-перерыв: {state}', {
+                  state: focus.settings.autoStartBreaks ? t('да') : t('нет'),
+                })}
               </Text>
             </RipplePressable>
           </View>

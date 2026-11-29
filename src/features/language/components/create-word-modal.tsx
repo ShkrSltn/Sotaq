@@ -238,7 +238,7 @@ function CreateWordModalContent({
                     { backgroundColor: colors.warningBg, borderColor: colors.warning },
                   ]}>
                   <Text style={[styles.dupText, { color: colors.warning }]} numberOfLines={1}>
-                    «{duplicateWord.term}» уже есть в словаре
+                    {t('«{term}» уже есть в словаре', { term: duplicateWord.term })}
                   </Text>
                   <RipplePressable
                     onPress={() => {
@@ -369,7 +369,7 @@ function CreateWordModalContent({
             {examples.length > 0 ? (
               <View style={styles.field}>
                 <Text style={[styles.label, { color: colors.muted }]}>
-                  Примеры ({examples.length})
+                  {t('Примеры ({n})', { n: examples.length })}
                 </Text>
                 <View style={styles.examplesList}>
                   {examples.map((ex, idx) => (

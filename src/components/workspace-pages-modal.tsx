@@ -85,7 +85,10 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
             <View style={styles.headerTexts}>
               <Text style={[styles.title, { color: colors.text }]}>{t('Мои страницы')}</Text>
               <Text style={[styles.subtitle, { color: colors.muted }]}>
-                Включи только нужные разделы · активно {enabledCount} из {allowedKeys.length}
+                {t('Включи только нужные разделы · активно {on} из {total}', {
+                  on: enabledCount,
+                  total: allowedKeys.length,
+                })}
               </Text>
             </View>
             <RipplePressable

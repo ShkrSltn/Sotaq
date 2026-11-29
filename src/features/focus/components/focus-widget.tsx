@@ -485,7 +485,7 @@ export function FocusSidebarWidget() {
                         styles.presetText,
                         { color: active ? colors.text : colors.muted },
                       ]}>
-                      {mins}м
+                      {t('{n}м', { n: mins })}
                     </Text>
                   </RipplePressable>
                 );
@@ -670,7 +670,7 @@ export function FocusMobileTrigger() {
                             styles.presetText,
                             { color: active ? colors.text : colors.muted },
                           ]}>
-                          {mins} мин
+                          {t('{n} мин', { n: mins })}
                         </Text>
                       </RipplePressable>
                     );
@@ -692,7 +692,10 @@ export function FocusMobileTrigger() {
 
               <View style={styles.statsFooterRow}>
                 <Text style={[styles.statsFooterText, { color: colors.muted }]}>
-                  Сегодня: {focus.stats.todayMinutes}/{focus.analytics.dailyGoalMinutes} мин ·
+                  {t('Сегодня: {done}/{goal} мин ·', {
+                    done: focus.stats.todayMinutes,
+                    goal: focus.analytics.dailyGoalMinutes,
+                  })}
                 </Text>
                 <AppIcon name={focus.analytics.stateMeta.icon} size={12} color={colors.muted} />
                 <Text style={[styles.statsFooterText, { color: colors.muted }]}>
@@ -757,7 +760,7 @@ export function FocusAbandonGuardModal() {
             {focus.analytics.currentCombo > 0
               ? t(', комбо (×{n}) сбросится', { n: focus.analytics.currentCombo })
               : ''}
-            , а дисциплина просядет.
+            {t(', а дисциплина просядет.')}
           </Text>
 
           <View style={styles.guardActions}>

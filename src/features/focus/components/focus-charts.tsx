@@ -61,7 +61,10 @@ export function DailyFocusBarChart({
         <View style={styles.cardTitleCol}>
           <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Фокус по дням')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
-            {formatDurationCompact(totalRangeMinutes)} за {range} дн.
+            {t('{time} за {n} дн.', {
+              time: formatDurationCompact(totalRangeMinutes),
+              n: range,
+            })}
             {totalRangeAbandoned > 0 ? `${t(' · {n} срыв.', { n: totalRangeAbandoned })}` : ''}
           </Text>
         </View>
@@ -85,7 +88,7 @@ export function DailyFocusBarChart({
                     styles.rangePillText,
                     { color: active ? colors.text : colors.muted },
                   ]}>
-                  {days}д
+                  {t('{n}д', { n: days })}
                 </Text>
               </RipplePressable>
             );
@@ -101,7 +104,7 @@ export function DailyFocusBarChart({
           </Text>
           <View style={styles.dayInspectMeta}>
             <Text style={[styles.dayInspectVal, { color: colors.text }]}>
-              {activeBucket.completedMinutes}м
+              {t('{n}м', { n: activeBucket.completedMinutes })}
             </Text>
             <View style={styles.dayInspectIconStat}>
               <AppIcon name="check" size={11} color={colors.success} />
@@ -118,7 +121,9 @@ export function DailyFocusBarChart({
               </View>
             ) : null}
             <Text style={[styles.dayInspectSub, { color: colors.muted }]}>
-              ({Math.min(999, Math.round((activeBucket.completedMinutes / goal) * 100))}% цели)
+              {t('({n}% цели)', {
+                n: Math.min(999, Math.round((activeBucket.completedMinutes / goal) * 100)),
+              })}
             </Text>
           </View>
         </View>
@@ -271,7 +276,7 @@ export function DailyFocusBarChart({
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: colors.success }]} />
           <Text style={[styles.legendText, { color: colors.muted }]}>
-            Цель ({goal}м)
+            {t('Цель ({n}м)', { n: goal })}
           </Text>
         </View>
         <View style={styles.legendItem}>
@@ -411,13 +416,13 @@ export function DisciplineDonutCard({
             <View style={styles.donutLegendRow}>
               <View style={[styles.legendDot, { backgroundColor: colors.success }]} />
               <Text style={[styles.donutLegendText, { color: colors.text }]}>
-                {analytics.totalCompletedSessions} зав.
+                {t('{n} зав.', { n: analytics.totalCompletedSessions })}
               </Text>
             </View>
             <View style={styles.donutLegendRow}>
               <View style={[styles.legendDot, { backgroundColor: colors.danger }]} />
               <Text style={[styles.donutLegendText, { color: colors.text }]}>
-                {analytics.totalAbandonedSessions} срыв.
+                {t('{n} срыв.', { n: analytics.totalAbandonedSessions })}
               </Text>
             </View>
           </View>
@@ -672,7 +677,10 @@ export function FocusHeatmapCard({
         <View style={styles.cardTitleCol}>
           <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Ритм за 28 дней')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>
-            Активных дней: {activeDaysCount} из 28 · Лучшая серия: {analytics.bestDayStreak} дн.
+            {t('Активных дней: {days} из 28 · Лучшая серия: {streak} дн.', {
+              days: activeDaysCount,
+              streak: analytics.bestDayStreak,
+            })}
           </Text>
         </View>
       </View>

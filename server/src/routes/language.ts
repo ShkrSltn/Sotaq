@@ -13,7 +13,7 @@ import {
 } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
-import { apiError } from '../i18n/index.js';
+import { apiError, resolveLocale, t } from '../i18n/index.js';
 
 const languageRouter = new Hono<AppEnv>();
 languageRouter.use('*', requireAuth, requireFeature('language'));
@@ -27,7 +27,7 @@ async function assertLanguageOwner(languageId: string, userId: string): Promise<
   return Boolean(row);
 }
 
-async function ensureDefaultLang(userId: string) {
+async function ensureDefaultLang(userId: string, locale: ReturnType<typeof resolveLocale> = 'ru') {
   const existing = await db
     .select()
     .from(languages)
@@ -42,7 +42,7 @@ async function ensureDefaultLang(userId: string) {
       id: createId(),
       userId,
       code: 'en',
-      name: 'Английский',
+      name: t(locale, 'Английский'),
       nativeLang: 'ru',
       isDefault: true,
       position: 0,
@@ -55,7 +55,7 @@ async function ensureDefaultLang(userId: string) {
 
 languageRouter.get('/languages', async (c) => {
   const user = c.get('user');
-  const rows = await ensureDefaultLang(user.id);
+  const rows = await ensureDefaultLang(user.id, resolveLocale(c.req.header('accept-language')));
   return c.json({ languages: rows });
 });
 

@@ -283,7 +283,7 @@ function FlashcardStudyModalContent({
             </View>
 
             <Text style={[styles.counterText, { color: colors.muted }]}>
-              Осталось: {queue.length}
+              {t('Осталось: {n}', { n: queue.length })}
             </Text>
           </View>
 
@@ -330,7 +330,7 @@ function FlashcardStudyModalContent({
                         { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                       ])}>
                       <Text style={[styles.actionBtnText, { color: colors.text }]}>
-                        Повторить все ({words.length})
+                        {t('Повторить все ({n})', { n: words.length })}
                       </Text>
                     </RipplePressable>
                   ) : null}
@@ -365,7 +365,10 @@ function FlashcardStudyModalContent({
                         ]}
                       />
                       <Text style={[styles.statusLabel, { color: colors.muted }]}>
-                        {t(VOCAB_STATUS_META[currentWord.status].label)} · повторов: {currentWord.reviewCount}
+                        {t('{status} · повторов: {n}', {
+                status: t(VOCAB_STATUS_META[currentWord.status].label),
+                n: currentWord.reviewCount,
+              })}
                       </Text>
                     </View>
 

@@ -30,6 +30,7 @@ async function createBoardWithDefaults(
   title: string,
   icon = 'kanban',
   locale: AppLocale = 'ru',
+  accentColor: string | null = null,
 ) {
   const existing = await db.select().from(kanbanBoards).where(eq(kanbanBoards.userId, userId));
   const maxPos = existing.reduce((acc, b) => Math.max(acc, b.position), -1);
@@ -42,6 +43,7 @@ async function createBoardWithDefaults(
       userId,
       title,
       icon,
+      accentColor,
       position: maxPos + 1,
       createdAt: ts,
       updatedAt: ts,
@@ -129,6 +131,7 @@ kanbanRouter.post(
     z.object({
       title: z.string().trim().min(1).max(80),
       icon: z.string().trim().min(1).max(40).optional(),
+      accentColor: z.string().trim().max(20).nullable().optional(),
     }),
   ),
   async (c) => {
@@ -139,6 +142,7 @@ kanbanRouter.post(
       body.title,
       body.icon ?? 'kanban',
       resolveLocale(c.req.header('accept-language')),
+      body.accentColor ?? null,
     );
     return c.json({ board }, 201);
   },
@@ -151,6 +155,7 @@ kanbanRouter.patch(
     z.object({
       title: z.string().trim().min(1).max(80).optional(),
       icon: z.string().trim().min(1).max(40).optional(),
+      accentColor: z.string().trim().max(20).nullable().optional(),
     }),
   ),
   async (c) => {
@@ -161,6 +166,7 @@ kanbanRouter.patch(
     const patch: Partial<typeof kanbanBoards.$inferInsert> = { updatedAt: nowIso() };
     if (body.title !== undefined) patch.title = body.title;
     if (body.icon !== undefined) patch.icon = body.icon;
+    if (body.accentColor !== undefined) patch.accentColor = body.accentColor;
 
     const [updated] = await db
       .update(kanbanBoards)

@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/app-icon';
-import { t, tStored, useLocale } from '@/i18n';
+import { t, tStored } from '@/i18n';
 
 export type KanbanPriority = 'low' | 'medium' | 'high';
 
@@ -36,10 +36,24 @@ export type KanbanBoardRecord = {
   userId: string | null;
   title: string;
   icon: IconName;
+  accentColor?: string | null;
   position: number;
   createdAt: string;
   updatedAt: string;
 };
+
+/** Warm, cozy ambient tint presets for distinguishing Kanban boards at a glance. */
+export const KANBAN_BOARD_WARM_ACCENTS: readonly { label: string; color: string | null }[] = [
+  { label: 'Без оттенка', color: null },
+  { label: 'Янтарь', color: '#E59A3C' },
+  { label: 'Терракота', color: '#D96B4F' },
+  { label: 'Мёд', color: '#D4A359' },
+  { label: 'Коралл', color: '#E07A7A' },
+  { label: 'Олива', color: '#84A96A' },
+  { label: 'Корица', color: '#B07D62' },
+  { label: 'Слива', color: '#B288C0' },
+  { label: 'Шалфей', color: '#4EA8A2' },
+] as const;
 
 export type KanbanColumnRecord = {
   id: string;

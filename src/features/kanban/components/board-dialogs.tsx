@@ -20,6 +20,7 @@ import {
   DEFAULT_BOARD_COLOR_PRESETS,
   hexWithAlpha,
   KANBAN_BOARD_ICONS,
+  KANBAN_BOARD_WARM_ACCENTS,
   type KanbanBoardColorDraft,
   type KanbanBoardColorRecord,
   type KanbanColumnRecord,
@@ -40,10 +41,16 @@ type BoardDialogProps = {
   mode: 'create' | 'edit';
   initialTitle: string;
   initialIcon?: IconName;
+  initialAccentColor?: string | null;
   initialColors: KanbanBoardColorRecord[];
   canDelete: boolean;
   onClose: () => void;
-  onSubmit: (title: string, colors: KanbanBoardColorDraft[], icon: IconName) => Promise<void>;
+  onSubmit: (
+    title: string,
+    colors: KanbanBoardColorDraft[],
+    icon: IconName,
+    accentColor: string | null,
+  ) => Promise<void>;
   onDelete?: () => Promise<void>;
 };
 
@@ -59,6 +66,7 @@ function BoardDialogContent({
   mode,
   initialTitle,
   initialIcon = 'kanban',
+  initialAccentColor = null,
   initialColors,
   canDelete,
   onClose,
@@ -70,6 +78,7 @@ function BoardDialogContent({
   const colors = useThemeColors();
   const [title, setTitle] = useState(initialTitle);
   const [icon, setIcon] = useState<IconName>(() => resolveBoardIcon(initialIcon));
+  const [accentColor, setAccentColor] = useState<string | null>(initialAccentColor ?? null);
   const [colorRows, setColorRows] = useState<BoardColorRowState[]>(() =>
     initialColors.map((item, idx) => ({
       localKey: item.id || `init-${idx}`,
@@ -141,7 +150,7 @@ function BoardDialogContent({
         name: row.name.trim(),
         color: row.color,
       }));
-      await onSubmit(trimmed, drafts, icon);
+      await onSubmit(trimmed, drafts, icon, accentColor);
       onClose();
     } finally {
       setSubmitting(false);
@@ -203,8 +212,16 @@ function BoardDialogContent({
                   styles.boardTitleInputRow,
                   { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                 ]}>
-                <View style={[styles.boardIconPreview, { backgroundColor: colors.surface }]}>
-                  <AppIcon name={icon} size="sm" color={colors.text} />
+                <View
+                  style={[
+                    styles.boardIconPreview,
+                    {
+                      backgroundColor: accentColor
+                        ? hexWithAlpha(accentColor, 0.18)
+                        : colors.surface,
+                    },
+                  ]}>
+                  <AppIcon name={icon} size="sm" color={accentColor ?? colors.text} />
                 </View>
                 <TextInput
                   value={title}
@@ -240,6 +257,38 @@ function BoardDialogContent({
                         size="sm"
                         color={selected ? colors.accentText : colors.muted}
                       />
+                    </RipplePressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+                {t('Оттенок доски')}
+              </Text>
+              <View style={styles.boardAccentRow}>
+                {KANBAN_BOARD_WARM_ACCENTS.map((preset) => {
+                  const selected =
+                    (accentColor ?? null)?.toLowerCase() === (preset.color ?? null)?.toLowerCase();
+                  return (
+                    <RipplePressable
+                      key={preset.label}
+                      accessibilityLabel={preset.label}
+                      onPress={() => setAccentColor(preset.color)}
+                      style={StyleSheet.flatten([
+                        styles.boardAccentSwatch,
+                        {
+                          backgroundColor: preset.color ?? colors.surfaceSubtle,
+                          borderColor: selected ? colors.text : colors.line,
+                          borderWidth: selected ? 2 : 1,
+                        },
+                      ])}>
+                      {preset.color === null ? (
+                        <AppIcon name="close" size={11} color={colors.muted} />
+                      ) : selected ? (
+                        <AppIcon name="check" size={11} color="#FFFFFF" strokeWidth={2.8} />
+                      ) : null}
                     </RipplePressable>
                   );
                 })}
@@ -872,6 +921,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
+  },
+  boardAccentRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    alignItems: 'center',
+  },
+  boardAccentSwatch: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   boardIconCell: {
     width: 36,

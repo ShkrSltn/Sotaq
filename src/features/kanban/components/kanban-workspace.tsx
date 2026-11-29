@@ -628,12 +628,13 @@ export function KanbanWorkspace() {
     title: string,
     colorDrafts: KanbanBoardColorDraft[],
     icon: IconName,
+    accentColor: string | null,
   ) {
     if (boardDialog.mode === 'create') {
       if (!userId) {
         return;
       }
-      const created = await createBoard(db, userId, title, icon);
+      const created = await createBoard(db, userId, title, icon, accentColor);
       if (colorDrafts.length > 0) {
         await saveBoardColors(db, created.id, colorDrafts);
       }
@@ -641,7 +642,7 @@ export function KanbanWorkspace() {
       await refreshBoard(created.id);
       toast.show({ title: t('Доска создана'), description: title, tone: 'success' });
     } else if (activeBoardId) {
-      await updateBoard(db, activeBoardId, { title, icon });
+      await updateBoard(db, activeBoardId, { title, icon, accentColor });
       await saveBoardColors(db, activeBoardId, colorDrafts);
       await refreshBoard(activeBoardId);
       toast.show({ title: t('Настройки доски сохранены'), description: title, tone: 'success' });
@@ -860,9 +861,18 @@ export function KanbanWorkspace() {
     );
   });
 
+  const boardAccent = boardData.board.accentColor ?? null;
+
   return (
     <FadeIn>
-    <View style={[styles.screen, isDesktop ? styles.screenDesktop : styles.screenMobile]}>
+    <View
+      style={[
+        styles.screen,
+        isDesktop ? styles.screenDesktop : styles.screenMobile,
+        boardAccent
+          ? { backgroundColor: hexWithAlpha(boardAccent, colors.isDark ? 0.06 : 0.055) }
+          : null,
+      ]}>
       {/* Top Header: Desktop Toolbar vs Grouped Mobile Header + Underline Column Tabs */}
       {isDesktop ? (
         <View style={styles.toolbar}>
@@ -882,12 +892,27 @@ export function KanbanWorkspace() {
                 }}
                 style={StyleSheet.flatten([
                   styles.boardSwitcherBtn,
-                  {
-                    backgroundColor: boardMenuOpen ? colors.surfaceActive : colors.surface,
-                    borderColor: boardMenuOpen ? colors.text : colors.line,
-                  },
+                  boardAccent
+                    ? {
+                        backgroundColor: hexWithAlpha(
+                          boardAccent,
+                          boardMenuOpen ? 0.2 : colors.isDark ? 0.14 : 0.11,
+                        ),
+                        borderColor: hexWithAlpha(
+                          boardAccent,
+                          boardMenuOpen ? 0.55 : colors.isDark ? 0.36 : 0.32,
+                        ),
+                      }
+                    : {
+                        backgroundColor: boardMenuOpen ? colors.surfaceActive : colors.surface,
+                        borderColor: boardMenuOpen ? colors.text : colors.line,
+                      },
                 ])}>
-                <AppIcon name={boardData.board.icon} size="sm" color={colors.muted} />
+                <AppIcon
+                  name={boardData.board.icon}
+                  size="sm"
+                  color={boardAccent ?? colors.muted}
+                />
                 <Text
                   style={[styles.boardSwitcherTitle, { color: colors.text }]}
                   numberOfLines={1}>
@@ -961,7 +986,15 @@ export function KanbanWorkspace() {
           </View>
         </View>
       ) : (
-        <View style={[styles.mobileHeaderBlock, { borderBottomColor: colors.line }]}>
+        <View
+          style={[
+            styles.mobileHeaderBlock,
+            {
+              borderBottomColor: boardAccent
+                ? hexWithAlpha(boardAccent, colors.isDark ? 0.3 : 0.25)
+                : colors.line,
+            },
+          ]}>
           <View style={styles.mobileTopRow}>
             {mobileSearchOpen ? (
               <MobileSearchBar
@@ -997,6 +1030,11 @@ export function KanbanWorkspace() {
                           backgroundColor: boardMenuOpen ? colors.surfaceActive : 'transparent',
                         },
                       ])}>
+                      <AppIcon
+                        name={boardData.board.icon}
+                        size="sm"
+                        color={boardAccent ?? colors.muted}
+                      />
                       <Text
                         style={[styles.mobileBoardTitle, { color: colors.text }]}
                         numberOfLines={1}>
@@ -1315,6 +1353,7 @@ export function KanbanWorkspace() {
           <View style={styles.popoverList}>
             {boards.map((board) => {
               const active = board.id === activeBoardId;
+              const bAccent = board.accentColor ?? null;
               return (
                 <Pressable
                   key={board.id}
@@ -1325,7 +1364,11 @@ export function KanbanWorkspace() {
                   style={({ hovered }: { hovered?: boolean }) => [
                     styles.popoverRow,
                     active
-                      ? { backgroundColor: colors.surfaceActive }
+                      ? {
+                          backgroundColor: bAccent
+                            ? hexWithAlpha(bAccent, colors.isDark ? 0.16 : 0.12)
+                            : colors.surfaceActive,
+                        }
                       : hovered
                         ? { backgroundColor: colors.surfaceSubtle }
                         : null,
@@ -1333,14 +1376,16 @@ export function KanbanWorkspace() {
                   <AppIcon
                     name={board.icon}
                     size="xs"
-                    color={active ? colors.text : colors.muted}
+                    color={bAccent ?? (active ? colors.text : colors.muted)}
                   />
                   <Text
                     style={[styles.popoverLabel, { color: colors.text }]}
                     numberOfLines={1}>
                     {tStored(board.title)}
                   </Text>
-                  {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
+                  {active ? (
+                    <AppIcon name="check" size="xs" color={bAccent ?? colors.text} />
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -1426,6 +1471,7 @@ export function KanbanWorkspace() {
         mode={boardDialog.mode}
         initialTitle={boardDialog.mode === 'edit' ? boardData.board.title : ''}
         initialIcon={boardDialog.mode === 'edit' ? boardData.board.icon : 'kanban'}
+        initialAccentColor={boardDialog.mode === 'edit' ? (boardData.board.accentColor ?? null) : null}
         initialColors={boardDialog.mode === 'edit' ? boardColors : []}
         canDelete={boards.length > 1}
         onClose={() => setBoardDialog((prev) => ({ ...prev, open: false }))}

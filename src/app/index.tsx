@@ -1156,7 +1156,7 @@ export default function HomeScreen() {
                       ])}>
                       <AppIcon name={mod.icon} size="xs" color={colors.modules[mod.key]} />
                       <Text style={[styles.quickNavLabel, { color: colors.text }]}>
-                        {mod.shortTitle}
+                        {t(mod.shortTitle)}
                       </Text>
                     </RipplePressable>
                   ))}

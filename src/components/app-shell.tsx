@@ -347,7 +347,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <>
               <Text style={[styles.mobileSeparator, { color: colors.muted }]}>/</Text>
               <Text style={[styles.mobileSection, { color: colors.muted }]} numberOfLines={1}>
-                {currentFeature.shortTitle}
+                {t(currentFeature.shortTitle)}
               </Text>
             </>
           ) : null}

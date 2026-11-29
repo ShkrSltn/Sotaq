@@ -122,7 +122,7 @@ export function CreateRoadmapModal({ visible, colors, onClose, onCreate }: Props
               <TextInput
                 value={title}
                 onChangeText={setTitle}
-                placeholder={t('Напр. Похудеть до 78 кг или Немецкий B1')}
+                placeholder={t('Например: новый навык, проект или личная цель')}
                 placeholderTextColor={colors.muted}
                 style={[
                   styles.input,
@@ -136,7 +136,7 @@ export function CreateRoadmapModal({ visible, colors, onClose, onCreate }: Props
                   <TextInput
                     value={startValue}
                     onChangeText={setStartValue}
-                    placeholder="100 кг / A0"
+                    placeholder={t('Начало')}
                     placeholderTextColor={colors.muted}
                     style={[
                       styles.input,
@@ -149,7 +149,7 @@ export function CreateRoadmapModal({ visible, colors, onClose, onCreate }: Props
                   <TextInput
                     value={targetValue}
                     onChangeText={setTargetValue}
-                    placeholder="78 кг / B1"
+                    placeholder={t('Результат')}
                     placeholderTextColor={colors.muted}
                     style={[
                       styles.input,
@@ -169,7 +169,7 @@ export function CreateRoadmapModal({ visible, colors, onClose, onCreate }: Props
                     onChangeText={setAiGoalPrompt}
                     multiline
                     placeholder={t(
-                      'Напр. Вешу 100 кг, хочу 78 кг, могу готовить дома и ходить в зал 3 раза в неделю…',
+                      'Опишите вашу текущую точку, сроки и ограничения, чтобы ИИ построил стартовое дерево…',
                     )}
                     placeholderTextColor={colors.muted}
                     style={[

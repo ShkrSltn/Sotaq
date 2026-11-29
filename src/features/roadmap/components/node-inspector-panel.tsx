@@ -120,7 +120,7 @@ export function NodeInspectorPanel({
       {/* Compact Header */}
       <View style={[styles.header, { borderBottomColor: colors.line }]}>
         <Text style={[styles.headerTitle, { color: colors.muted }]}>
-          {isRoot ? t('Цель') : isMilestone ? 'Milestone' : t('Узел')}
+          {isRoot ? t('Цель') : isMilestone ? t('Веха') : t('Узел')}
         </Text>
         <View style={styles.headerActions}>
           {node ? (
@@ -195,7 +195,7 @@ export function NodeInspectorPanel({
             })}
 
             <RipplePressable
-              accessibilityLabel="Milestone"
+              accessibilityLabel={t('Веха')}
               onPress={() =>
                 void onUpdateNode(node.id, {
                   nodeType: isMilestone ? 'step' : 'milestone',
@@ -220,7 +220,7 @@ export function NodeInspectorPanel({
               value={startValue}
               onChangeText={setStartValue}
               onBlur={() => void saveText()}
-              placeholder="100 кг"
+              placeholder={t('Старт')}
               placeholderTextColor={colors.muted}
               style={[
                 styles.metricInput,
@@ -242,7 +242,7 @@ export function NodeInspectorPanel({
               value={targetValue}
               onChangeText={setTargetValue}
               onBlur={() => void saveText()}
-              placeholder="78 кг"
+              placeholder={t('Цель')}
               placeholderTextColor={colors.muted}
               style={[
                 styles.metricInput,

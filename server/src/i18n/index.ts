@@ -74,6 +74,16 @@ const EN: Record<string, string> = {
   'Задачи · {name}': 'Tasks · {name}',
   'Доска': 'Board',
   '{board} · {column}': '{board} · {column}',
+  'Слишком много AI-запросов для карты пути. Подождите немного.':
+    'Too many roadmap AI requests. Wait a moment.',
+  'Дорожная карта не найдена': 'Roadmap not found',
+  'Узел не найден': 'Node not found',
+  'Нельзя сделать узел родителем самого себя': 'A node cannot be its own parent',
+  'Нельзя перенести узел в собственного потомка': 'A node cannot be moved into its own descendant',
+  'ИИ-помощник отключён для этой карты': 'The AI helper is off for this roadmap',
+  'Добавьте OpenAI API-ключ в Настройках.': 'Add an OpenAI API key in Settings.',
+  'Не удалось сгенерировать дорожную карту.': 'Could not generate the roadmap.',
+  'Не удалось получить подсказки от ИИ.': 'Could not get suggestions from the AI.',
 };
 
 const TR: Record<string, string> = {
@@ -147,6 +157,16 @@ const TR: Record<string, string> = {
   'Задачи · {name}': 'Görevler · {name}',
   'Доска': 'Pano',
   '{board} · {column}': '{board} · {column}',
+  'Слишком много AI-запросов для карты пути. Подождите немного.':
+    'Yol haritası için çok fazla yapay zeka isteği. Biraz bekleyin.',
+  'Дорожная карта не найдена': 'Yol haritası bulunamadı',
+  'Узел не найден': 'Düğüm bulunamadı',
+  'Нельзя сделать узел родителем самого себя': 'Bir düğüm kendi üst öğesi olamaz',
+  'Нельзя перенести узел в собственного потомка': 'Bir düğüm kendi alt öğesine taşınamaz',
+  'ИИ-помощник отключён для этой карты': 'Bu harita için yapay zeka yardımcısı kapalı',
+  'Добавьте OpenAI API-ключ в Настройках.': 'Ayarlara bir OpenAI API anahtarı ekleyin.',
+  'Не удалось сгенерировать дорожную карту.': 'Yol haritası oluşturulamadı.',
+  'Не удалось получить подсказки от ИИ.': 'Yapay zekadan öneri alınamadı.',
 };
 
 export function resolveLocale(header: string | undefined): AppLocale {
@@ -210,7 +230,7 @@ export function t(
 export function apiError(
   c: Context,
   source: string,
-  status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 503,
+  status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 500 | 502 | 503,
   params?: Record<string, string | number>,
 ) {
   const locale = resolveLocale(c.req.header('accept-language'));

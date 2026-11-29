@@ -8,6 +8,7 @@ import { roadmapNodes, roadmaps, userAiSettings } from '../db/schema.js';
 import { decryptSecret } from '../lib/crypto.js';
 import { createId, nowIso } from '../lib/id.js';
 import { callOpenAiJson, DEFAULT_OPENAI_MODEL, OpenAiRequestError } from '../lib/openai.js';
+import { apiError } from '../i18n/index.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rate-limit.js';
 
@@ -217,7 +218,7 @@ roadmapsRouter.patch(
       .returning();
 
     if (!updated) {
-      return c.json({ error: 'Дорожная карта не найдена' }, 404);
+      return apiError(c, 'Дорожная карта не найдена', 404);
     }
     return c.json({ roadmap: updated });
   },
@@ -245,7 +246,7 @@ roadmapsRouter.get('/:id/nodes', async (c) => {
     .limit(1);
 
   if (!map) {
-    return c.json({ error: 'Дорожная карта не найдена' }, 404);
+    return apiError(c, 'Дорожная карта не найдена', 404);
   }
 
   const nodes = await db
@@ -284,7 +285,7 @@ roadmapsRouter.post(
       .limit(1);
 
     if (!map) {
-      return c.json({ error: 'Дорожная карта не найдена' }, 404);
+      return apiError(c, 'Дорожная карта не найдена', 404);
     }
 
     const siblings = await db
@@ -349,13 +350,13 @@ roadmapsRouter.patch(
       .limit(1);
 
     if (!existing) {
-      return c.json({ error: 'Узел не найден' }, 404);
+      return apiError(c, 'Узел не найден', 404);
     }
 
     // Prevent circular parent assignment
     if (body.parentId !== undefined && body.parentId !== null) {
       if (body.parentId === nodeId) {
-        return c.json({ error: 'Нельзя сделать узел родителем самого себя' }, 400);
+        return apiError(c, 'Нельзя сделать узел родителем самого себя', 400);
       }
       const allMapNodes = await db
         .select({ id: roadmapNodes.id, parentId: roadmapNodes.parentId })
@@ -365,7 +366,7 @@ roadmapsRouter.patch(
       let cursor: string | null | undefined = body.parentId;
       while (cursor) {
         if (cursor === nodeId) {
-          return c.json({ error: 'Нельзя перенести узел в собственного потомка' }, 400);
+          return apiError(c, 'Нельзя перенести узел в собственного потомка', 400);
         }
         cursor = parentById.get(cursor);
       }
@@ -404,7 +405,7 @@ roadmapsRouter.delete('/nodes/:nodeId', async (c) => {
     .limit(1);
 
   if (!target) {
-    return c.json({ error: 'Узел не найден' }, 404);
+    return apiError(c, 'Узел не найден', 404);
   }
 
   // Delete node and all its descendants recursively
@@ -459,15 +460,15 @@ roadmapsRouter.post(
       .limit(1);
 
     if (!map) {
-      return c.json({ error: 'Дорожная карта не найдена' }, 404);
+      return apiError(c, 'Дорожная карта не найдена', 404);
     }
     if (!map.aiAssistEnabled) {
-      return c.json({ error: 'ИИ-помощник отключён для этой карты' }, 400);
+      return apiError(c, 'ИИ-помощник отключён для этой карты', 400);
     }
 
     const cfg = await resolveUserAiConfig(user.id);
     if (!cfg) {
-      return c.json({ error: 'Добавьте OpenAI API-ключ в Настройках.' }, 400);
+      return apiError(c, 'Добавьте OpenAI API-ключ в Настройках.', 400);
     }
 
     try {
@@ -475,7 +476,7 @@ roadmapsRouter.post(
         apiKey: cfg.apiKey,
         model: cfg.model,
         systemPrompt: `You are a practical personal coach and roadmap architect. Return ONLY a JSON object with key "nodes": an array of 3-4 top-level items representing a clear tree roadmap.
-Each item has: "title" (concise string, max 60 chars), "description" (1 short practical sentence), "nodeType" ("branch" | "step" | "milestone"), optional "milestoneLabel" (short badge like "A1" or "85 кг" for milestones), optional "color" (hex like "#10B981", "#3B82F6", "#F59E0B", "#EC4899", "#8B5CF6"), and optional "children" (array of 2-4 child nodes).
+Each item has: "title" (concise string, max 60 chars), "description" (1 short practical sentence), "nodeType" ("branch" | "step" | "milestone"), optional "milestoneLabel" (short badge like "Stage 1" or "Goal" for milestones), optional "color" (hex like "#10B981", "#3B82F6", "#F59E0B", "#EC4899", "#8B5CF6"), and optional "children" (array of 2-4 child nodes).
 Respond in the same language as the user's goal. Include at least 2 realistic milestones.`,
         userPrompt: `Goal: "${map.title}". Current -> Target: "${map.startValue || 'start'}" -> "${map.targetValue || 'goal'}". Details: "${goalPrompt}"`,
         maxCompletionTokens: 1600,
@@ -497,7 +498,7 @@ Respond in the same language as the user's goal. Include at least 2 realistic mi
       if (err instanceof OpenAiRequestError) {
         return c.json({ error: err.message }, err.status as 400 | 401 | 429 | 502 | 504);
       }
-      return c.json({ error: 'Не удалось сгенерировать дорожную карту.' }, 502);
+      return apiError(c, 'Не удалось сгенерировать дорожную карту.', 502);
     }
   },
 );
@@ -524,15 +525,15 @@ roadmapsRouter.post(
       .limit(1);
 
     if (!map) {
-      return c.json({ error: 'Дорожная карта не найдена' }, 404);
+      return apiError(c, 'Дорожная карта не найдена', 404);
     }
     if (!map.aiAssistEnabled) {
-      return c.json({ error: 'ИИ-помощник отключён для этой карты' }, 400);
+      return apiError(c, 'ИИ-помощник отключён для этой карты', 400);
     }
 
     const cfg = await resolveUserAiConfig(user.id);
     if (!cfg) {
-      return c.json({ error: 'Добавьте OpenAI API-ключ в Настройках.' }, 400);
+      return apiError(c, 'Добавьте OpenAI API-ключ в Настройках.', 400);
     }
 
     const existingNodes = await db
@@ -587,7 +588,7 @@ Existing nodes:\n${summary || '(empty)'}`,
       if (err instanceof OpenAiRequestError) {
         return c.json({ error: err.message }, err.status as 400 | 401 | 429 | 502 | 504);
       }
-      return c.json({ error: 'Не удалось получить подсказки от ИИ.' }, 502);
+      return apiError(c, 'Не удалось получить подсказки от ИИ.', 502);
     }
   },
 );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
+import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
@@ -122,6 +123,7 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
 
   const [thoughtDraft, setThoughtDraft] = useState('');
   const [thoughtSaved, setThoughtSaved] = useState(false);
+  const [mobileThoughtOpen, setMobileThoughtOpen] = useState(false);
   const [completingTask, setCompletingTask] = useState(false);
 
   const isFlowFocus = focus.mode === 'focus' && focus.timerStyle === 'flowtime';
@@ -150,6 +152,7 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
     const clean = thoughtDraft.trim();
     if (!clean || !userId) return;
     setThoughtDraft('');
+    setMobileThoughtOpen(false);
     await createTodo(db, userId, {
       title: '',
       notes: clean,
@@ -645,33 +648,115 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
       )}
 
       {/* Bottom Distraction Scratchpad ("Парковка мыслей" → Быстрые заметки) */}
-      <View style={styles.scratchpadWrap}>
-        <View style={[styles.scratchpadRow, { borderBottomColor: withAlpha(colors.line, 0.8) }]}>
-          <AppIcon name="bookmark" size={14} color={thoughtSaved ? colors.success : colors.muted} />
-          <TextInput
-            value={thoughtDraft}
-            onChangeText={setThoughtDraft}
-            onSubmitEditing={handleParkThought}
-            placeholder={t('Пришла мысль? Запиши и нажми Enter — улетит в Быстрые заметки…')}
-            placeholderTextColor={withAlpha(colors.muted, 0.75)}
-            returnKeyType="done"
+      <View style={[styles.scratchpadWrap, !isDesktop ? styles.scratchpadWrapMobile : null]}>
+        {isDesktop ? (
+          <View style={[styles.scratchpadRow, { borderBottomColor: withAlpha(colors.line, 0.8) }]}>
+            <AppIcon
+              name="bookmark"
+              size={14}
+              color={thoughtSaved ? colors.success : colors.muted}
+            />
+            <TextInput
+              value={thoughtDraft}
+              onChangeText={setThoughtDraft}
+              onSubmitEditing={handleParkThought}
+              placeholder={t('Пришла мысль? Запиши и нажми Enter — улетит в Быстрые заметки…')}
+              placeholderTextColor={withAlpha(colors.muted, 0.75)}
+              returnKeyType="done"
+              style={[
+                styles.scratchpadInput,
+                { color: colors.text },
+                Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
+              ]}
+            />
+            {thoughtSaved ? (
+              <Text style={[styles.scratchpadSaved, { color: colors.success }]}>
+                ✓ {t('Заметки')}
+              </Text>
+            ) : thoughtDraft.trim().length > 0 ? (
+              <Pressable onPress={handleParkThought} style={styles.scratchpadEnterBtn}>
+                <Text style={[styles.scratchpadEnterText, { color: colors.muted }]}>↵</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => setMobileThoughtOpen(true)}
             style={[
-              styles.scratchpadInput,
-              { color: colors.text },
-              Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
-            ]}
-          />
-          {thoughtSaved ? (
-            <Text style={[styles.scratchpadSaved, { color: colors.success }]}>
-              ✓ {t('Заметки')}
+              styles.mobileThoughtTrigger,
+              { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+            ]}>
+            <AppIcon
+              name="bookmark"
+              size={13}
+              color={thoughtSaved ? colors.success : colors.muted}
+            />
+            <Text
+              style={[
+                styles.mobileThoughtTriggerText,
+                { color: thoughtSaved ? colors.success : colors.muted },
+              ]}
+              numberOfLines={1}>
+              {thoughtSaved ? `✓ ${t('Заметка сохранена')}` : t('Записать мысль…')}
             </Text>
-          ) : thoughtDraft.trim().length > 0 ? (
-            <Pressable onPress={handleParkThought} style={styles.scratchpadEnterBtn}>
-              <Text style={[styles.scratchpadEnterText, { color: colors.muted }]}>↵</Text>
-            </Pressable>
-          ) : null}
-        </View>
+          </Pressable>
+        )}
       </View>
+
+      {/* Mobile Keyboard-Safe Bottom Sheet for Distraction Scratchpad */}
+      <Modal
+        visible={mobileThoughtOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMobileThoughtOpen(false)}>
+        <KeyboardAvoidingModalView style={styles.thoughtModalRoot}>
+          <Pressable
+            style={styles.thoughtModalBackdrop}
+            onPress={() => setMobileThoughtOpen(false)}
+          />
+          <View
+            style={[
+              styles.thoughtModalSheet,
+              { backgroundColor: colors.surface, borderColor: colors.line },
+            ]}>
+            <View style={styles.thoughtModalHeader}>
+              <AppIcon name="bookmark" size={14} color={accentColor} />
+              <Text style={[styles.thoughtModalTitle, { color: colors.text }]}>
+                {t('Быстрые заметки')}
+              </Text>
+            </View>
+            <View style={styles.thoughtModalRow}>
+              <TextInput
+                value={thoughtDraft}
+                onChangeText={setThoughtDraft}
+                onSubmitEditing={handleParkThought}
+                autoFocus
+                placeholder={t('Записать мысль…')}
+                placeholderTextColor={colors.muted}
+                returnKeyType="done"
+                style={[
+                  styles.thoughtModalInput,
+                  {
+                    color: colors.text,
+                    backgroundColor: colors.surfaceSubtle,
+                    borderColor: colors.line,
+                  },
+                ]}
+              />
+              <RipplePressable
+                disabled={thoughtDraft.trim().length === 0}
+                onPress={handleParkThought}
+                style={StyleSheet.flatten([
+                  styles.thoughtModalSaveBtn,
+                  { backgroundColor: colors.accent },
+                  thoughtDraft.trim().length === 0 ? styles.thoughtModalDisabled : null,
+                ])}>
+                <AppIcon name="check" size="xs" color={colors.accentText} />
+              </RipplePressable>
+            </View>
+          </View>
+        </KeyboardAvoidingModalView>
+      </Modal>
     </View>
   );
 }
@@ -705,8 +790,8 @@ const styles = StyleSheet.create({
     paddingTop: 18,
   },
   topControlsMobile: {
-    gap: 6,
-    paddingTop: 8,
+    gap: 4,
+    paddingTop: 6,
   },
   dimmedControls: {
     opacity: 0.45,
@@ -780,8 +865,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   clockCenterMobile: {
-    paddingVertical: 4,
-    gap: 8,
+    paddingVertical: 2,
+    gap: 6,
   },
   upperSlot: {
     height: 106,
@@ -789,7 +874,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   upperSlotMobile: {
-    height: 62,
+    height: 48,
   },
   subMetaSlot: {
     height: 32,
@@ -1062,6 +1147,71 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignSelf: 'center',
     paddingTop: 12,
+  },
+  scratchpadWrapMobile: {
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  mobileThoughtTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 38,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  mobileThoughtTriggerText: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  thoughtModalRoot: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  thoughtModalBackdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+  },
+  thoughtModalSheet: {
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: 10,
+  },
+  thoughtModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  thoughtModalTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  thoughtModalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  thoughtModalInput: {
+    flex: 1,
+    height: 42,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    fontSize: 14,
+  },
+  thoughtModalSaveBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thoughtModalDisabled: {
+    opacity: 0.4,
   },
   scratchpadRow: {
     flexDirection: 'row',

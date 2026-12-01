@@ -141,8 +141,8 @@ export function FlipClock({
   const ss = seconds ?? "00";
 
   const mobileDialSize = Math.min(
-    224,
-    Math.max(172, Math.round(Math.min(winW - 48, winH * 0.28))),
+    308,
+    Math.max(244, Math.round(Math.min(winW - 40, winH * 0.39))),
   );
   const dialSize = isDesktop ? 356 : mobileDialSize;
   const center = dialSize / 2;

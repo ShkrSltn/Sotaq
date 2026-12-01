@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 
 import { db } from '../db/index.js';
 import {
+  analyzedSentences,
   habitLogs,
   habits,
   kanbanBoardColors,
@@ -11,6 +12,8 @@ import {
   kanbanColumns,
   languages,
   notePages,
+  roadmapNodes,
+  roadmaps,
   todoLists,
   todos,
   vocabWords,
@@ -28,14 +31,27 @@ function getTodayKey(): string {
   return `${y}-${m}-${d}`;
 }
 
+function addDaysToKey(dateKey: string, days: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, (d || 1) + days));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
 homeRouter.get('/', async (c) => {
   const user = c.get('user');
   const today = c.req.query('todayKey') || getTodayKey();
+  const weekEnd = addDaysToKey(today, 7);
+
   const canTodos = c.req.query('todos') !== '0';
   const canKanban = c.req.query('kanban') !== '0';
   const canHabits = c.req.query('habits') !== '0';
   const canNotes = c.req.query('notes') !== '0';
   const canLanguage = c.req.query('language') !== '0';
+  const canCalendar = c.req.query('calendar') !== '0';
+  const canRoadmap = c.req.query('roadmap') !== '0';
 
   const planItems: Record<string, unknown>[] = [];
   const completedTodayItems: Record<string, unknown>[] = [];
@@ -44,7 +60,14 @@ homeRouter.get('/', async (c) => {
   let todayTotalTasks = 0;
   let defaultTodoListId: string | null = null;
 
-  if (canTodos) {
+  let totalActiveTodos = 0;
+  let nextTodoItem: { id: string; title: string } | null = null;
+
+  let calendarTodayCount = 0;
+  let calendarUpcomingWeekCount = 0;
+  let calendarNextTitle: string | null = null;
+
+  if (canTodos || canCalendar) {
     const [lists, todoRows] = await Promise.all([
       db
         .select()
@@ -62,6 +85,24 @@ homeRouter.get('/', async (c) => {
     const listMap = new Map(lists.map((l) => [l.id, l.title]));
 
     for (const t of todoRows) {
+      if (!t.isDone) {
+        totalActiveTodos += 1;
+        if (!nextTodoItem) {
+          nextTodoItem = { id: t.id, title: t.title };
+        }
+      }
+
+      if (t.dueDate && !t.isDone) {
+        if (t.dueDate <= today) {
+          calendarTodayCount += 1;
+          if (!calendarNextTitle) calendarNextTitle = t.title;
+        } else if (t.dueDate <= weekEnd) {
+          calendarUpcomingWeekCount += 1;
+          if (!calendarNextTitle) calendarNextTitle = t.title;
+        }
+      }
+
+      if (!canTodos) continue;
       const isDueTodayOrPast = Boolean(t.dueDate && t.dueDate <= today);
       if (!isDueTodayOrPast) continue;
 
@@ -86,15 +127,26 @@ homeRouter.get('/', async (c) => {
         completedTodayItems.push(item);
       } else {
         planItems.push(item);
+        // Prefer a due-today todo as the quick next todo
+        nextTodoItem = { id: t.id, title: t.title };
       }
     }
   }
 
-  if (canKanban) {
+  let kanbanSummary: {
+    boardCount: number;
+    activeBoardName: string | null;
+    activeCardsCount: number;
+    dueTodayCount: number;
+  } | null = null;
+
+  if (canKanban || canCalendar) {
     const boards = await db
       .select()
       .from(kanbanBoards)
-      .where(eq(kanbanBoards.userId, user.id));
+      .where(eq(kanbanBoards.userId, user.id))
+      .orderBy(asc(kanbanBoards.position), asc(kanbanBoards.createdAt));
+
     if (boards.length > 0) {
       const boardIds = boards.map((b) => b.id);
       const [cols, colors, cards] = await Promise.all([
@@ -105,10 +157,28 @@ homeRouter.get('/', async (c) => {
       const colMap = new Map(cols.map((col) => [col.id, col]));
       const colorMap = new Map(colors.map((cl) => [cl.id, cl]));
 
+      let activeCardsCount = 0;
+      let dueTodayCount = 0;
+
       for (const card of cards) {
-        if (!card.dueDate || card.dueDate > today) continue;
         const col = colMap.get(card.columnId);
         const isDone = col?.isDoneColumn ?? false;
+        if (!isDone) {
+          activeCardsCount += 1;
+        }
+
+        if (card.dueDate && !isDone) {
+          if (card.dueDate <= today) {
+            dueTodayCount += 1;
+            calendarTodayCount += 1;
+            if (!calendarNextTitle) calendarNextTitle = card.title;
+          } else if (card.dueDate <= weekEnd) {
+            calendarUpcomingWeekCount += 1;
+            if (!calendarNextTitle) calendarNextTitle = card.title;
+          }
+        }
+
+        if (!canKanban || !card.dueDate || card.dueDate > today) continue;
         const proj = card.colorId ? colorMap.get(card.colorId) : undefined;
         const isOverdue = !isDone && card.dueDate < today;
         todayTotalTasks += 1;
@@ -132,6 +202,22 @@ homeRouter.get('/', async (c) => {
           planItems.push(item);
         }
       }
+
+      if (canKanban) {
+        kanbanSummary = {
+          boardCount: boards.length,
+          activeBoardName: boards[0]?.title ?? null,
+          activeCardsCount,
+          dueTodayCount,
+        };
+      }
+    } else if (canKanban) {
+      kanbanSummary = {
+        boardCount: 0,
+        activeBoardName: null,
+        activeCardsCount: 0,
+        dueTodayCount: 0,
+      };
     }
   }
 
@@ -167,14 +253,15 @@ homeRouter.get('/', async (c) => {
   }
 
   let recentNotes: Record<string, unknown>[] = [];
+  let totalNotesCount = 0;
   if (canNotes) {
     const pages = await db
       .select()
       .from(notePages)
       .where(eq(notePages.userId, user.id))
-      .orderBy(desc(notePages.updatedAt))
-      .limit(5);
-    recentNotes = pages.map((p) => ({
+      .orderBy(desc(notePages.updatedAt));
+    totalNotesCount = pages.length;
+    recentNotes = pages.slice(0, 5).map((p) => ({
       id: p.id,
       title: p.title,
       icon: p.icon,
@@ -192,10 +279,21 @@ homeRouter.get('/', async (c) => {
       .orderBy(desc(languages.isDefault), asc(languages.position));
     const activeLang = langs[0];
     if (activeLang) {
-      const words = await db
-        .select()
-        .from(vocabWords)
-        .where(and(eq(vocabWords.userId, user.id), eq(vocabWords.languageId, activeLang.id)));
+      const [words, sentRows] = await Promise.all([
+        db
+          .select()
+          .from(vocabWords)
+          .where(and(eq(vocabWords.userId, user.id), eq(vocabWords.languageId, activeLang.id))),
+        db
+          .select({ id: analyzedSentences.id })
+          .from(analyzedSentences)
+          .where(
+            and(
+              eq(analyzedSentences.userId, user.id),
+              eq(analyzedSentences.languageId, activeLang.id),
+            ),
+          ),
+      ]);
       const nowIsoStr = new Date().toISOString();
       const knownCount = words.filter((w) => w.status === 'known').length;
       const dueReviewCount = words.filter(
@@ -205,9 +303,72 @@ homeRouter.get('/', async (c) => {
       languageSummary = {
         languageId: activeLang.id,
         languageName: activeLang.name,
+        languageCode: activeLang.code,
         totalWords: words.length,
         knownCount,
         dueReviewCount,
+        sentenceCount: sentRows.length,
+      };
+    }
+  }
+
+  let roadmapSummary: {
+    roadmapCount: number;
+    activeTitle: string | null;
+    metricLabel: string;
+    progressPct: number;
+    totalNodes: number;
+    doneNodes: number;
+    nextStepTitle: string | null;
+  } | null = null;
+
+  if (canRoadmap) {
+    const maps = await db
+      .select()
+      .from(roadmaps)
+      .where(eq(roadmaps.userId, user.id))
+      .orderBy(asc(roadmaps.position), asc(roadmaps.createdAt));
+
+    const activeMap = maps[0];
+    if (activeMap) {
+      const nodes = await db
+        .select()
+        .from(roadmapNodes)
+        .where(and(eq(roadmapNodes.userId, user.id), eq(roadmapNodes.roadmapId, activeMap.id)))
+        .orderBy(asc(roadmapNodes.position), asc(roadmapNodes.createdAt));
+
+      const totalNodes = nodes.length;
+      const doneNodes = nodes.filter((n) => n.status === 'done').length;
+      const progressPct = totalNodes > 0 ? Math.round((doneNodes / totalNodes) * 100) : 0;
+      const nextStep =
+        nodes.find((n) => n.status === 'in_progress') ??
+        nodes.find((n) => n.status === 'todo') ??
+        null;
+      const metricLabel =
+        activeMap.startValue || activeMap.targetValue
+          ? [activeMap.currentValue || activeMap.startValue, activeMap.targetValue]
+              .filter(Boolean)
+              .join(' → ')
+          : '';
+
+      roadmapSummary = {
+        roadmapCount: maps.length,
+        activeTitle: activeMap.title,
+        metricLabel,
+        progressPct,
+        totalNodes,
+        doneNodes,
+        nextStepTitle: nextStep?.title ?? null,
+      };
+    } else {
+      roadmapSummary = {
+        roadmapCount: 0,
+        activeTitle: null,
+        metricLabel: '',
+        progressPct: 0,
+        totalNodes: 0,
+        doneNodes: 0,
+        nextStepTitle: null,
       };
     }
   }
@@ -219,9 +380,21 @@ homeRouter.get('/', async (c) => {
     todayCompletedTasks,
     todayTotalTasks,
     defaultTodoListId,
+    totalActiveTodos,
+    nextTodoItem,
+    kanbanSummary,
+    calendarSummary: canCalendar
+      ? {
+          todayCount: calendarTodayCount,
+          upcomingWeekCount: calendarUpcomingWeekCount,
+          nextTitle: calendarNextTitle,
+        }
+      : null,
     habits: habitsOut,
     recentNotes,
+    totalNotesCount,
     languageSummary,
+    roadmapSummary,
   });
 });
 

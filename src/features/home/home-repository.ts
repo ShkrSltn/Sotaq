@@ -35,6 +35,30 @@ export type HomeLanguageSummary = {
   totalWords: number;
   dueReviewCount: number;
   knownCount: number;
+  sentenceCount: number;
+};
+
+export type HomeKanbanSummary = {
+  boardCount: number;
+  activeBoardName: string | null;
+  activeCardsCount: number;
+  dueTodayCount: number;
+};
+
+export type HomeCalendarSummary = {
+  todayCount: number;
+  upcomingWeekCount: number;
+  nextTitle: string | null;
+};
+
+export type HomeRoadmapSummary = {
+  roadmapCount: number;
+  activeTitle: string | null;
+  metricLabel: string;
+  progressPct: number;
+  totalNodes: number;
+  doneNodes: number;
+  nextStepTitle: string | null;
 };
 
 export type HomeDashboardData = {
@@ -44,9 +68,15 @@ export type HomeDashboardData = {
   todayCompletedTasks: number;
   todayTotalTasks: number;
   defaultTodoListId: string | null;
+  totalActiveTodos: number;
+  nextTodoItem: { id: string; title: string } | null;
+  kanbanSummary: HomeKanbanSummary | null;
+  calendarSummary: HomeCalendarSummary | null;
   habits: HabitWithStats[];
   recentNotes: HomeRecentNote[];
+  totalNotesCount: number;
   languageSummary: HomeLanguageSummary | null;
+  roadmapSummary: HomeRoadmapSummary | null;
 };
 
 export type HomePermissions = {
@@ -55,6 +85,8 @@ export type HomePermissions = {
   habits: boolean;
   notes: boolean;
   language: boolean;
+  calendar: boolean;
+  roadmap: boolean;
 };
 
 type RawHomePlanItem = {
@@ -76,6 +108,10 @@ type RawHomeResponse = {
   todayCompletedTasks: number;
   todayTotalTasks: number;
   defaultTodoListId: string | null;
+  totalActiveTodos?: number;
+  nextTodoItem?: { id: string; title: string } | null;
+  kanbanSummary?: HomeKanbanSummary | null;
+  calendarSummary?: HomeCalendarSummary | null;
   habits: {
     id: string;
     title: string;
@@ -85,13 +121,17 @@ type RawHomeResponse = {
     completedDates: string[];
   }[];
   recentNotes: HomeRecentNote[];
+  totalNotesCount?: number;
   languageSummary: {
     languageId: string;
     languageName: string;
+    languageCode?: string;
     totalWords: number;
     knownCount: number;
     dueReviewCount: number;
+    sentenceCount?: number;
   } | null;
+  roadmapSummary?: HomeRoadmapSummary | null;
 };
 
 function mapPlanItem(raw: RawHomePlanItem): HomePlanItem {
@@ -123,6 +163,8 @@ export async function loadHomeDashboard(
     habits: perms.habits ? '1' : '0',
     notes: perms.notes ? '1' : '0',
     language: perms.language ? '1' : '0',
+    calendar: perms.calendar ? '1' : '0',
+    roadmap: perms.roadmap ? '1' : '0',
   });
 
   const raw = await apiClient.get<RawHomeResponse>(`/home?${qs.toString()}`);
@@ -157,13 +199,20 @@ export async function loadHomeDashboard(
     todayCompletedTasks: raw.todayCompletedTasks,
     todayTotalTasks: raw.todayTotalTasks,
     defaultTodoListId: raw.defaultTodoListId,
+    totalActiveTodos: raw.totalActiveTodos ?? raw.planItems.length,
+    nextTodoItem: raw.nextTodoItem ?? null,
+    kanbanSummary: raw.kanbanSummary ?? null,
+    calendarSummary: raw.calendarSummary ?? null,
     habits,
     recentNotes: raw.recentNotes,
+    totalNotesCount: raw.totalNotesCount ?? raw.recentNotes.length,
     languageSummary: raw.languageSummary
       ? {
           ...raw.languageSummary,
-          languageCode: '',
+          languageCode: raw.languageSummary.languageCode ?? '',
+          sentenceCount: raw.languageSummary.sentenceCount ?? 0,
         }
       : null,
+    roadmapSummary: raw.roadmapSummary ?? null,
   };
 }

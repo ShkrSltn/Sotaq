@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/app-icon';
-import { t, useLocale } from '@/i18n';
+import { t } from '@/i18n';
 
 export type FocusMode = 'focus' | 'short_break' | 'long_break';
 

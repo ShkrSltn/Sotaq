@@ -12,13 +12,8 @@ import {
   updateCard,
 } from '@/features/kanban/kanban-repository';
 import { type KanbanBoardData } from '@/features/kanban/types';
-import { t } from '@/i18n';
 import { apiClient } from '@/services/api-client';
-import {
-  ensureInitialTodoData,
-  loadTodoWorkspace,
-  updateTodo,
-} from '@/features/todos/todos-repository';
+import { updateTodo } from '@/features/todos/todos-repository';
 
 export async function listCalendarEvents(): Promise<CalendarEventRecord[]> {
   try {
@@ -71,10 +66,7 @@ export async function loadCalendarBundle(
   db: DbHandle,
   userId: string,
 ): Promise<CalendarDataBundle> {
-  await ensureInitialTodoData(db, userId);
-
-  const [todoData, boards, events] = await Promise.all([
-    loadTodoWorkspace(db, userId),
+  const [boards, events] = await Promise.all([
     listBoards(db, userId),
     listCalendarEvents(),
   ]);
@@ -90,28 +82,7 @@ export async function loadCalendarBundle(
     }
   }
 
-  const listById = new Map(todoData.lists.map((l) => [l.id, l]));
-
   const items: CalendarItem[] = [];
-
-  for (const todo of todoData.todos) {
-    const list = todo.listId ? (listById.get(todo.listId) ?? null) : null;
-    items.push({
-      key: `todo:${todo.id}`,
-      kind: 'todo',
-      id: todo.id,
-      title: todo.title,
-      dueDate: todo.dueDate,
-      createdAt: todo.createdAt,
-      priority: todo.priority,
-      isDone: todo.isDone,
-      badgeLabel: list?.title ?? t('Задача'),
-      accentColor: '#6B7280',
-      listName: list?.title ?? null,
-      listIcon: list?.icon,
-      todo,
-    });
-  }
 
   for (const bd of Object.values(boardsById)) {
     const colById = new Map(bd.columns.map((c) => [c.id, c]));
@@ -143,7 +114,7 @@ export async function loadCalendarBundle(
   return {
     items,
     events,
-    lists: todoData.lists,
+    lists: [],
     boardsById,
   };
 }

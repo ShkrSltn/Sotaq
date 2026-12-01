@@ -15,21 +15,17 @@ import {
   FocusHeatmapCard,
   ProductivityBreakdownCard,
 } from '@/features/focus/components/focus-charts';
+import { FocusStudioStage } from '@/features/focus/components/focus-studio-stage';
 import { TaskPickerModal } from '@/features/focus/components/focus-widget';
 import { useFocus } from '@/features/focus/focus-context';
 import {
-  FOCUS_DURATION_PRESETS,
   FOCUS_GOAL_PRESETS,
-  FOCUS_MODE_META,
-  type FocusMode,
   type FocusSessionRecord,
-  formatClock,
   formatDurationCompact,
 } from '@/features/focus/types';
 import { type ThemeColors, useThemeColors, useViewport } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
-const MODES: readonly FocusMode[] = ['focus', 'short_break', 'long_break'];
 const SHORT_BREAK_PRESETS = [3, 5, 10] as const;
 const LONG_BREAK_PRESETS = [10, 15, 20, 30] as const;
 
@@ -89,28 +85,6 @@ export function FocusWorkspace() {
   const stateColor = resolveStateColor(analytics.stateMeta.tone, colors);
   const stateBg = resolveStateBg(analytics.stateMeta.tone, colors);
 
-  // Circular Timer Ring math
-  const ringSize = isDesktop ? 228 : 194;
-  const ringStroke = 9;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const progressFraction =
-    focus.totalSeconds > 0
-      ? Math.max(0, Math.min(1, (focus.totalSeconds - focus.secondsLeft) / focus.totalSeconds))
-      : 0;
-  const dashOffset = ringCircumference * (1 - progressFraction);
-
-  const ringColor =
-    focus.mode === 'short_break'
-      ? colors.info
-      : focus.mode === 'long_break'
-        ? colors.modules.kanban
-        : analytics.state === 'broken'
-          ? colors.danger
-          : analytics.state === 'drifting'
-            ? colors.warning
-            : colors.modules.focus;
-
   // Discipline mini gauge math
   const gaugeSize = 78;
   const gaugeStroke = 7;
@@ -123,258 +97,6 @@ export function FocusWorkspace() {
     if (historyFilter === 'abandoned') return !s.completed;
     return true;
   });
-
-  const timerHeroCard = (
-    <View
-      style={[
-        styles.heroCard,
-        isDesktop ? styles.heroCardDesktop : null,
-        { backgroundColor: colors.surface, borderColor: colors.line },
-      ]}>
-      {/* Mode selector + settings gear */}
-      <View style={styles.heroTopRow}>
-        <View style={[styles.modeStrip, { backgroundColor: colors.surfaceSubtle }]}>
-          {MODES.map((m) => {
-            const active = focus.mode === m;
-            return (
-              <RipplePressable
-                key={m}
-                onPress={() => focus.setMode(m)}
-                style={StyleSheet.flatten([
-                  styles.modeBtn,
-                  active ? { backgroundColor: colors.surface } : null,
-                ])}>
-                <Text
-                  style={[
-                    styles.modeBtnText,
-                    { color: active ? colors.text : colors.muted },
-                  ]}>
-                  {t(FOCUS_MODE_META[m].shortLabel)}
-                </Text>
-              </RipplePressable>
-            );
-          })}
-        </View>
-
-        <View ref={settingsBtnRef} collapsable={false}>
-          <RipplePressable
-            accessibilityLabel={t('Настройки таймера')}
-            onPress={() => {
-              if (settingsOpen) {
-                setSettingsOpen(false);
-                return;
-              }
-              measureAnchor(settingsBtnRef.current, (rect) => {
-                setSettingsAnchor(rect);
-                setSettingsOpen(true);
-              });
-            }}
-            style={StyleSheet.flatten([
-              styles.settingsBtn,
-              {
-                backgroundColor: settingsOpen ? colors.surfaceActive : colors.surfaceSubtle,
-                borderColor: settingsOpen ? colors.text : 'transparent',
-              },
-            ])}>
-            <AppIcon name="admin" size="sm" color={settingsOpen ? colors.text : colors.muted} />
-          </RipplePressable>
-        </View>
-      </View>
-
-      {/* SVG Circular Timer */}
-      <View style={styles.ringSection}>
-        <View style={[styles.ringContainer, { width: ringSize, height: ringSize }]}>
-          <Svg
-            width={ringSize}
-            height={ringSize}
-            style={styles.svgRotateUp}>
-            <Circle
-              cx={ringSize / 2}
-              cy={ringSize / 2}
-              r={ringRadius}
-              stroke={colors.surfaceSubtle}
-              strokeWidth={ringStroke}
-              fill="none"
-            />
-            <Circle
-              cx={ringSize / 2}
-              cy={ringSize / 2}
-              r={ringRadius}
-              stroke={ringColor}
-              strokeWidth={ringStroke}
-              strokeLinecap="round"
-              fill="none"
-              strokeDasharray={`${ringCircumference} ${ringCircumference}`}
-              strokeDashoffset={dashOffset}
-            />
-          </Svg>
-
-          <View style={styles.ringCenter} pointerEvents="none">
-            <View style={[styles.stateMiniPill, { backgroundColor: stateBg }]}>
-              <AppIcon name={analytics.stateMeta.icon} size={11} color={stateColor} />
-              <Text style={[styles.stateMiniText, { color: stateColor }]}>
-                {t(analytics.stateMeta.shortLabel)}
-              </Text>
-            </View>
-            <Text style={[styles.heroClock, { color: colors.text }]}>
-              {formatClock(focus.secondsLeft)}
-            </Text>
-            <View style={styles.cycleDotsRow}>
-              {[0, 1, 2, 3].map((dotIdx) => (
-                <View
-                  key={dotIdx}
-                  style={[
-                    styles.cycleDot,
-                    {
-                      backgroundColor:
-                        dotIdx < focus.completedInCycle ? ringColor : colors.line,
-                    },
-                  ]}
-                />
-              ))}
-            </View>
-          </View>
-        </View>
-      </View>
-
-      {/* Linked Task */}
-      <View style={styles.linkedWrap}>
-        {focus.linkedTarget ? (
-          <View
-            style={[
-              styles.linkedPill,
-              { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-            ]}>
-            <RipplePressable onPress={() => setPickerOpen(true)} style={styles.linkedMain}>
-              <AppIcon
-                name={focus.linkedTarget.type === 'todo' ? 'todos' : 'kanban'}
-                size="xs"
-                color={colors.muted}
-              />
-              <Text style={[styles.linkedTitle, { color: colors.text }]} numberOfLines={1}>
-                {focus.linkedTarget.title}
-              </Text>
-            </RipplePressable>
-            <RipplePressable
-              accessibilityLabel={t('Отвязать задачу')}
-              onPress={() => focus.linkTarget(null)}
-              style={styles.unlinkBtn}>
-              <AppIcon name="close" size="xs" color={colors.muted} />
-            </RipplePressable>
-          </View>
-        ) : (
-          <RipplePressable
-            onPress={() => setPickerOpen(true)}
-            style={StyleSheet.flatten([
-              styles.linkAddBtn,
-              { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-            ])}>
-            <AppIcon name="link" size="xs" color={colors.muted} />
-            <Text style={[styles.linkAddText, { color: colors.muted }]}>{t('Привязать задачу или карточку Канбана')}</Text>
-          </RipplePressable>
-        )}
-      </View>
-
-      {/* Primary Controls */}
-      <View style={styles.controlsRow}>
-        <RipplePressable
-          accessibilityLabel={t('Сбросить таймер')}
-          onPress={focus.reset}
-          style={StyleSheet.flatten([
-            styles.ctrlCircleBtn,
-            { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-          ])}>
-          <AppIcon name="reset" size="md" color={colors.text} />
-        </RipplePressable>
-
-        <RipplePressable
-          accessibilityLabel={focus.isRunning ? t('Пауза') : t('Начать фокус')}
-          onPress={focus.toggle}
-          style={StyleSheet.flatten([
-            styles.ctrlPlayBtn,
-            { backgroundColor: colors.accent },
-          ])}>
-          <AppIcon
-            name={focus.isRunning ? 'pause' : 'play'}
-            size="md"
-            color={colors.accentText}
-          />
-          <Text style={[styles.ctrlPlayText, { color: colors.accentText }]}>
-            {focus.isRunning ? t('Пауза') : focus.sessionStarted ? t('Продолжить') : t('Старт')}
-          </Text>
-        </RipplePressable>
-
-        <RipplePressable
-          accessibilityLabel={t('Пропустить интервал')}
-          onPress={focus.skip}
-          style={StyleSheet.flatten([
-            styles.ctrlCircleBtn,
-            { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-          ])}>
-          <AppIcon name="skip" size="md" color={colors.text} />
-        </RipplePressable>
-      </View>
-
-      {/* Duration Presets */}
-      {focus.mode === 'focus' ? (
-        <View style={styles.presetsRow}>
-          {FOCUS_DURATION_PRESETS.map((mins) => {
-            const active = focus.focusMinutes === mins;
-            return (
-              <RipplePressable
-                key={mins}
-                onPress={() => focus.setFocusMinutes(mins)}
-                style={StyleSheet.flatten([
-                  styles.presetPill,
-                  {
-                    backgroundColor: active ? colors.surfaceActive : colors.surfaceSubtle,
-                    borderColor: active ? colors.text : colors.line,
-                  },
-                ])}>
-                <Text
-                  style={[
-                    styles.presetPillText,
-                    { color: active ? colors.text : colors.muted },
-                  ]}>
-                  {t('{n} мин', { n: mins })}
-                </Text>
-              </RipplePressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {focus.bannerMessage ? (
-        <View
-          style={[
-            styles.bannerBox,
-            {
-              backgroundColor:
-                focus.bannerTone === 'danger'
-                  ? colors.dangerBg
-                  : focus.bannerTone === 'success'
-                    ? colors.successBg
-                    : colors.surfaceSubtle,
-            },
-          ]}>
-          <Text
-            style={[
-              styles.bannerText,
-              {
-                color:
-                  focus.bannerTone === 'danger'
-                    ? colors.danger
-                    : focus.bannerTone === 'success'
-                      ? colors.success
-                      : colors.text,
-              },
-            ]}>
-            {focus.bannerMessage}
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
 
   const disciplineCard = (
     <View
@@ -890,13 +612,23 @@ export function FocusWorkspace() {
         </View>
       ) : null}
 
+      {!isDesktop && activeTab === 'timer' ? (
+        <View style={styles.mobileTimerStageHost}>
+          <FocusStudioStage
+            colors={colors}
+            isDesktop={false}
+            onOpenTaskPicker={() => setPickerOpen(true)}
+          />
+        </View>
+      ) : (
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
+          activeTab === 'timer' ? styles.contentTimerFull : null,
           isDesktop ? styles.contentDesktop : styles.contentMobile,
         ]}>
-        <View style={styles.inner}>
+        <View style={[styles.inner, activeTab === 'timer' ? styles.innerTimerFull : null]}>
           {/* Desktop Header + Unified Section Tabs */}
           {isDesktop ? (
             <View style={styles.desktopHeader}>
@@ -905,59 +637,76 @@ export function FocusWorkspace() {
                 <Text style={[styles.pageSubtitle, { color: colors.muted }]}>{t('Помодоро-таймер, аналитика концентрации и прогресс без срывов')}</Text>
               </View>
 
-              <View
-                style={[
-                  styles.desktopTabsTrack,
-                  { backgroundColor: colors.surface, borderColor: colors.line },
-                ]}>
-                {sectionTabs.map((tab) => {
-                  const active = activeTab === tab.key;
-                  return (
-                    <RipplePressable
-                      key={tab.key}
-                      onPress={() => setActiveTab(tab.key)}
-                      style={StyleSheet.flatten([
-                        styles.desktopTabBtn,
-                        active ? { backgroundColor: colors.surfaceActive } : null,
-                      ])}>
-                      <Text
-                        style={[
-                          styles.desktopTabText,
-                          { color: active ? colors.text : colors.muted },
-                        ]}>
-                        {t(tab.label)}
-                      </Text>
-                      {tab.badge !== undefined ? (
-                        <Text style={[styles.desktopTabCount, { color: colors.muted }]}>
-                          {tab.badge}
+              <View style={styles.desktopHeaderRight}>
+                <View
+                  style={[
+                    styles.desktopTabsTrack,
+                    { backgroundColor: colors.surface, borderColor: colors.line },
+                  ]}>
+                  {sectionTabs.map((tab) => {
+                    const active = activeTab === tab.key;
+                    return (
+                      <RipplePressable
+                        key={tab.key}
+                        onPress={() => setActiveTab(tab.key)}
+                        style={StyleSheet.flatten([
+                          styles.desktopTabBtn,
+                          active ? { backgroundColor: colors.surfaceActive } : null,
+                        ])}>
+                        <Text
+                          style={[
+                            styles.desktopTabText,
+                            { color: active ? colors.text : colors.muted },
+                          ]}>
+                          {t(tab.label)}
                         </Text>
-                      ) : null}
-                    </RipplePressable>
-                  );
-                })}
+                        {tab.badge !== undefined ? (
+                          <Text style={[styles.desktopTabCount, { color: colors.muted }]}>
+                            {tab.badge}
+                          </Text>
+                        ) : null}
+                      </RipplePressable>
+                    );
+                  })}
+                </View>
+
+                <View ref={settingsBtnRef} collapsable={false}>
+                  <RipplePressable
+                    accessibilityLabel={t('Настройки фокуса')}
+                    onPress={() => {
+                      measureAnchor(settingsBtnRef.current, (rect) => {
+                        setSettingsAnchor(rect);
+                        setSettingsOpen(true);
+                      });
+                    }}
+                    style={StyleSheet.flatten([
+                      styles.headerSettingsBtn,
+                      { backgroundColor: colors.surface, borderColor: colors.line },
+                    ])}>
+                    <AppIcon name="more" size="sm" color={colors.muted} />
+                  </RipplePressable>
+                </View>
               </View>
             </View>
           ) : null}
 
           {activeTab === 'timer' ? (
-            isDesktop ? (
-              <View style={styles.heroGridDesktop}>
-                <View style={styles.heroCol}>{timerHeroCard}</View>
-                <View style={styles.heroCol}>{disciplineCard}</View>
-              </View>
-            ) : (
-              <View style={styles.mobileStack}>
-                {timerHeroCard}
-                {disciplineCard}
-              </View>
-            )
+            <FocusStudioStage
+              colors={colors}
+              isDesktop={isDesktop}
+              onOpenTaskPicker={() => setPickerOpen(true)}
+            />
           ) : activeTab === 'stats' ? (
-            chartsBlock
+            <View style={styles.statsStack}>
+              {disciplineCard}
+              {chartsBlock}
+            </View>
           ) : (
             <View style={isDesktop ? styles.historyDesktopWrap : undefined}>{historyBlock}</View>
           )}
         </View>
       </ScrollView>
+      )}
 
       <AnchoredPopover
         visible={settingsOpen}
@@ -1102,6 +851,25 @@ export function FocusWorkspace() {
               </Text>
             </RipplePressable>
           </View>
+
+          <RipplePressable
+            onPress={() => focus.setAutoLogToCalendar(!focus.autoLogToCalendar)}
+            style={StyleSheet.flatten([
+              styles.togglePillFull,
+              {
+                backgroundColor: focus.autoLogToCalendar
+                  ? colors.surfaceActive
+                  : colors.surfaceSubtle,
+                borderColor: focus.autoLogToCalendar ? colors.text : colors.line,
+              },
+            ])}>
+            <AppIcon name="calendar" size="xs" color={colors.text} />
+            <Text style={[styles.togglePillText, { color: colors.text }]}>
+              {t('Записывать в календарь: {state}', {
+                state: focus.autoLogToCalendar ? t('да') : t('нет'),
+              })}
+            </Text>
+          </RipplePressable>
         </View>
       </AnchoredPopover>
 
@@ -1119,10 +887,41 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
+  statsStack: {
+    gap: 16,
+  },
+  desktopHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerSettingsBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  togglePillFull: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   mobileTabsBar: {
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 7,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  mobileTimerStageHost: {
+    flex: 1,
+    paddingHorizontal: 14,
+    overflow: 'hidden',
   },
   mobileTabsTrack: {
     flexDirection: 'row',
@@ -1145,6 +944,13 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: 36,
+  },
+  contentTimerFull: {
+    flexGrow: 1,
+    paddingBottom: 16,
+  },
+  innerTimerFull: {
+    flex: 1,
   },
   contentDesktop: {
     paddingHorizontal: 28,

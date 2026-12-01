@@ -238,6 +238,9 @@ export const todos = pgTable(
     title: text('title').notNull(),
     notes: text('notes').notNull().default(''),
     isDone: boolean('is_done').notNull().default(false),
+    isPinned: boolean('is_pinned').notNull().default(false),
+    isArchived: boolean('is_archived').notNull().default(false),
+    color: text('color').notNull().default('default'),
     priority: text('priority').notNull().default('medium'),
     dueDate: text('due_date'),
     position: integer('position').notNull().default(0),
@@ -247,6 +250,7 @@ export const todos = pgTable(
   (table) => [
     index('idx_todos_user_list').on(table.userId, table.listId, table.isDone, table.position),
     index('idx_todos_due_date').on(table.userId, table.dueDate),
+    index('idx_todos_user_pin_arch').on(table.userId, table.isArchived, table.isPinned, table.updatedAt),
   ],
 );
 

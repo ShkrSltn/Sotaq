@@ -69,6 +69,7 @@ export type HomeDashboardData = {
   todayTotalTasks: number;
   defaultTodoListId: string | null;
   totalActiveTodos: number;
+  pinnedQuickNotes?: number;
   nextTodoItem: { id: string; title: string } | null;
   kanbanSummary: HomeKanbanSummary | null;
   calendarSummary: HomeCalendarSummary | null;

@@ -1,27 +1,39 @@
-import { type Href, router, useFocusEffect } from 'expo-router';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Line } from 'react-native-svg';
+import { type Href, router, useFocusEffect } from "expo-router";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Svg, { Circle, Line } from "react-native-svg";
 
-import { AppIcon, type IconName } from '@/components/app-icon';
-import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
-import { useDatabase } from '@/db/provider';
-import { useAuth } from '@/features/auth/auth-context';
-import type { ControllableFeatureKey } from '@/features/auth/types';
-import { useFocus } from '@/features/focus/focus-context';
-import { formatDurationCompact } from '@/features/focus/types';
-import { StatHexTile } from '@/features/home/components/stat-hex-tile';
-import { type HomeDashboardData, loadHomeDashboard } from '@/features/home/home-repository';
-import { FEATURES } from '@/features/registry';
-import { t, tStored, useLocale } from '@/i18n';
-import { useThemeColors } from '@/theme/colors';
-import { formatDateKeyRu, todayKey } from '@/utils/date-key';
+import { AppIcon, type IconName } from "@/components/app-icon";
+import {
+  FadeIn as ContentFade,
+  ScreenLoader,
+} from "@/components/screen-loader";
+import { useDatabase } from "@/db/provider";
+import { useAuth } from "@/features/auth/auth-context";
+import type { ControllableFeatureKey } from "@/features/auth/types";
+import { useFocus } from "@/features/focus/focus-context";
+import { formatDurationCompact } from "@/features/focus/types";
+import { StatHexTile } from "@/features/home/components/stat-hex-tile";
+import {
+  type HomeDashboardData,
+  loadHomeDashboard,
+} from "@/features/home/home-repository";
+import { FEATURES } from "@/features/registry";
+import { t, tStored, useLocale } from "@/i18n";
+import { useThemeColors } from "@/theme/colors";
+import { formatDateKeyRu, todayKey } from "@/utils/date-key";
 
 function getGreetingByHour(hour: number): string {
-  if (hour >= 5 && hour < 12) return t('Доброе утро');
-  if (hour >= 12 && hour < 18) return t('Добрый день');
-  if (hour >= 18 && hour < 23) return t('Добрый вечер');
-  return t('Доброй ночи');
+  if (hour >= 5 && hour < 12) return t("Доброе утро");
+  if (hour >= 12 && hour < 18) return t("Добрый день");
+  if (hour >= 18 && hour < 23) return t("Добрый вечер");
+  return t("Доброй ночи");
 }
 
 const EMPTY_DASHBOARD: HomeDashboardData = {
@@ -43,14 +55,14 @@ const EMPTY_DASHBOARD: HomeDashboardData = {
 };
 
 const HEX_MODULE_ORDER: readonly ControllableFeatureKey[] = [
-  'calendar',
-  'todos',
-  'kanban',
-  'habits',
-  'focus',
-  'notes',
-  'language',
-  'roadmap',
+  "calendar",
+  "todos",
+  "kanban",
+  "habits",
+  "focus",
+  "notes",
+  "language",
+  "roadmap",
 ];
 
 function CenterRings({
@@ -91,7 +103,14 @@ function CenterRings({
   ];
 
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       <Svg width={size} height={size}>
         {rings.map((ring) => (
           <Circle
@@ -126,29 +145,58 @@ function CenterRings({
         })}
       </Svg>
       <View style={styles.ringsCenter} pointerEvents="none">
-        <Text style={[styles.ringsPct, { color: textColor, fontSize: size < 110 ? 15 : 19 }]}>
+        <Text
+          style={[
+            styles.ringsPct,
+            { color: textColor, fontSize: size < 110 ? 15 : 19 },
+          ]}
+        >
           {overallPct}%
         </Text>
-        <Text style={[styles.ringsSub, { color: mutedColor }]}>{t('день')}</Text>
+        <Text style={[styles.ringsSub, { color: mutedColor }]}>
+          {t("день")}
+        </Text>
       </View>
     </View>
   );
 }
 
-function MiniPathGlyph({ pct, color, mutedColor }: { pct: number; color: string; mutedColor: string }) {
+function MiniPathGlyph({
+  pct,
+  color,
+  mutedColor,
+}: {
+  pct: number;
+  color: string;
+  mutedColor: string;
+}) {
   const s1 = pct >= 25;
   const s2 = pct >= 60;
   const s3 = pct >= 95;
   return (
     <Svg width={66} height={14}>
-      <Line x1={7} y1={7} x2={33} y2={7} stroke={s1 ? color : mutedColor} strokeWidth={1.5} />
-      <Line x1={33} y1={7} x2={59} y2={7} stroke={s2 ? color : mutedColor} strokeWidth={1.5} />
+      <Line
+        x1={7}
+        y1={7}
+        x2={33}
+        y2={7}
+        stroke={s1 ? color : mutedColor}
+        strokeWidth={1.5}
+      />
+      <Line
+        x1={33}
+        y1={7}
+        x2={59}
+        y2={7}
+        stroke={s2 ? color : mutedColor}
+        strokeWidth={1.5}
+      />
       <Circle cx={7} cy={7} r={3.2} fill={color} />
       <Circle
         cx={33}
         cy={7}
         r={3.2}
-        fill={s2 ? color : 'none'}
+        fill={s2 ? color : "none"}
         stroke={s1 ? color : mutedColor}
         strokeWidth={1.5}
       />
@@ -156,7 +204,7 @@ function MiniPathGlyph({ pct, color, mutedColor }: { pct: number; color: string;
         cx={59}
         cy={7}
         r={3.2}
-        fill={s3 ? color : 'none'}
+        fill={s3 ? color : "none"}
         stroke={s3 ? color : mutedColor}
         strokeWidth={1.5}
       />
@@ -178,19 +226,19 @@ export default function HomeScreen() {
   const { user, canAccess } = useAuth();
   const focus = useFocus();
 
-  const userId = user?.id ?? '';
+  const userId = user?.id ?? "";
   const [data, setData] = useState<HomeDashboardData>(EMPTY_DASHBOARD);
   const [homeReady, setHomeReady] = useState(false);
   const [containerWidth, setContainerWidth] = useState(0);
 
-  const canTodos = canAccess('todos');
-  const canKanban = canAccess('kanban');
-  const canHabits = canAccess('habits');
-  const canFocus = canAccess('focus');
-  const canNotes = canAccess('notes');
-  const canLanguage = canAccess('language');
-  const canCalendar = canAccess('calendar');
-  const canRoadmap = canAccess('roadmap');
+  const canTodos = canAccess("todos");
+  const canKanban = canAccess("kanban");
+  const canHabits = canAccess("habits");
+  const canFocus = canAccess("focus");
+  const canNotes = canAccess("notes");
+  const canLanguage = canAccess("language");
+  const canCalendar = canAccess("calendar");
+  const canRoadmap = canAccess("roadmap");
 
   const refreshHome = useCallback(async () => {
     if (!userId) {
@@ -209,7 +257,17 @@ export default function HomeScreen() {
     });
     setData(next);
     setHomeReady(true);
-  }, [db, userId, canTodos, canKanban, canHabits, canNotes, canLanguage, canCalendar, canRoadmap]);
+  }, [
+    db,
+    userId,
+    canTodos,
+    canKanban,
+    canHabits,
+    canNotes,
+    canLanguage,
+    canCalendar,
+    canRoadmap,
+  ]);
 
   useFocusEffect(
     useCallback(() => {
@@ -221,24 +279,34 @@ export default function HomeScreen() {
   const todayDate = useMemo(() => new Date(), []);
   const greeting = getGreetingByHour(todayDate.getHours());
   const dateLabel = formatDateKeyRu(todayKey());
-  const dayPadded = String(todayDate.getDate()).padStart(2, '0');
+  const dayPadded = String(todayDate.getDate()).padStart(2, "0");
 
-  const featureMap = useMemo(() => new Map(FEATURES.map((f) => [f.key, f])), []);
+  const featureMap = useMemo(
+    () => new Map(FEATURES.map((f) => [f.key, f])),
+    [],
+  );
 
   const doneHabits = data.habits.filter((h) => h.completedToday).length;
   const totalHabits = data.habits.length;
-  const bestStreak = data.habits.reduce((acc, h) => Math.max(acc, h.currentStreak), 0);
+  const bestStreak = data.habits.reduce(
+    (acc, h) => Math.max(acc, h.currentStreak),
+    0,
+  );
 
   const tasksPct =
     data.todayTotalTasks > 0
       ? Math.round((data.todayCompletedTasks / data.todayTotalTasks) * 100)
       : 0;
-  const habitsPct = totalHabits > 0 ? Math.round((doneHabits / totalHabits) * 100) : 0;
+  const habitsPct =
+    totalHabits > 0 ? Math.round((doneHabits / totalHabits) * 100) : 0;
   const focusGoalMin = Math.max(1, focus.settings.dailyGoalMinutes || 100);
-  const focusPct = Math.min(100, Math.round((focus.stats.todayMinutes / focusGoalMin) * 100));
+  const focusPct = Math.min(
+    100,
+    Math.round((focus.stats.todayMinutes / focusGoalMin) * 100),
+  );
 
   const ringInputs = [
-    canTodos && data.todayTotalTasks > 0 ? tasksPct : null,
+    canKanban && data.todayTotalTasks > 0 ? tasksPct : null,
     canHabits && totalHabits > 0 ? habitsPct : null,
     canFocus ? focusPct : null,
   ].filter((v): v is number => v !== null);
@@ -252,62 +320,58 @@ export default function HomeScreen() {
 
   const slots = useMemo<HexSlot[]>(() => {
     const visibleModules = HEX_MODULE_ORDER.filter((key) => {
-      if (key === 'calendar') return canCalendar;
-      if (key === 'todos') return canTodos;
-      if (key === 'kanban') return canKanban;
-      if (key === 'habits') return canHabits;
-      if (key === 'focus') return canFocus;
-      if (key === 'notes') return canNotes;
-      if (key === 'language') return canLanguage;
-      if (key === 'roadmap') return canRoadmap;
+      if (key === "calendar") return canCalendar;
+      if (key === "todos") return canTodos;
+      if (key === "kanban") return canKanban;
+      if (key === "habits") return canHabits;
+      if (key === "focus") return canFocus;
+      if (key === "notes") return canNotes;
+      if (key === "language") return canLanguage;
+      if (key === "roadmap") return canRoadmap;
       return false;
     });
 
     const moduleSlots: HexSlot[] = visibleModules.map((key) => {
       const def = featureMap.get(key);
       const accent = colors.modules[key];
-      const icon: IconName = def?.icon ?? 'home';
+      const icon: IconName = def?.icon ?? "home";
       const title = t(def?.shortTitle ?? def?.title ?? key);
-      const route = def?.route ?? ('/' as Href);
+      const route = def?.route ?? ("/" as Href);
 
       return {
         key,
         render: (w, h) => {
           const small = w < 180;
-          let statText = '—';
-          let subText = '';
+          let statText = "—";
+          let subText = "";
           let visual: ReactNode = null;
 
-          if (key === 'calendar') {
+          if (key === "calendar") {
             statText = dayPadded;
             const todayCnt = data.calendarSummary?.todayCount ?? 0;
             const weekCnt = data.calendarSummary?.upcomingWeekCount ?? 0;
             subText =
               todayCnt > 0
-                ? t('Сегодня: {n}', { n: todayCnt })
-                : t('Неделя: {n}', { n: weekCnt });
-          } else if (key === 'todos') {
+                ? t("Сегодня: {n}", { n: todayCnt })
+                : t("Неделя: {n}", { n: weekCnt });
+          } else if (key === "todos") {
             statText = `${data.totalActiveTodos}`;
+            const pinnedCnt = data.pinnedQuickNotes ?? 0;
             subText =
-              data.overdueCount > 0
-                ? t('Просрочено: {n}', { n: data.overdueCount })
-                : data.todayTotalTasks > 0
-                  ? t('Сегодня {d}/{t}', {
-                      d: data.todayCompletedTasks,
-                      t: data.todayTotalTasks,
-                    })
-                  : t('Активных');
+              pinnedCnt > 0
+                ? t('Закреплено: {n}', { n: pinnedCnt })
+                : t('Заметок');
           } else if (key === 'kanban') {
             statText = `${data.kanbanSummary?.activeCardsCount ?? 0}`;
             subText = data.kanbanSummary?.activeBoardName
               ? tStored(data.kanbanSummary.activeBoardName)
-              : t('Досок нет');
-          } else if (key === 'habits') {
+              : t("Досок нет");
+          } else if (key === "habits") {
             statText = `${doneHabits}/${totalHabits}`;
             subText =
               bestStreak > 0
-                ? t('Серия {n}д', { n: bestStreak })
-                : t('{n}% сегодня', { n: habitsPct });
+                ? t("Серия {n}д", { n: bestStreak })
+                : t("{n}% сегодня", { n: habitsPct });
             if (data.habits.length > 0) {
               visual = (
                 <View style={styles.dotsRow}>
@@ -320,7 +384,9 @@ export default function HomeScreen() {
                           backgroundColor: hb.completedToday
                             ? hb.color || accent
                             : colors.surfaceSubtle,
-                          borderColor: hb.completedToday ? hb.color || accent : colors.line,
+                          borderColor: hb.completedToday
+                            ? hb.color || accent
+                            : colors.line,
                         },
                       ]}
                     />
@@ -328,26 +394,26 @@ export default function HomeScreen() {
                 </View>
               );
             }
-          } else if (key === 'focus') {
+          } else if (key === "focus") {
             statText = formatDurationCompact(focus.stats.todayMinutes);
             subText = focus.isRunning
-              ? t('Сессия идёт')
-              : t('Цель {n}м', { n: focusGoalMin });
-          } else if (key === 'notes') {
+              ? t("Сессия идёт")
+              : t("Цель {n}м", { n: focusGoalMin });
+          } else if (key === "notes") {
             statText = `${data.totalNotesCount}`;
             subText = data.recentNotes[0]?.title
               ? tStored(data.recentNotes[0].title)
-              : t('Страниц');
-          } else if (key === 'language') {
+              : t("Страниц");
+          } else if (key === "language") {
             const lang = data.languageSummary;
-            statText = lang ? `${lang.totalWords}` : '0';
+            statText = lang ? `${lang.totalWords}` : "0";
             subText = lang
-              ? `${lang.languageCode ? `${lang.languageCode.toUpperCase()} · ` : ''}${t('повтор {n}', { n: lang.dueReviewCount })}`
-              : t('Словарь');
-          } else if (key === 'roadmap') {
+              ? `${lang.languageCode ? `${lang.languageCode.toUpperCase()} · ` : ""}${t("повтор {n}", { n: lang.dueReviewCount })}`
+              : t("Словарь");
+          } else if (key === "roadmap") {
             const rm = data.roadmapSummary;
-            statText = rm?.activeTitle ? `${rm.progressPct}%` : '—';
-            subText = rm?.activeTitle ?? t('Цели');
+            statText = rm?.activeTitle ? `${rm.progressPct}%` : "—";
+            subText = rm?.activeTitle ?? t("Цели");
             if (rm?.activeTitle) {
               visual = (
                 <MiniPathGlyph
@@ -365,7 +431,8 @@ export default function HomeScreen() {
               height={h}
               accentColor={accent}
               colors={colors}
-              onPress={() => router.push(route)}>
+              onPress={() => router.push(route)}
+            >
               {/* Top: Module Title */}
               <Text
                 style={[
@@ -373,7 +440,8 @@ export default function HomeScreen() {
                   small ? styles.hexTitleSmall : null,
                   { color: colors.muted },
                 ]}
-                numberOfLines={1}>
+                numberOfLines={1}
+              >
                 {title}
               </Text>
 
@@ -396,10 +464,14 @@ export default function HomeScreen() {
                     small ? styles.hexStatSmall : null,
                     { color: colors.text },
                   ]}
-                  numberOfLines={1}>
+                  numberOfLines={1}
+                >
                   {statText}
                 </Text>
-                <Text style={[styles.hexSub, { color: colors.muted }]} numberOfLines={1}>
+                <Text
+                  style={[styles.hexSub, { color: colors.muted }]}
+                  numberOfLines={1}
+                >
                   {subText}
                 </Text>
               </View>
@@ -410,7 +482,7 @@ export default function HomeScreen() {
     });
 
     const centerRingsSlot: HexSlot = {
-      key: '__center_pulse__',
+      key: "__center_pulse__",
       render: (w, h) => {
         const ringSize = Math.round(Math.min(w, h) * 0.56);
         return (
@@ -419,8 +491,11 @@ export default function HomeScreen() {
             height={h}
             accentColor={colors.text}
             colors={colors}
-            isCenter>
-            <Text style={[styles.centerLabel, { color: colors.muted }]}>SOTAQ</Text>
+            isCenter
+          >
+            <Text style={[styles.centerLabel, { color: colors.muted }]}>
+              SOTAQ
+            </Text>
             <CenterRings
               size={ringSize}
               tasksPct={tasksPct}
@@ -435,9 +510,24 @@ export default function HomeScreen() {
               mutedColor={colors.muted}
             />
             <View style={styles.centerLegendDots}>
-              <View style={[styles.tinyDot, { backgroundColor: colors.modules.todos }]} />
-              <View style={[styles.tinyDot, { backgroundColor: colors.modules.habits }]} />
-              <View style={[styles.tinyDot, { backgroundColor: colors.modules.focus }]} />
+              <View
+                style={[
+                  styles.tinyDot,
+                  { backgroundColor: colors.modules.todos },
+                ]}
+              />
+              <View
+                style={[
+                  styles.tinyDot,
+                  { backgroundColor: colors.modules.habits },
+                ]}
+              />
+              <View
+                style={[
+                  styles.tinyDot,
+                  { backgroundColor: colors.modules.focus },
+                ]}
+              />
             </View>
           </StatHexTile>
         );
@@ -487,7 +577,10 @@ export default function HomeScreen() {
   const gap = isCompact ? 10 : 14;
   const usableW = Math.max(300, effectiveW - (isCompact ? 24 : 56));
   const maxHexW = isCompact ? 168 : 216;
-  const hexW = Math.max(140, Math.min(maxHexW, Math.floor((usableW - gap * cols) / (cols + 0.5))));
+  const hexW = Math.max(
+    140,
+    Math.min(maxHexW, Math.floor((usableW - gap * cols) / (cols + 0.5))),
+  );
   const hexH = Math.round(hexW * 1.135);
   const stepX = hexW + gap;
   const stepY = Math.round(hexH * 0.75 + gap * 0.866);
@@ -505,10 +598,12 @@ export default function HomeScreen() {
     <ContentFade>
       <View
         style={[styles.screen, { backgroundColor: colors.background }]}
-        onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}>
+        onLayout={(e) => setContainerWidth(e.nativeEvent.layout.width)}
+      >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}>
+          showsVerticalScrollIndicator={false}
+        >
           {/* Minimal Swiss Eyebrow Header */}
           <View style={styles.topHeader}>
             <Text style={[styles.eyebrow, { color: colors.muted }]}>
@@ -516,7 +611,7 @@ export default function HomeScreen() {
             </Text>
             <Text style={[styles.greeting, { color: colors.text }]}>
               {greeting}
-              {user?.displayName ? `, ${user.displayName}` : ''}
+              {user?.displayName ? `, ${user.displayName}` : ""}
             </Text>
           </View>
 
@@ -532,7 +627,11 @@ export default function HomeScreen() {
               return (
                 <View
                   key={slot.key}
-                  style={[styles.cell, { left: x, top: y, width: hexW, height: hexH }]}>
+                  style={[
+                    styles.cell,
+                    { left: x, top: y, width: hexW, height: hexH },
+                  ]}
+                >
                   {slot.render(hexW, hexH)}
                 </View>
               );
@@ -550,51 +649,51 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 26,
     paddingHorizontal: 14,
     gap: 22,
   },
   topHeader: {
-    alignItems: 'center',
+    alignItems: "center",
     gap: 4,
   },
   eyebrow: {
     fontSize: 10.5,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: 2,
   },
   greeting: {
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: -0.4,
-    textAlign: 'center',
+    textAlign: "center",
   },
   stage: {
-    position: 'relative',
+    position: "relative",
   },
   cell: {
-    position: 'absolute',
+    position: "absolute",
   },
   hexCenter: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
   },
   hexStat: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: -0.5,
-    fontVariant: ['tabular-nums'],
+    fontVariant: ["tabular-nums"],
   },
   hexStatSmall: {
     fontSize: 16,
     letterSpacing: -0.3,
   },
   dotsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
   },
   miniDot: {
@@ -604,48 +703,48 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   hexBottom: {
-    alignItems: 'center',
+    alignItems: "center",
     gap: 2,
-    width: '100%',
+    width: "100%",
   },
   hexTitle: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: -0.1,
-    textAlign: 'center',
+    textAlign: "center",
   },
   hexTitleSmall: {
     fontSize: 11,
   },
   hexSub: {
     fontSize: 10.5,
-    fontWeight: '500',
-    textAlign: 'center',
+    fontWeight: "500",
+    textAlign: "center",
   },
   centerLabel: {
     fontSize: 9.5,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: 2,
   },
   ringsCenter: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
+    position: "absolute",
+    alignItems: "center",
+    justifyContent: "center",
   },
   ringsPct: {
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: -0.6,
-    fontVariant: ['tabular-nums'],
+    fontVariant: ["tabular-nums"],
   },
   ringsSub: {
     fontSize: 8.5,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+    fontWeight: "700",
+    textTransform: "uppercase",
     letterSpacing: 0.8,
   },
   centerLegendDots: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
   },
   tinyDot: {

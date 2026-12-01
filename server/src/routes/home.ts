@@ -62,14 +62,15 @@ homeRouter.get('/', async (c) => {
   let defaultTodoListId: string | null = null;
 
   let totalActiveTodos = 0;
+  let pinnedQuickNotes = 0;
   let nextTodoItem: { id: string; title: string } | null = null;
 
   let calendarTodayCount = 0;
   let calendarUpcomingWeekCount = 0;
   let calendarNextTitle: string | null = null;
 
-  if (canTodos || canCalendar) {
-    const [lists, todoRows] = await Promise.all([
+  if (canTodos) {
+    const [lists, noteRows] = await Promise.all([
       db
         .select()
         .from(todoLists)
@@ -79,57 +80,20 @@ homeRouter.get('/', async (c) => {
         .select()
         .from(todos)
         .where(eq(todos.userId, user.id))
-        .orderBy(asc(todos.position), asc(todos.createdAt)),
+        .orderBy(desc(todos.isPinned), desc(todos.updatedAt)),
     ]);
 
     defaultTodoListId = lists[0]?.id ?? null;
-    const listMap = new Map(lists.map((l) => [l.id, l.title]));
 
-    for (const t of todoRows) {
-      if (!t.isDone) {
-        totalActiveTodos += 1;
-        if (!nextTodoItem) {
-          nextTodoItem = { id: t.id, title: t.title };
+    for (const n of noteRows) {
+      if (n.isArchived) continue;
+      totalActiveTodos += 1;
+      if (n.isPinned) pinnedQuickNotes += 1;
+      if (!nextTodoItem) {
+        const preview = n.title.trim() || n.notes.trim().split('\n')[0] || '';
+        if (preview) {
+          nextTodoItem = { id: n.id, title: preview };
         }
-      }
-
-      if (t.dueDate && !t.isDone) {
-        if (t.dueDate <= today) {
-          calendarTodayCount += 1;
-          if (!calendarNextTitle) calendarNextTitle = t.title;
-        } else if (t.dueDate <= weekEnd) {
-          calendarUpcomingWeekCount += 1;
-          if (!calendarNextTitle) calendarNextTitle = t.title;
-        }
-      }
-
-      if (!canTodos) continue;
-      const isDueTodayOrPast = Boolean(t.dueDate && t.dueDate <= today);
-      if (!isDueTodayOrPast) continue;
-
-      todayTotalTasks += 1;
-      const isOverdue = !t.isDone && Boolean(t.dueDate && t.dueDate < today);
-      if (isOverdue) overdueCount += 1;
-
-      const item = {
-        key: `todo:${t.id}`,
-        id: t.id,
-        kind: 'todo',
-        title: t.title,
-        isDone: t.isDone,
-        dueDate: t.dueDate,
-        isOverdue,
-        metaLabel: t.listId ? (listMap.get(t.listId) ?? null) : null,
-        accentColor: null,
-      };
-
-      if (t.isDone) {
-        todayCompletedTasks += 1;
-        completedTodayItems.push(item);
-      } else {
-        planItems.push(item);
-        // Prefer a due-today todo as the quick next todo
-        nextTodoItem = { id: t.id, title: t.title };
       }
     }
   }
@@ -399,6 +363,7 @@ homeRouter.get('/', async (c) => {
     todayTotalTasks,
     defaultTodoListId,
     totalActiveTodos,
+    pinnedQuickNotes,
     nextTodoItem,
     kanbanSummary,
     calendarSummary: canCalendar

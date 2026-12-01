@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -46,7 +46,7 @@ todosRouter.get('/', async (c) => {
     .select()
     .from(todos)
     .where(eq(todos.userId, user.id))
-    .orderBy(asc(todos.position), asc(todos.createdAt));
+    .orderBy(desc(todos.isPinned), desc(todos.updatedAt), asc(todos.position));
 
   return c.json({ lists, todos: items });
 });
@@ -140,13 +140,20 @@ todosRouter.post(
   '/items',
   zValidator(
     'json',
-    z.object({
-      title: z.string().trim().min(1).max(300),
-      listId: z.string().nullable().optional(),
-      notes: z.string().optional(),
-      priority: z.enum(['high', 'medium', 'low']).optional(),
-      dueDate: z.string().nullable().optional(),
-    }),
+    z
+      .object({
+        title: z.string().trim().max(300).optional().default(''),
+        listId: z.string().nullable().optional(),
+        notes: z.string().optional().default(''),
+        isPinned: z.boolean().optional(),
+        isArchived: z.boolean().optional(),
+        color: z.string().trim().max(30).optional(),
+        priority: z.enum(['high', 'medium', 'low']).optional(),
+        dueDate: z.string().nullable().optional(),
+      })
+      .refine((v) => v.title.trim().length > 0 || v.notes.trim().length > 0, {
+        message: 'Note cannot be empty',
+      }),
   ),
   async (c) => {
     const user = c.get('user');
@@ -172,6 +179,9 @@ todosRouter.post(
         title: body.title,
         notes: body.notes ?? '',
         isDone: false,
+        isPinned: body.isPinned ?? false,
+        isArchived: body.isArchived ?? false,
+        color: body.color ?? 'default',
         priority: body.priority ?? 'medium',
         dueDate: body.dueDate ?? null,
         position: maxPos + 1,
@@ -189,10 +199,13 @@ todosRouter.patch(
   zValidator(
     'json',
     z.object({
-      title: z.string().trim().min(1).max(300).optional(),
+      title: z.string().trim().max(300).optional(),
       listId: z.string().nullable().optional(),
       notes: z.string().optional(),
       isDone: z.boolean().optional(),
+      isPinned: z.boolean().optional(),
+      isArchived: z.boolean().optional(),
+      color: z.string().trim().max(30).optional(),
       priority: z.enum(['high', 'medium', 'low']).optional(),
       dueDate: z.string().nullable().optional(),
     }),
@@ -217,6 +230,9 @@ todosRouter.patch(
     }
     if (body.notes !== undefined) patch.notes = body.notes;
     if (body.isDone !== undefined) patch.isDone = body.isDone;
+    if (body.isPinned !== undefined) patch.isPinned = body.isPinned;
+    if (body.isArchived !== undefined) patch.isArchived = body.isArchived;
+    if (body.color !== undefined) patch.color = body.color;
     if (body.priority !== undefined) patch.priority = body.priority;
     if (body.dueDate !== undefined) patch.dueDate = body.dueDate;
 

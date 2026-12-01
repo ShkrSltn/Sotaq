@@ -21,45 +21,11 @@ calendarRouter.use('*', requireAuth, requireFeature('calendar'));
 
 calendarRouter.get('/bundle', async (c) => {
   const user = c.get('user');
-  const includeTodos = c.req.query('todos') !== '0';
   const includeKanban = c.req.query('kanban') !== '0';
 
   const items: Record<string, unknown>[] = [];
-  let listsOut: (typeof todoLists.$inferSelect)[] = [];
+  const listsOut: (typeof todoLists.$inferSelect)[] = [];
   let boardsOut: { id: string; title: string; icon: string }[] = [];
-
-  if (includeTodos) {
-    listsOut = await db
-      .select()
-      .from(todoLists)
-      .where(eq(todoLists.userId, user.id))
-      .orderBy(asc(todoLists.position));
-    const listMap = new Map(listsOut.map((l) => [l.id, l]));
-
-    const todoRows = await db
-      .select()
-      .from(todos)
-      .where(eq(todos.userId, user.id))
-      .orderBy(asc(todos.createdAt), asc(todos.id));
-
-    for (const t of todoRows) {
-      const list = t.listId ? listMap.get(t.listId) : undefined;
-      items.push({
-        key: `todo:${t.id}`,
-        id: t.id,
-        kind: 'todo',
-        title: t.title,
-        dueDate: t.dueDate,
-        isDone: t.isDone,
-        priority: t.priority,
-        accentColor: '#6B7280',
-        listId: t.listId,
-        listName: list?.title ?? null,
-        listIcon: list?.icon ?? null,
-        createdAt: t.createdAt,
-      });
-    }
-  }
 
   if (includeKanban) {
     const userBoards = await db

@@ -1191,29 +1191,6 @@ export function CalendarWorkspace() {
                     openNewEventModal(defaultNewTodoDate, 540, 600)
                   }
                   style={StyleSheet.flatten([
-                    styles.secondaryActionBtn,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.line,
-                    },
-                  ])}
-                >
-                  <AppIcon name="calendar" size="xs" color={colors.text} />
-                  <Text
-                    style={[styles.secondaryActionText, { color: colors.text }]}
-                  >
-                    {t("Событие")}
-                  </Text>
-                </RipplePressable>
-
-                <RipplePressable
-                  onPress={() =>
-                    setCreateTodoState({
-                      open: true,
-                      dueDate: defaultNewTodoDate,
-                    })
-                  }
-                  style={StyleSheet.flatten([
                     styles.primaryBtn,
                     { backgroundColor: colors.accent },
                   ])}
@@ -1225,7 +1202,7 @@ export function CalendarWorkspace() {
                       { color: colors.accentText },
                     ]}
                   >
-                    {t("Задача")}
+                    {t("Событие")}
                   </Text>
                 </RipplePressable>
               </>
@@ -1250,25 +1227,6 @@ export function CalendarWorkspace() {
                   accessibilityLabel={t("Новое событие")}
                   onPress={() =>
                     openNewEventModal(defaultNewTodoDate, 540, 600)
-                  }
-                  style={StyleSheet.flatten([
-                    styles.iconPill,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.line,
-                    },
-                  ])}
-                >
-                  <AppIcon name="calendar" size="sm" color={colors.text} />
-                </RipplePressable>
-
-                <RipplePressable
-                  accessibilityLabel={t("Новая задача")}
-                  onPress={() =>
-                    setCreateTodoState({
-                      open: true,
-                      dueDate: defaultNewTodoDate,
-                    })
                   }
                   style={StyleSheet.flatten([
                     styles.iconPill,
@@ -1676,11 +1634,7 @@ export function CalendarWorkspace() {
                           <RipplePressable
                             accessibilityLabel={`${t("Добавить на {date}", { date: cell.dateKey })}`}
                             onPress={() =>
-                              setCreateTodoState({
-                                open: true,
-                                dueDate: cell.dateKey,
-                                lockDate: true,
-                              })
+                              openNewEventModal(cell.dateKey, 540, 600)
                             }
                             style={styles.monthAddBtn}
                           >
@@ -1924,11 +1878,7 @@ export function CalendarWorkspace() {
                       <RipplePressable
                         accessibilityLabel={t("Добавить на выбранный день")}
                         onPress={() =>
-                          setCreateTodoState({
-                            open: true,
-                            dueDate: mobileMonthDateKey,
-                            lockDate: true,
-                          })
+                          openNewEventModal(mobileMonthDateKey, 540, 600)
                         }
                         style={StyleSheet.flatten([
                           styles.dayPopoverAddBtn,
@@ -2311,11 +2261,7 @@ export function CalendarWorkspace() {
                     onPress={() => {
                       const targetDate = dayPopover.dateKey;
                       setDayPopover(null);
-                      setCreateTodoState({
-                        open: true,
-                        dueDate: targetDate,
-                        lockDate: true,
-                      });
+                      openNewEventModal(targetDate, 540, 600);
                     }}
                     style={StyleSheet.flatten([
                       styles.dayPopoverAddBtn,

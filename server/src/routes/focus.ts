@@ -171,30 +171,7 @@ focusRouter.get('/linkable-targets', async (c) => {
   const targets: { type: 'todo' | 'kanban_card'; id: string; title: string; subtitle: string }[] =
     [];
 
-  const [lists, activeTodos, boards] = await Promise.all([
-    db.select().from(todoLists).where(eq(todoLists.userId, user.id)),
-    db
-      .select()
-      .from(todos)
-      .where(and(eq(todos.userId, user.id), eq(todos.isDone, false)))
-      .orderBy(asc(todos.position))
-      .limit(80),
-    db.select().from(kanbanBoards).where(eq(kanbanBoards.userId, user.id)),
-  ]);
-
-  const listMap = new Map(lists.map((l) => [l.id, l.title]));
-  for (const t of activeTodos) {
-    targets.push({
-      type: 'todo',
-      id: t.id,
-      title: t.title,
-      subtitle: t.listId
-        ? translate(locale, 'Задачи · {name}', {
-            name: tStored(locale, listMap.get(t.listId) ?? ''),
-          })
-        : translate(locale, 'Задачи'),
-    });
-  }
+  const boards = await db.select().from(kanbanBoards).where(eq(kanbanBoards.userId, user.id));
 
   if (boards.length > 0) {
     const boardIds = boards.map((b) => b.id);

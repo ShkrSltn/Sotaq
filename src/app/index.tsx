@@ -330,10 +330,7 @@ export default function HomeScreen() {
               );
             }
           } else if (key === 'focus') {
-            statText =
-              focus.stats.todayMinutes > 0
-                ? formatDurationCompact(focus.stats.todayMinutes)
-                : '0м';
+            statText = formatDurationCompact(focus.stats.todayMinutes);
             subText = focus.isRunning
               ? t('Сессия идёт')
               : t('Цель {n}м', { n: focusGoalMin });

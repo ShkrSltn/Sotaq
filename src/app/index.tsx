@@ -14,7 +14,7 @@ import { StatHexTile } from '@/features/home/components/stat-hex-tile';
 import { type HomeDashboardData, loadHomeDashboard } from '@/features/home/home-repository';
 import { FEATURES } from '@/features/registry';
 import { t, tStored, useLocale } from '@/i18n';
-import { useThemeColors, withAlpha } from '@/theme/colors';
+import { useThemeColors } from '@/theme/colors';
 import { formatDateKeyRu, todayKey } from '@/utils/date-key';
 
 function getGreetingByHour(hour: number): string {
@@ -263,13 +263,12 @@ export default function HomeScreen() {
       return false;
     });
 
-    const moduleSlots: HexSlot[] = visibleModules.map((key, idx) => {
+    const moduleSlots: HexSlot[] = visibleModules.map((key) => {
       const def = featureMap.get(key);
       const accent = colors.modules[key];
       const icon: IconName = def?.icon ?? 'home';
       const title = t(def?.shortTitle ?? def?.title ?? key);
       const route = def?.route ?? ('/' as Href);
-      const numLabel = String(idx + 1).padStart(2, '0');
 
       return {
         key,
@@ -367,14 +366,30 @@ export default function HomeScreen() {
               accentColor={accent}
               colors={colors}
               onPress={() => router.push(route)}>
-              {/* Top: Swiss index + Icon */}
-              <View style={styles.hexTop}>
-                <Text style={[styles.hexNum, { color: withAlpha(accent, 0.8) }]}>{numLabel}</Text>
-                <AppIcon name={icon} size={small ? 13 : 15} color={accent} />
+              {/* Top: Module Title */}
+              <Text
+                style={[
+                  styles.hexTitle,
+                  small ? styles.hexTitleSmall : null,
+                  { color: colors.muted },
+                ]}
+                numberOfLines={1}>
+                {title}
+              </Text>
+
+              {/* Center: Oversized Clean Module Icon */}
+              <View style={styles.hexCenter}>
+                <AppIcon
+                  name={icon}
+                  size={small ? 36 : 48}
+                  strokeWidth={1.65}
+                  color={accent}
+                />
+                {visual}
               </View>
 
-              {/* Center: Pure Big Stat + Micro Visual */}
-              <View style={styles.hexCenter}>
+              {/* Bottom: Stat Value + Context */}
+              <View style={styles.hexBottom}>
                 <Text
                   style={[
                     styles.hexStat,
@@ -383,20 +398,6 @@ export default function HomeScreen() {
                   ]}
                   numberOfLines={1}>
                   {statText}
-                </Text>
-                {visual}
-              </View>
-
-              {/* Bottom: Module Title + 1-line Stat Context */}
-              <View style={styles.hexBottom}>
-                <Text
-                  style={[
-                    styles.hexTitle,
-                    small ? styles.hexTitleSmall : null,
-                    { color: colors.text },
-                  ]}
-                  numberOfLines={1}>
-                  {title}
                 </Text>
                 <Text style={[styles.hexSub, { color: colors.muted }]} numberOfLines={1}>
                   {subText}
@@ -576,32 +577,20 @@ const styles = StyleSheet.create({
   cell: {
     position: 'absolute',
   },
-  hexTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-  },
-  hexNum: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    fontVariant: ['tabular-nums'],
-  },
   hexCenter: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 8,
   },
   hexStat: {
-    fontSize: 34,
+    fontSize: 20,
     fontWeight: '700',
-    letterSpacing: -1.3,
+    letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
   hexStatSmall: {
-    fontSize: 24,
-    letterSpacing: -0.8,
+    fontSize: 16,
+    letterSpacing: -0.3,
   },
   dotsRow: {
     flexDirection: 'row',

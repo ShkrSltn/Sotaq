@@ -6,10 +6,54 @@ import {
   toDateKey,
 } from '@/features/kanban/types';
 import type { TodoItemRecord, TodoListRecord } from '@/features/todos/types';
-import { t, useLocale } from '@/i18n';
+import { t } from '@/i18n';
 
 export type CalendarViewMode = 'day' | 'five_days' | 'week' | 'month';
 export type CalendarSourceFilter = 'all' | 'todo' | 'kanban';
+export type CalendarEventType = 'event' | 'blocker';
+
+export type CalendarEventRecord = {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  eventType: CalendarEventType;
+  dateKey: string;
+  startMinute: number;
+  endMinute: number;
+  isAllDay: boolean;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const CALENDAR_EVENT_COLORS = [
+  '#38BDF8',
+  '#8B5CF6',
+  '#10B981',
+  '#F59E0B',
+  '#EC4899',
+  '#EF4444',
+  '#64748B',
+] as const;
+
+export function formatMinutesToClock(minutes: number): string {
+  const clamped = Math.max(0, Math.min(1440, Math.round(minutes)));
+  if (clamped === 1440) return '24:00';
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export function parseClockToMinutes(raw: string): number | null {
+  const match = raw.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h === 24 && m === 0) return 1440;
+  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return h * 60 + m;
+}
 
 export type CalendarItem = {
   key: string;
@@ -35,6 +79,7 @@ export type CalendarItem = {
 
 export type CalendarDataBundle = {
   items: CalendarItem[];
+  events: CalendarEventRecord[];
   lists: TodoListRecord[];
   boardsById: Record<string, KanbanBoardData>;
 };
@@ -113,6 +158,22 @@ export function getTomorrowDateKey(): string {
   return toDateKey(d);
 }
 
+export function formatDayMonthShort(dateKey: string | null): string {
+  if (!dateKey) {
+    return '';
+  }
+  const parts = dateKey.split('-');
+  if (parts.length !== 3) {
+    return dateKey;
+  }
+  const monthIdx = Number(parts[1]) - 1;
+  const dayNum = Number(parts[2]);
+  if (monthIdx < 0 || monthIdx > 11 || Number.isNaN(dayNum)) {
+    return dateKey;
+  }
+  return `${dayNum} ${t(MONTHS_SHORT[monthIdx])}`;
+}
+
 export function formatShortDateRu(dateKey: string | null): string {
   if (!dateKey) {
     return '';
@@ -125,16 +186,7 @@ export function formatShortDateRu(dateKey: string | null): string {
   if (dateKey === tomorrowKey) {
     return t('завтра');
   }
-  const parts = dateKey.split('-');
-  if (parts.length !== 3) {
-    return dateKey;
-  }
-  const monthIdx = Number(parts[1]) - 1;
-  const dayNum = Number(parts[2]);
-  if (monthIdx < 0 || monthIdx > 11 || Number.isNaN(dayNum)) {
-    return dateKey;
-  }
-  return `${dayNum} ${t(MONTHS_SHORT[monthIdx])}`;
+  return formatDayMonthShort(dateKey);
 }
 
 export function getDayOffsetForDateKey(dateKey: string): number {

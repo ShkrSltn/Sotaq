@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { db } from '../db/index.js';
 import {
   analyzedSentences,
+  calendarEvents,
   habitLogs,
   habits,
   kanbanBoardColors,
@@ -370,6 +371,23 @@ homeRouter.get('/', async (c) => {
         doneNodes: 0,
         nextStepTitle: null,
       };
+    }
+  }
+
+  if (canCalendar) {
+    const calEvts = await db
+      .select()
+      .from(calendarEvents)
+      .where(eq(calendarEvents.userId, user.id))
+      .orderBy(asc(calendarEvents.dateKey), asc(calendarEvents.startMinute));
+    for (const ev of calEvts) {
+      if (ev.dateKey === today) {
+        calendarTodayCount += 1;
+        if (!calendarNextTitle) calendarNextTitle = ev.title;
+      } else if (ev.dateKey > today && ev.dateKey <= weekEnd) {
+        calendarUpcomingWeekCount += 1;
+        if (!calendarNextTitle) calendarNextTitle = ev.title;
+      }
     }
   }
 

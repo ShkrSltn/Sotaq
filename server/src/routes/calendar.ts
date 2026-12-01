@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { db } from '../db/index.js';
 import {
+  calendarEvents,
   kanbanBoardColors,
   kanbanBoards,
   kanbanCards,
@@ -12,7 +13,7 @@ import {
   todoLists,
   todos,
 } from '../db/schema.js';
-import { nowIso } from '../lib/id.js';
+import { createId, nowIso } from '../lib/id.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 
 const calendarRouter = new Hono<AppEnv>();
@@ -158,5 +159,129 @@ calendarRouter.patch(
     return c.json({ ok: true });
   },
 );
+
+// ============================================================================
+// CALENDAR EVENTS & BLOCKERS CRUD
+// ============================================================================
+
+const eventTypeSchema = z.enum(['event', 'blocker']);
+const dateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format');
+
+calendarRouter.get('/events', async (c) => {
+  const user = c.get('user');
+  const rows = await db
+    .select()
+    .from(calendarEvents)
+    .where(eq(calendarEvents.userId, user.id))
+    .orderBy(asc(calendarEvents.dateKey), asc(calendarEvents.startMinute));
+
+  return c.json({ events: rows });
+});
+
+calendarRouter.post(
+  '/events',
+  zValidator(
+    'json',
+    z.object({
+      title: z.string().trim().min(1).max(140),
+      description: z.string().trim().max(1000).optional(),
+      eventType: eventTypeSchema.optional(),
+      dateKey: dateKeySchema,
+      startMinute: z.number().int().min(0).max(1425).optional(),
+      endMinute: z.number().int().min(15).max(1440).optional(),
+      isAllDay: z.boolean().optional(),
+      color: z.string().trim().max(24).optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const body = c.req.valid('json');
+    const isAllDay = Boolean(body.isAllDay);
+    const startMinute = isAllDay ? 0 : (body.startMinute ?? 540);
+    const rawEnd = isAllDay ? 1440 : (body.endMinute ?? startMinute + 60);
+    const endMinute = Math.min(1440, Math.max(startMinute + 15, rawEnd));
+
+    const ts = nowIso();
+    const [created] = await db
+      .insert(calendarEvents)
+      .values({
+        id: createId(),
+        userId: user.id,
+        title: body.title,
+        description: body.description ?? '',
+        eventType: body.eventType ?? 'event',
+        dateKey: body.dateKey,
+        startMinute,
+        endMinute,
+        isAllDay,
+        color: body.color ?? (body.eventType === 'blocker' ? '#F59E0B' : '#38BDF8'),
+        createdAt: ts,
+        updatedAt: ts,
+      })
+      .returning();
+
+    return c.json({ event: created }, 201);
+  },
+);
+
+calendarRouter.patch(
+  '/events/:id',
+  zValidator(
+    'json',
+    z.object({
+      title: z.string().trim().min(1).max(140).optional(),
+      description: z.string().trim().max(1000).optional(),
+      eventType: eventTypeSchema.optional(),
+      dateKey: dateKeySchema.optional(),
+      startMinute: z.number().int().min(0).max(1425).optional(),
+      endMinute: z.number().int().min(15).max(1440).optional(),
+      isAllDay: z.boolean().optional(),
+      color: z.string().trim().max(24).optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const id = c.req.param('id');
+    const body = c.req.valid('json');
+
+    const [existing] = await db
+      .select()
+      .from(calendarEvents)
+      .where(and(eq(calendarEvents.id, id), eq(calendarEvents.userId, user.id)))
+      .limit(1);
+
+    if (!existing) {
+      return c.json({ error: 'Событие не найдено' }, 404);
+    }
+
+    const nextAllDay = body.isAllDay ?? existing.isAllDay;
+    const nextStart = nextAllDay ? 0 : (body.startMinute ?? existing.startMinute);
+    const rawEnd = nextAllDay ? 1440 : (body.endMinute ?? existing.endMinute);
+    const nextEnd = Math.min(1440, Math.max(nextStart + 15, rawEnd));
+
+    const [updated] = await db
+      .update(calendarEvents)
+      .set({
+        ...body,
+        isAllDay: nextAllDay,
+        startMinute: nextStart,
+        endMinute: nextEnd,
+        updatedAt: nowIso(),
+      })
+      .where(and(eq(calendarEvents.id, id), eq(calendarEvents.userId, user.id)))
+      .returning();
+
+    return c.json({ event: updated });
+  },
+);
+
+calendarRouter.delete('/events/:id', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  await db
+    .delete(calendarEvents)
+    .where(and(eq(calendarEvents.id, id), eq(calendarEvents.userId, user.id)));
+  return c.json({ ok: true });
+});
 
 export { calendarRouter };

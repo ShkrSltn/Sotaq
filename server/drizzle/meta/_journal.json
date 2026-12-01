@@ -43,6 +43,13 @@
       "when": 1795980000000,
       "tag": "0005_roadmaps",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796160000000,
+      "tag": "0006_calendar_events",
+      "breakpoints": true
     }
   ]
 }

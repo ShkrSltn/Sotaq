@@ -1,18 +1,71 @@
 import type { DbHandle } from '@/db/client';
 
-import type { CalendarDataBundle, CalendarItem } from '@/features/calendar/types';
+import type {
+  CalendarDataBundle,
+  CalendarEventRecord,
+  CalendarEventType,
+  CalendarItem,
+} from '@/features/calendar/types';
 import {
   listBoards,
   loadBoardData,
   updateCard,
 } from '@/features/kanban/kanban-repository';
 import { type KanbanBoardData } from '@/features/kanban/types';
-import { t, useLocale } from '@/i18n';
+import { t } from '@/i18n';
+import { apiClient } from '@/services/api-client';
 import {
   ensureInitialTodoData,
   loadTodoWorkspace,
   updateTodo,
 } from '@/features/todos/todos-repository';
+
+export async function listCalendarEvents(): Promise<CalendarEventRecord[]> {
+  try {
+    const res = await apiClient.get<{ events: CalendarEventRecord[] }>('/calendar/events');
+    return res.events;
+  } catch {
+    return [];
+  }
+}
+
+export async function createCalendarEvent(input: {
+  title: string;
+  description?: string;
+  eventType?: CalendarEventType;
+  dateKey: string;
+  startMinute?: number;
+  endMinute?: number;
+  isAllDay?: boolean;
+  color?: string;
+}): Promise<CalendarEventRecord> {
+  const res = await apiClient.post<{ event: CalendarEventRecord }>('/calendar/events', input);
+  return res.event;
+}
+
+export async function updateCalendarEvent(
+  eventId: string,
+  patch: Partial<{
+    title: string;
+    description: string;
+    eventType: CalendarEventType;
+    dateKey: string;
+    startMinute: number;
+    endMinute: number;
+    isAllDay: boolean;
+    color: string;
+  }>,
+): Promise<CalendarEventRecord> {
+  const res = await apiClient.patch<{ event: CalendarEventRecord }>(
+    `/calendar/events/${eventId}`,
+    patch,
+  );
+  return res.event;
+}
+
+export async function deleteCalendarEvent(eventId: string): Promise<void> {
+  await apiClient.delete(`/calendar/events/${eventId}`);
+}
 
 export async function loadCalendarBundle(
   db: DbHandle,
@@ -20,9 +73,10 @@ export async function loadCalendarBundle(
 ): Promise<CalendarDataBundle> {
   await ensureInitialTodoData(db, userId);
 
-  const [todoData, boards] = await Promise.all([
+  const [todoData, boards, events] = await Promise.all([
     loadTodoWorkspace(db, userId),
     listBoards(db, userId),
+    listCalendarEvents(),
   ]);
 
   const boardDataList = await Promise.all(
@@ -88,6 +142,7 @@ export async function loadCalendarBundle(
 
   return {
     items,
+    events,
     lists: todoData.lists,
     boardsById,
   };

@@ -544,3 +544,30 @@ export const roadmapNodes = pgTable(
     index('idx_roadmap_nodes_user').on(table.userId),
   ],
 );
+
+// ============================================================================
+// 9. CALENDAR EVENTS & BLOCKERS
+// ============================================================================
+
+export const calendarEvents = pgTable(
+  'calendar_events',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    eventType: text('event_type').notNull().default('event'),
+    dateKey: text('date_key').notNull(),
+    startMinute: integer('start_minute').notNull().default(540),
+    endMinute: integer('end_minute').notNull().default(600),
+    isAllDay: boolean('is_all_day').notNull().default(false),
+    color: text('color').notNull().default('#38BDF8'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('idx_calendar_events_user_date').on(table.userId, table.dateKey, table.startMinute),
+  ],
+);

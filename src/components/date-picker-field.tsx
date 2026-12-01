@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { formatDayMonthShort } from '@/features/calendar/types';
 import {
   addDaysDateKey,
   formatDueDateLabel,
@@ -85,14 +86,10 @@ export function DatePickerField({ value, onChange, label = t('Дата') }: Prop
   const dateInfo = formatDueDateLabel(value);
   const cells = useMemo(() => buildMonthCells(viewYm.year, viewYm.month), [viewYm.year, viewYm.month]);
 
-  const presets = [
-    { label: t('Сегодня'), value: addDaysDateKey(0) },
-    { label: t('Завтра'), value: addDaysDateKey(1) },
-    { label: t('+3 дня'), value: addDaysDateKey(3) },
-    { label: t('Неделя'), value: addDaysDateKey(7) },
-  ];
-
-  const isCustomDate = Boolean(value) && !presets.some((p) => p.value === value);
+  const todayKey = addDaysDateKey(0);
+  const todayShortLabel = formatDayMonthShort(todayKey);
+  const isTodaySelected = value === todayKey;
+  const isCustomDate = Boolean(value) && !isTodaySelected;
 
   function shiftMonth(delta: -1 | 1) {
     setViewYm((prev) => {
@@ -118,35 +115,29 @@ export function DatePickerField({ value, onChange, label = t('Дата') }: Prop
               styles.datePreview,
               { color: dateInfo.isOverdue ? colors.danger : colors.text },
             ]}>
-            {dateInfo.text}
+            {isTodaySelected ? `${t('Сегодня')} · ${todayShortLabel}` : dateInfo.text}
           </Text>
         ) : null}
       </View>
 
       <View style={styles.pillRow}>
-        {presets.map((preset) => {
-          const selected = value === preset.value;
-          return (
-            <RipplePressable
-              key={t(preset.label)}
-              onPress={() => handleSelectDate(selected ? null : preset.value)}
-              style={StyleSheet.flatten([
-                styles.pill,
-                {
-                  backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                  borderColor: selected ? colors.accent : colors.line,
-                },
-              ])}>
-              <Text
-                style={[
-                  styles.pillText,
-                  { color: selected ? colors.accentText : colors.text },
-                ]}>
-                {t(preset.label)}
-              </Text>
-            </RipplePressable>
-          );
-        })}
+        <RipplePressable
+          onPress={() => handleSelectDate(isTodaySelected ? null : todayKey)}
+          style={StyleSheet.flatten([
+            styles.pill,
+            {
+              backgroundColor: isTodaySelected ? colors.accent : colors.surfaceSubtle,
+              borderColor: isTodaySelected ? colors.accent : colors.line,
+            },
+          ])}>
+          <Text
+            style={[
+              styles.pillText,
+              { color: isTodaySelected ? colors.accentText : colors.text },
+            ]}>
+            {`${t('Сегодня')} · ${todayShortLabel}`}
+          </Text>
+        </RipplePressable>
 
         <RipplePressable
           onPress={() => {

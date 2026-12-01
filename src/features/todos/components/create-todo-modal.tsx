@@ -16,6 +16,7 @@ import { AppIcon } from '@/components/app-icon';
 import { DatePickerField } from '@/components/date-picker-field';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { formatShortDateRu } from '@/features/calendar/types';
 import type { TodoListRecord } from '@/features/todos/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
@@ -25,6 +26,7 @@ type Props = {
   lists: TodoListRecord[];
   initialListId: string | null;
   initialDueDate: string | null;
+  lockDate?: boolean;
   onClose: () => void;
   onCreate: (input: {
     title: string;
@@ -52,6 +54,7 @@ function CreateTodoModalContent({
   lists,
   resolvedListId,
   initialDueDate,
+  lockDate = false,
   onClose,
   onCreate,
 }: Props & { resolvedListId: string | null }) {
@@ -111,7 +114,21 @@ function CreateTodoModalContent({
           ) : null}
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Новая задача')}</Text>
+            <View style={styles.headerLeft}>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Новая задача')}</Text>
+              {lockDate && dueDate ? (
+                <View
+                  style={[
+                    styles.lockedDateBadge,
+                    { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                  ]}>
+                  <AppIcon name="calendar" size={11} color={colors.muted} />
+                  <Text style={[styles.lockedDateText, { color: colors.text }]}>
+                    {formatShortDateRu(dueDate)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             <RipplePressable
               accessibilityLabel={t('Закрыть')}
               onPress={onClose}
@@ -192,8 +209,8 @@ function CreateTodoModalContent({
               </View>
             ) : null}
 
-            {/* Date Picker */}
-            <DatePickerField value={dueDate} onChange={setDueDate} />
+            {/* Date Picker (hidden when adding directly to a specific day) */}
+            {!lockDate ? <DatePickerField value={dueDate} onChange={setDueDate} /> : null}
           </ScrollView>
 
           <View style={[styles.footer, { borderTopColor: colors.line }]}>
@@ -270,9 +287,27 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   headerTitle: {
     fontSize: 15,
     fontWeight: '700',
+  },
+  lockedDateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  lockedDateText: {
+    fontSize: 11.5,
+    fontWeight: '600',
   },
   iconCloseBtn: {
     width: 30,

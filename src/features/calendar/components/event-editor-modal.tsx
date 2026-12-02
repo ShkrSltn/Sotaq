@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { RipplePressable } from '@/components/ripple-pressable';
 import {
   CALENDAR_EVENT_COLORS,
@@ -86,6 +87,7 @@ export function EventEditorModal({
   );
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   function switchType(next: CalendarEventType) {
     setEventType(next);
@@ -405,7 +407,7 @@ export function EventEditorModal({
             {editingEvent && onDelete ? (
               <RipplePressable
                 disabled={submitting}
-                onPress={() => void handleDelete()}
+                onPress={() => setConfirmDeleteOpen(true)}
                 style={StyleSheet.flatten([
                   styles.deleteBtn,
                   { backgroundColor: colors.dangerBg },
@@ -441,6 +443,17 @@ export function EventEditorModal({
           </View>
         </Pressable>
       </Pressable>
+
+      <ConfirmDialog
+        visible={confirmDeleteOpen}
+        title={t('Удалить событие?')}
+        message={editingEvent?.title}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={async () => {
+          setConfirmDeleteOpen(false);
+          await handleDelete();
+        }}
+      />
     </Modal>
   );
 }

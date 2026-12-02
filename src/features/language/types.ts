@@ -1,5 +1,4 @@
 import type { SentenceGrammarRule, SentenceToken } from '@/services/ai/language-ai';
-import { t, useLocale } from '@/i18n';
 
 export type VocabStatus = 'new' | 'learning' | 'known';
 export type VocabSortMode = 'manual' | 'recent' | 'alpha';

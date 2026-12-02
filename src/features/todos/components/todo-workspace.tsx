@@ -1,23 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { AppIcon, type IconName } from '@/components/app-icon';
-import { RipplePressable } from '@/components/ripple-pressable';
+import type { IconName } from '@/components/app-icon';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
 import { useToast } from '@/components/toast-context';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
-import { QuickNoteCard } from '@/features/todos/components/quick-note-card';
-import { QuickNoteComposer } from '@/features/todos/components/quick-note-composer';
-import { QuickNoteEditorModal } from '@/features/todos/components/quick-note-editor-modal';
+import { NoteEditorPane } from '@/features/todos/components/note-editor-pane';
+import { NotesListPane } from '@/features/todos/components/notes-list-pane';
 import { TodoListDialog } from '@/features/todos/components/todo-list-dialog';
 import {
   createTodo,
@@ -25,18 +16,12 @@ import {
   deleteTodo,
   deleteTodoList,
   loadTodoWorkspace,
-  toggleQuickNoteArchive,
   toggleQuickNotePin,
-  updateQuickNoteColor,
   updateTodo,
   updateTodoList,
 } from '@/features/todos/todos-repository';
-import type {
-  QuickNoteColorKey,
-  QuickNoteFilter,
-  QuickNoteFolderRecord,
-  QuickNoteRecord,
-} from '@/features/todos/types';
+import type { QuickNoteFolderRecord, QuickNoteRecord } from '@/features/todos/types';
+import { extractNoteTags, getNoteDisplayTitle } from '@/features/todos/utils/note-helpers';
 import { t, tStored, useLocale } from '@/i18n';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
@@ -47,44 +32,70 @@ export function TodoWorkspace() {
   const { user } = useAuth();
   const userId = user?.id ?? '';
   const colors = useThemeColors();
-  const { isDesktop, width } = useViewport();
+  const { isDesktop } = useViewport();
   const toast = useToast();
 
   const [loading, setLoading] = useState(true);
   const [folders, setFolders] = useState<QuickNoteFolderRecord[]>([]);
   const [notes, setNotes] = useState<QuickNoteRecord[]>([]);
-  const [filter, setFilter] = useState<QuickNoteFilter>('all');
-  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [listMode, setListMode] = useState(false);
 
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [isDraft, setIsDraft] = useState(false);
+  const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
+
   const [folderDialog, setFolderDialog] = useState<{
     open: boolean;
     editing: QuickNoteFolderRecord | null;
   }>({ open: false, editing: null });
+  const [confirmDeleteNote, setConfirmDeleteNote] = useState<QuickNoteRecord | null>(null);
 
   const refresh = useCallback(async () => {
     if (!userId) return;
     const data = await loadTodoWorkspace(db, userId);
+    const activeNotes = data.todos.filter((n) => !n.isArchived);
     setFolders(data.lists);
-    setNotes(data.todos);
+    setNotes(activeNotes);
+    return activeNotes;
   }, [db, userId]);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
     loadTodoWorkspace(db, userId).then((data) => {
-      if (!cancelled) {
-        setFolders(data.lists);
-        setNotes(data.todos);
-        setLoading(false);
+      if (cancelled) return;
+      const activeNotes = data.todos.filter((n) => !n.isArchived);
+      setFolders(data.lists);
+      setNotes(activeNotes);
+      if (activeNotes.length > 0) {
+        setSelectedNoteId(activeNotes[0].id);
+      } else {
+        setIsDraft(true);
       }
+      setLoading(false);
     });
     return () => {
       cancelled = true;
     };
   }, [db, userId]);
+
+  // Cmd/Ctrl + N shortcut on Web to create a new note instantly
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setSelectedNoteId(null);
+        setIsDraft(true);
+        if (!isDesktop) setMobileEditorOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isDesktop]);
 
   const folderById = useMemo(() => {
     const map = new Map<string, QuickNoteFolderRecord>();
@@ -92,42 +103,37 @@ export function TodoWorkspace() {
     return map;
   }, [folders]);
 
-  const editingNote = useMemo(
-    () => (editingNoteId ? (notes.find((n) => n.id === editingNoteId) ?? null) : null),
-    [editingNoteId, notes],
-  );
-
-  const counts = useMemo(() => {
-    let active = 0;
-    let pinned = 0;
-    let archived = 0;
-    const byFolder = new Map<string, number>();
-
+  const folderCounts = useMemo(() => {
+    const map = new Map<string, number>();
     for (const n of notes) {
-      if (n.isArchived) {
-        archived += 1;
-        continue;
-      }
-      active += 1;
-      if (n.isPinned) pinned += 1;
       if (n.listId) {
-        byFolder.set(n.listId, (byFolder.get(n.listId) ?? 0) + 1);
+        map.set(n.listId, (map.get(n.listId) ?? 0) + 1);
       }
     }
-    return { active, pinned, archived, byFolder };
+    return map;
   }, [notes]);
+
+  // Aggregate all #tags across active notes (Bear style)
+  const allTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const n of notes) {
+      if (selectedFolderId && n.listId !== selectedFolderId) continue;
+      for (const tag of extractNoteTags(n.title, n.notes)) {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+  }, [notes, selectedFolderId]);
 
   const filteredNotes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return notes.filter((n) => {
-      if (filter === 'archive') {
-        if (!n.isArchived) return false;
-      } else {
-        if (n.isArchived) return false;
-        if (filter === 'pinned' && !n.isPinned) return false;
-      }
-      if (selectedFolderId && n.listId !== selectedFolderId) {
-        return false;
+      if (selectedFolderId && n.listId !== selectedFolderId) return false;
+      if (selectedTag) {
+        const tags = extractNoteTags(n.title, n.notes);
+        if (!tags.includes(selectedTag)) return false;
       }
       if (q) {
         const hay = `${n.title}\n${n.notes}`.toLowerCase();
@@ -135,81 +141,96 @@ export function TodoWorkspace() {
       }
       return true;
     });
-  }, [notes, filter, selectedFolderId, searchQuery]);
+  }, [notes, selectedFolderId, selectedTag, searchQuery]);
 
-  const pinnedNotes = useMemo(
-    () => (filter === 'archive' ? [] : filteredNotes.filter((n) => n.isPinned)),
-    [filteredNotes, filter],
-  );
-  const otherNotes = useMemo(
-    () => (filter === 'archive' ? filteredNotes : filteredNotes.filter((n) => !n.isPinned)),
-    [filteredNotes, filter],
+  const selectedNote = useMemo(
+    () => (selectedNoteId ? (notes.find((n) => n.id === selectedNoteId) ?? null) : null),
+    [selectedNoteId, notes],
   );
 
-  const colCount = listMode ? 1 : width >= 1140 ? 3 : width >= 640 ? 2 : 1;
-
-  async function handleCreateNote(input: {
-    title: string;
-    notes: string;
-    listId: string | null;
-    color: QuickNoteColorKey;
-    isPinned: boolean;
-  }) {
-    if (!userId) return;
-    await createTodo(db, userId, {
-      title: input.title,
-      notes: input.notes,
-      listId: input.listId,
-      color: input.color,
-      isPinned: input.isPinned,
-    });
-    await refresh();
-    toast.show({ title: t('Заметка сохранена'), tone: 'success' });
-  }
-
-  async function handleSaveNote(
-    noteId: string,
-    patch: {
+  const handleAutoSave = useCallback(
+    async (payload: {
+      noteId: string | null;
       title: string;
       notes: string;
       listId: string | null;
-      color: QuickNoteColorKey;
       isPinned: boolean;
+    }): Promise<string | null> => {
+      if (!userId) return payload.noteId;
+      const now = new Date().toISOString();
+
+      if (!payload.noteId) {
+        if (!payload.title.trim() && !payload.notes.trim()) {
+          return null;
+        }
+        const createdId = await createTodo(db, userId, {
+          title: payload.title,
+          notes: payload.notes,
+          listId: payload.listId,
+          isPinned: payload.isPinned,
+        });
+        setSelectedNoteId(createdId);
+        setIsDraft(false);
+        await refresh();
+        return createdId;
+      }
+
+      // Optimistic local list update so sidebar stays instant while typing
+      setNotes((prev) =>
+        prev.map((n) =>
+          n.id === payload.noteId
+            ? {
+                ...n,
+                title: payload.title,
+                notes: payload.notes,
+                listId: payload.listId,
+                isPinned: payload.isPinned,
+                updatedAt: now,
+              }
+            : n,
+        ),
+      );
+
+      await updateTodo(db, payload.noteId, {
+        title: payload.title,
+        notes: payload.notes,
+        listId: payload.listId,
+        isPinned: payload.isPinned,
+      });
+      return payload.noteId;
     },
-  ) {
-    await updateTodo(db, noteId, patch);
-    await refresh();
-  }
+    [db, userId, refresh],
+  );
 
-  async function handleTogglePin(note: QuickNoteRecord) {
-    const next = !note.isPinned;
-    setNotes((prev) => prev.map((n) => (n.id === note.id ? { ...n, isPinned: next } : n)));
-    await toggleQuickNotePin(db, note.id, next);
-    await refresh();
-  }
+  const handleTogglePin = useCallback(
+    async (noteId: string, nextPinned: boolean) => {
+      setNotes((prev) =>
+        prev.map((n) => (n.id === noteId ? { ...n, isPinned: nextPinned } : n)),
+      );
+      await toggleQuickNotePin(db, noteId, nextPinned);
+      await refresh();
+    },
+    [db, refresh],
+  );
 
-  async function handleChangeColor(note: QuickNoteRecord, color: QuickNoteColorKey) {
-    setNotes((prev) => prev.map((n) => (n.id === note.id ? { ...n, color } : n)));
-    await updateQuickNoteColor(db, note.id, color);
-    await refresh();
-  }
-
-  async function handleToggleArchive(note: QuickNoteRecord) {
-    const next = !note.isArchived;
-    await toggleQuickNoteArchive(db, note.id, next);
-    await refresh();
-    toast.show({
-      title: next ? t('Перемещено в архив') : t('Возвращено из архива'),
-      tone: 'info',
-    });
-  }
-
-  async function handleDeleteNote(note: QuickNoteRecord) {
-    await deleteTodo(db, note.id);
-    if (editingNoteId === note.id) setEditingNoteId(null);
-    await refresh();
-    toast.show({ title: t('Заметка удалена'), tone: 'danger' });
-  }
+  const handleDeleteNote = useCallback(
+    async (noteId: string) => {
+      await deleteTodo(db, noteId);
+      const nextList = (await refresh()) ?? [];
+      if (selectedNoteId === noteId) {
+        if (nextList.length > 0 && isDesktop) {
+          setSelectedNoteId(nextList[0].id);
+          setIsDraft(false);
+        } else {
+          setSelectedNoteId(null);
+          setIsDraft(isDesktop);
+          setMobileEditorOpen(false);
+        }
+      }
+      toast.show({ title: t('Заметка удалена'), tone: 'danger' });
+    },
+    [db, isDesktop, refresh, selectedNoteId, toast],
+  );
 
   async function handleSaveFolder(title: string, icon: IconName) {
     if (!userId) return;
@@ -231,289 +252,92 @@ export function TodoWorkspace() {
     await refresh();
   }
 
-  function renderCardsGrid(items: QuickNoteRecord[]) {
-    return (
-      <View style={[styles.grid, colCount === 1 ? styles.gridSingle : null]}>
-        {items.map((note) => (
-          <View
-            key={note.id}
-            style={[
-              styles.gridItem,
-              colCount === 3
-                ? styles.gridCol3
-                : colCount === 2
-                  ? styles.gridCol2
-                  : styles.gridCol1,
-            ]}>
-            <QuickNoteCard
-              note={note}
-              folder={note.listId ? (folderById.get(note.listId) ?? null) : null}
-              colors={colors}
-              listMode={listMode}
-              onOpen={(n) => setEditingNoteId(n.id)}
-              onTogglePin={handleTogglePin}
-              onChangeColor={handleChangeColor}
-              onToggleArchive={handleToggleArchive}
-              onDelete={handleDeleteNote}
-            />
-          </View>
-        ))}
-      </View>
-    );
-  }
-
   if (loading) {
     return <ScreenLoader />;
   }
 
+  const showList = isDesktop || !mobileEditorOpen;
+  const showEditor = isDesktop || mobileEditorOpen;
+
   return (
     <ContentFade>
-      <View style={styles.screen}>
-        {/* Top Toolbar */}
-        <View style={[styles.topBar, isDesktop ? styles.topBarDesktop : null]}>
-          <View style={styles.titleBlock}>
-            <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Быстрые заметки')}</Text>
-            <Text style={[styles.pageCount, { color: colors.muted }]}>
-              {counts.active}
-            </Text>
-          </View>
+      <View style={[styles.splitRoot, { backgroundColor: colors.background }]}>
+        {showList ? (
+          <NotesListPane
+            colors={colors}
+            notes={filteredNotes}
+            totalNotesCount={notes.length}
+            folderCounts={folderCounts}
+            folders={folders}
+            allTags={allTags}
+            selectedNoteId={selectedNoteId}
+            isDraftSelected={isDraft}
+            selectedFolderId={selectedFolderId}
+            selectedTag={selectedTag}
+            searchQuery={searchQuery}
+            folderById={folderById}
+            isDesktop={isDesktop}
+            onChangeSearch={setSearchQuery}
+            onSelectFolder={(id) => {
+              setSelectedFolderId(id);
+              setSelectedTag(null);
+            }}
+            onSelectTag={setSelectedTag}
+            onSelectNote={(id) => {
+              setSelectedNoteId(id);
+              setIsDraft(false);
+              if (!isDesktop) setMobileEditorOpen(true);
+            }}
+            onRequestDeleteNote={(note) => setConfirmDeleteNote(note)}
+            onCreateNote={() => {
+              setSelectedNoteId(null);
+              setIsDraft(true);
+              if (!isDesktop) setMobileEditorOpen(true);
+            }}
+            onCreateFolder={() => setFolderDialog({ open: true, editing: null })}
+            onEditFolder={(folder) => setFolderDialog({ open: true, editing: folder })}
+          />
+        ) : null}
 
-          <View style={styles.topControls}>
-            <View
-              style={[
-                styles.searchWrap,
-                { backgroundColor: colors.surface, borderColor: colors.line },
-              ]}>
-              <AppIcon name="search" size={14} color={colors.muted} />
-              <TextInput
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                placeholder={t('Поиск по заметкам…')}
-                placeholderTextColor={colors.muted}
-                style={[
-                  styles.searchInput,
-                  { color: colors.text },
-                  Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
-                ]}
-              />
-              {searchQuery ? (
-                <Pressable onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
-                  <AppIcon name="close" size={12} color={colors.muted} />
-                </Pressable>
-              ) : null}
-            </View>
+        {showEditor ? (
+          <NoteEditorPane
+            colors={colors}
+            note={selectedNote}
+            isDraft={isDraft}
+            defaultFolderId={selectedFolderId}
+            folders={folders}
+            isDesktop={isDesktop}
+            onBackMobile={() => {
+              setMobileEditorOpen(false);
+              setIsDraft(false);
+              void refresh();
+            }}
+            onAutoSave={handleAutoSave}
+            onTogglePin={handleTogglePin}
+            onDelete={async (noteId) => {
+              const target = notes.find((n) => n.id === noteId) ?? null;
+              if (target) setConfirmDeleteNote(target);
+            }}
+            onSelectTag={(tag) => {
+              setSelectedTag((prev) => (prev === tag ? null : tag));
+              if (!isDesktop) setMobileEditorOpen(false);
+            }}
+            onCopySuccess={() => toast.show({ title: t('Скопировано'), tone: 'success' })}
+          />
+        ) : null}
 
-            <RipplePressable
-              accessibilityLabel={listMode ? t('Сетка') : t('Список')}
-              onPress={() => setListMode((v) => !v)}
-              style={StyleSheet.flatten([
-                styles.iconToolBtn,
-                { backgroundColor: colors.surface, borderColor: colors.line },
-              ])}>
-              <AppIcon name={listMode ? 'kanban' : 'list'} size="xs" color={colors.text} />
-            </RipplePressable>
-
-            <RipplePressable
-              onPress={() => setFolderDialog({ open: true, editing: null })}
-              style={StyleSheet.flatten([
-                styles.newFolderBtn,
-                { backgroundColor: colors.surface, borderColor: colors.line },
-              ])}>
-              <AppIcon name="plus" size="xs" color={colors.text} />
-              <Text style={[styles.newFolderText, { color: colors.text }]}>{t('Папка')}</Text>
-            </RipplePressable>
-          </View>
-        </View>
-
-        {/* Filter & Folder Chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.chipsScroll}
-          contentContainerStyle={[styles.chipsRow, isDesktop ? styles.chipsRowDesktop : null]}>
-          {(
-            [
-              { key: 'all', label: t('Все'), count: counts.active, icon: 'bookmark' as IconName },
-              { key: 'pinned', label: t('Закреплённые'), count: counts.pinned, icon: 'star' as IconName },
-              { key: 'archive', label: t('Архив'), count: counts.archived, icon: 'folder' as IconName },
-            ] as const
-          ).map((tab) => {
-            const active = filter === tab.key && !selectedFolderId;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => {
-                  setFilter(tab.key);
-                  setSelectedFolderId(null);
-                }}
-                style={({ hovered }: { hovered?: boolean }) => [
-                  styles.filterChip,
-                  {
-                    backgroundColor: active
-                      ? colors.accent
-                      : hovered
-                        ? colors.surfaceActive
-                        : colors.surface,
-                    borderColor: active ? colors.accent : colors.line,
-                  },
-                ]}>
-                <AppIcon
-                  name={tab.icon}
-                  size={12}
-                  color={active ? colors.accentText : colors.muted}
-                />
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    { color: active ? colors.accentText : colors.text },
-                  ]}>
-                  {tab.label}
-                </Text>
-                {tab.count > 0 ? (
-                  <Text
-                    style={[
-                      styles.filterChipCount,
-                      { color: active ? colors.accentText : colors.muted },
-                    ]}>
-                    {tab.count}
-                  </Text>
-                ) : null}
-              </Pressable>
-            );
-          })}
-
-          {folders.length > 0 ? (
-            <View style={[styles.chipDivider, { backgroundColor: colors.line }]} />
-          ) : null}
-
-          {folders.map((folder) => {
-            const active = selectedFolderId === folder.id;
-            const folderCount = counts.byFolder.get(folder.id) ?? 0;
-            return (
-              <Pressable
-                key={folder.id}
-                onPress={() => {
-                  if (active) {
-                    setSelectedFolderId(null);
-                  } else {
-                    setFilter('all');
-                    setSelectedFolderId(folder.id);
-                  }
-                }}
-                onLongPress={() => setFolderDialog({ open: true, editing: folder })}
-                style={({ hovered }: { hovered?: boolean }) => [
-                  styles.filterChip,
-                  {
-                    backgroundColor: active
-                      ? colors.accent
-                      : hovered
-                        ? colors.surfaceActive
-                        : colors.surface,
-                    borderColor: active ? colors.accent : colors.line,
-                  },
-                ]}>
-                <AppIcon
-                  name={folder.icon}
-                  size={12}
-                  color={active ? colors.accentText : colors.muted}
-                />
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    { color: active ? colors.accentText : colors.text },
-                  ]}>
-                  {tStored(folder.title)}
-                </Text>
-                {folderCount > 0 ? (
-                  <Text
-                    style={[
-                      styles.filterChipCount,
-                      { color: active ? colors.accentText : colors.muted },
-                    ]}>
-                    {folderCount}
-                  </Text>
-                ) : null}
-                {active ? (
-                  <Pressable
-                    accessibilityLabel={t('Редактировать папку')}
-                    onPress={(e) => {
-                      e.stopPropagation();
-                      setFolderDialog({ open: true, editing: folder });
-                    }}
-                    style={styles.folderEditDot}>
-                    <AppIcon name="more" size={11} color={colors.accentText} />
-                  </Pressable>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        {/* Main Scroll Body */}
-        <ScrollView
-          style={styles.bodyScroll}
-          contentContainerStyle={[styles.bodyContent, isDesktop ? styles.bodyContentDesktop : null]}
-          keyboardShouldPersistTaps="handled">
-          {filter !== 'archive' ? (
-            <QuickNoteComposer
-              colors={colors}
-              folders={folders}
-              defaultFolderId={selectedFolderId}
-              onCreate={handleCreateNote}
-            />
-          ) : null}
-
-          {filteredNotes.length === 0 ? (
-            <View style={styles.emptyState}>
-              <View style={[styles.emptyIconWrap, { backgroundColor: colors.surfaceSubtle }]}>
-                <AppIcon name="bookmark" size={24} color={colors.muted} />
-              </View>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                {searchQuery.trim()
-                  ? t('Ничего не найдено')
-                  : filter === 'archive'
-                    ? t('Архив пуст')
-                    : t('Здесь пока нет заметок')}
-              </Text>
-              <Text style={[styles.emptySubtitle, { color: colors.muted }]}>
-                {filter === 'archive'
-                  ? t('Архивированные заметки появятся здесь')
-                  : t('Запишите быструю мысль сверху — её можно закрепить, раскрасить или отправить в Канбан')}
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.sectionsWrap}>
-              {pinnedNotes.length > 0 ? (
-                <View style={styles.sectionBlock}>
-                  <Text style={[styles.sectionHeading, { color: colors.muted }]}>
-                    {t('ЗАКРЕПЛЁННЫЕ')}
-                  </Text>
-                  {renderCardsGrid(pinnedNotes)}
-                </View>
-              ) : null}
-
-              {otherNotes.length > 0 ? (
-                <View style={styles.sectionBlock}>
-                  {pinnedNotes.length > 0 ? (
-                    <Text style={[styles.sectionHeading, { color: colors.muted }]}>
-                      {t('ОСТАЛЬНЫЕ')}
-                    </Text>
-                  ) : null}
-                  {renderCardsGrid(otherNotes)}
-                </View>
-              ) : null}
-            </View>
-          )}
-        </ScrollView>
-
-        <QuickNoteEditorModal
-          note={editingNote}
-          folders={folders}
-          colors={colors}
-          onClose={() => setEditingNoteId(null)}
-          onSave={handleSaveNote}
-          onToggleArchive={handleToggleArchive}
-          onDelete={handleDeleteNote}
+        <ConfirmDialog
+          visible={Boolean(confirmDeleteNote)}
+          title={t('Удалить заметку?')}
+          message={confirmDeleteNote ? getNoteDisplayTitle(confirmDeleteNote) : undefined}
+          onCancel={() => setConfirmDeleteNote(null)}
+          onConfirm={async () => {
+            const target = confirmDeleteNote;
+            setConfirmDeleteNote(null);
+            if (target) {
+              await handleDeleteNote(target.id);
+            }
+          }}
         />
 
         <TodoListDialog
@@ -532,201 +356,9 @@ export function TodoWorkspace() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  splitRoot: {
     flex: 1,
-  },
-  topBar: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 10,
-  },
-  topBarDesktop: {
-    paddingHorizontal: 28,
-    paddingTop: 18,
-  },
-  titleBlock: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-  },
-  pageTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-  },
-  pageCount: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  topControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-    justifyContent: 'flex-end',
-    minWidth: 220,
-  },
-  searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 34,
-    paddingHorizontal: 11,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    flex: 1,
-    maxWidth: 280,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    paddingVertical: 0,
-  },
-  clearSearchBtn: {
-    padding: 2,
-  },
-  iconToolBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  newFolderBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    height: 34,
-    paddingHorizontal: 11,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  newFolderText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  chipsScroll: {
-    flexGrow: 0,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  chipsRowDesktop: {
-    paddingHorizontal: 28,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    height: 30,
-    paddingHorizontal: 10,
-    borderRadius: 9,
-    borderWidth: StyleSheet.hairlineWidth,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
-  },
-  filterChipText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  filterChipCount: {
-    fontSize: 11,
-    fontWeight: '600',
-    opacity: 0.75,
-  },
-  folderEditDot: {
-    marginLeft: 2,
-    padding: 2,
-  },
-  chipDivider: {
-    width: 1,
-    height: 16,
-    marginHorizontal: 4,
-  },
-  bodyScroll: {
-    flex: 1,
-  },
-  bodyContent: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 40,
-    gap: 22,
-  },
-  bodyContentDesktop: {
-    paddingHorizontal: 28,
-    maxWidth: 1160,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  sectionsWrap: {
-    gap: 22,
-  },
-  sectionBlock: {
-    gap: 10,
-  },
-  sectionHeading: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.7,
-    paddingLeft: 2,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -6,
-  },
-  gridSingle: {
-    marginHorizontal: 0,
-    gap: 8,
-  },
-  gridItem: {
-    paddingHorizontal: 6,
-    paddingBottom: 12,
-  },
-  gridCol3: {
-    width: '33.3333%',
-  },
-  gridCol2: {
-    width: '50%',
-  },
-  gridCol1: {
-    width: '100%',
-    paddingHorizontal: 0,
-    paddingBottom: 0,
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 56,
-    gap: 10,
-    maxWidth: 380,
-    alignSelf: 'center',
-  },
-  emptyIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: 'center',
+    minHeight: 0,
   },
 });

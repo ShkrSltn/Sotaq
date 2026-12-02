@@ -1,19 +1,19 @@
-import type { ComponentRef, RefObject } from 'react';
+import { type ComponentRef, type RefObject, useState } from 'react';
 import {
-  ActivityIndicator,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  type TextInput,
   View,
 } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
-import { RipplePressable } from '@/components/ripple-pressable';
+import { InteractiveReaderView } from '@/features/language/components/interactive-reader-view';
 import { SentenceCardItem } from '@/features/language/components/sentence-card-item';
-import type { AnalyzedSentenceRecord, VocabWordRecord } from '@/features/language/types';
-import { t, tStored, useLocale } from '@/i18n';
+import type { AnalyzedSentenceRecord, VocabStatus, VocabWordRecord } from '@/features/language/types';
+import { t, useLocale } from '@/i18n';
 import type { SentenceToken } from '@/services/ai/language-ai';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
 
@@ -39,6 +39,7 @@ type Props = {
   onSpeak: (id: string, text: string, langCode: string, rate?: number) => void;
   onAddTokenToVocab: (sentenceId: string, token: SentenceToken) => void;
   onAddAllTokensToVocab: (sentenceId: string, tokens: SentenceToken[]) => void;
+  onChangeWordStatus?: (word: VocabWordRecord, status: VocabStatus) => void;
   onMoveByOffset: (sentenceId: string, delta: -1 | 1) => void;
   onDelete: (sentenceId: string) => void;
   onCopyText: (text: string) => void;
@@ -75,6 +76,7 @@ export function SentencesPanel({
   onSpeak,
   onAddTokenToVocab,
   onAddAllTokensToVocab,
+  onChangeWordStatus,
   onMoveByOffset,
   onDelete,
   onCopyText,
@@ -85,8 +87,7 @@ export function SentencesPanel({
   onDropSentence,
 }: Props) {
   useLocale();
-
-  const analyzeDisabled = sentenceDraft.trim().length === 0 || aiBusy !== null;
+  const [displayMode, setDisplayMode] = useState<'reader' | 'cards'>('reader');
 
   const content = (
     <View style={[styles.inner, !compact ? styles.innerWide : null]}>
@@ -127,80 +128,47 @@ export function SentencesPanel({
         </View>
       ) : null}
 
-      {/* AI Sentence Composer */}
-      <View
-        style={[
-          styles.composer,
-          compact ? styles.composerCompact : null,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}>
-        <TextInput
-          ref={sentenceInputRef}
-          value={sentenceDraft}
-          onChangeText={onChangeSentenceDraft}
-          multiline
-          placeholder={t('Предложение на языке «{name}» для разбора…', {
-            name: tStored(languageName),
-          })}
-          placeholderTextColor={colors.muted}
-          textAlignVertical="top"
-          onKeyPress={(event) => {
-            if (Platform.OS === 'web') {
-              const nativeEvent = event.nativeEvent as unknown as {
-                key?: string;
-                metaKey?: boolean;
-                ctrlKey?: boolean;
-              };
-              if (
-                nativeEvent.key === 'Enter' &&
-                (nativeEvent.metaKey || nativeEvent.ctrlKey)
-              ) {
-                onAnalyzeSentence();
-              }
-            }
-          }}
-          style={[
-            styles.input,
-            compact ? styles.inputCompact : null,
-            { color: colors.text },
-          ]}
-        />
-        <View style={styles.composerFooter}>
-          <View style={styles.aiHintRow}>
-            <View
+      {/* Reader vs Cards Mode Switcher */}
+      {sentences.length > 0 ? (
+        <View style={styles.viewSwitchRow}>
+          <View
+            style={[
+              styles.viewSwitchTrack,
+              { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+            ]}>
+            <Pressable
+              onPress={() => setDisplayMode('reader')}
               style={[
-                styles.aiDot,
-                { backgroundColor: aiProviderIsMock ? colors.warning : colors.success },
-              ]}
-            />
-            <Text style={[styles.aiHintText, { color: colors.muted }]} numberOfLines={1}>
-              {aiProviderLabel}
-            </Text>
+                styles.viewSwitchBtn,
+                displayMode === 'reader' ? { backgroundColor: colors.surfaceActive } : null,
+              ]}>
+              <Text
+                style={[
+                  styles.viewSwitchText,
+                  { color: displayMode === 'reader' ? colors.text : colors.muted },
+                ]}>
+                {t('Читатель')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setDisplayMode('cards')}
+              style={[
+                styles.viewSwitchBtn,
+                displayMode === 'cards' ? { backgroundColor: colors.surfaceActive } : null,
+              ]}>
+              <Text
+                style={[
+                  styles.viewSwitchText,
+                  { color: displayMode === 'cards' ? colors.text : colors.muted },
+                ]}>
+                {t('Карточки')}
+              </Text>
+            </Pressable>
           </View>
-
-          <RipplePressable
-            disabled={analyzeDisabled}
-            onPress={onAnalyzeSentence}
-            style={StyleSheet.flatten([
-              styles.analyzeBtn,
-              { backgroundColor: colors.accent },
-              analyzeDisabled ? styles.disabled : null,
-            ])}>
-            {aiBusy === 'sentence' ? (
-              <ActivityIndicator size="small" color={colors.accentText} />
-            ) : (
-              <>
-                <AppIcon name="sparkles" size="xs" color={colors.accentText} />
-                <Text style={[styles.analyzeBtnText, { color: colors.accentText }]}>
-                  {t('Разобрать')}
-                </Text>
-              </>
-            )}
-          </RipplePressable>
         </View>
-      </View>
+      ) : null}
 
-      {/* Sentences List */}
+      {/* Interactive Reader OR Sentences List */}
       {sentences.length === 0 ? (
         <View
           style={[
@@ -213,6 +181,18 @@ export function SentencesPanel({
               : t('Разобранных предложений пока нет — вставьте первое выше')}
           </Text>
         </View>
+      ) : displayMode === 'reader' ? (
+        <InteractiveReaderView
+          sentences={sentences}
+          languageCode={languageCode}
+          speakingId={speakingId}
+          colors={colors}
+          vocabByNormalizedTerm={vocabByNormalizedTerm}
+          onSpeak={onSpeak}
+          onAddTokenToVocab={onAddTokenToVocab}
+          onChangeWordStatus={onChangeWordStatus}
+          onDeleteSentence={onDelete}
+        />
       ) : (
         <View style={styles.list}>
           {sentences.map((item, index) => (
@@ -404,6 +384,28 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 10,
+  },
+  viewSwitchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  viewSwitchTrack: {
+    flexDirection: 'row',
+    padding: 2,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 2,
+  },
+  viewSwitchBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 7,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  viewSwitchText: {
+    fontSize: 11.5,
+    fontWeight: '600',
   },
   emptyBox: {
     borderRadius: 12,

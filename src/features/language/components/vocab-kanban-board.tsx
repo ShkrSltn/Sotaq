@@ -1,10 +1,8 @@
 import {
-  ActivityIndicator,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
@@ -27,6 +25,7 @@ type Props = {
   speakingId: string | null;
   colors: ThemeColors;
   isDesktop: boolean;
+  hideTranslations?: boolean;
   knownCollapsed: boolean;
   onToggleKnownCollapsed: () => void;
   mobileActiveStatus?: VocabStatus;
@@ -63,6 +62,7 @@ export function VocabKanbanBoard({
   speakingId,
   colors,
   isDesktop,
+  hideTranslations = false,
   knownCollapsed,
   onToggleKnownCollapsed,
   mobileActiveStatus = 'new',
@@ -89,57 +89,6 @@ export function VocabKanbanBoard({
   onDropWordOnWord,
 }: Props) {
   useLocale();
-
-  function renderQuickAdd() {
-    if (searchActive) {
-      return null;
-    }
-    const disabled = quickWordDraft.trim().length === 0 || aiBusy !== null;
-
-    return (
-      <View
-        style={[
-          styles.quickAddWrap,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}>
-        <TextInput
-          value={quickWordDraft}
-          onChangeText={onChangeQuickWordDraft}
-          onSubmitEditing={() => onQuickAddWord(false)}
-          placeholder={t('Новое слово…')}
-          placeholderTextColor={colors.muted}
-          style={[styles.quickAddInput, { color: colors.text }]}
-        />
-        <RipplePressable
-          accessibilityLabel={t('Добавить и разобрать с ИИ')}
-          disabled={disabled}
-          onPress={() => onQuickAddWord(true)}
-          style={StyleSheet.flatten([
-            styles.quickAddIconBtn,
-            { backgroundColor: colors.surfaceSubtle },
-            disabled ? styles.disabled : null,
-          ])}>
-          {aiBusy === 'word' ? (
-            <ActivityIndicator size="small" color={colors.text} />
-          ) : (
-            <AppIcon name="sparkles" size="xs" color={colors.text} />
-          )}
-        </RipplePressable>
-
-        <RipplePressable
-          accessibilityLabel={t('Быстро добавить слово')}
-          disabled={disabled}
-          onPress={() => onQuickAddWord(false)}
-          style={StyleSheet.flatten([
-            styles.quickAddSubmitBtn,
-            { backgroundColor: colors.accent },
-            disabled ? styles.disabled : null,
-          ])}>
-          <AppIcon name="plus" size="xs" color={colors.accentText} />
-        </RipplePressable>
-      </View>
-    );
-  }
 
   function emptyMessage(status: VocabStatus): string {
     if (searchActive) {
@@ -249,8 +198,6 @@ export function VocabKanbanBoard({
           </View>
         ) : null}
 
-        {status === 'new' ? renderQuickAdd() : null}
-
         {items.length === 0 ? (
           <View
             style={[
@@ -279,6 +226,7 @@ export function VocabKanbanBoard({
                 colors={colors}
                 isDesktop={isDesktop}
                 layoutMode="column"
+                hideTranslations={hideTranslations}
                 canDrag={Platform.OS === 'web'}
                 canMoveUp={index > 0}
                 canMoveDown={index < items.length - 1}

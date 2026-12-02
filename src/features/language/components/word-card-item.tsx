@@ -30,6 +30,7 @@ type Props = {
   colors: ThemeColors;
   isDesktop: boolean;
   layoutMode?: 'grid' | 'column';
+  hideTranslations?: boolean;
   canDrag: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
@@ -55,6 +56,7 @@ export function WordCardItem({
   colors,
   isDesktop,
   layoutMode = 'column',
+  hideTranslations = false,
   canDrag,
   canMoveUp,
   canMoveDown,
@@ -75,6 +77,7 @@ export function WordCardItem({
   useLocale();
 
   const [hovered, setHovered] = useState(false);
+  const [peeked, setPeeked] = useState(false);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [statusMenuAnchor, setStatusMenuAnchor] = useState<AnchorRect | null>(null);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -318,15 +321,32 @@ export function WordCardItem({
 
         {/* Body & Footer: clickable area to open WordDetailModal */}
         <Pressable
-          onPress={() => onOpen(word.id)}
+          onPress={() => {
+            if (hideTranslations && !hovered && !peeked) {
+              setPeeked(true);
+              return;
+            }
+            onOpen(word.id);
+          }}
           style={({ pressed }) => [styles.bodyPressArea, pressed ? styles.pressed : null]}>
           <Text
             style={[
               styles.translation,
               { color: word.translation ? colors.text : colors.muted },
+              hideTranslations && !hovered && !peeked && word.translation
+                ? Platform.OS === 'web'
+                  ? ({
+                      filter: 'blur(6px)',
+                      userSelect: 'none',
+                      opacity: 0.65,
+                    } as object)
+                  : { opacity: 0.14 }
+                : null,
             ]}
             numberOfLines={2}>
-            {word.translation || t('Без перевода — нажмите, чтобы заполнить')}
+            {hideTranslations && !hovered && !peeked && word.translation && Platform.OS !== 'web'
+              ? '••••••••'
+              : word.translation || t('Без перевода — нажмите, чтобы заполнить')}
           </Text>
 
           <View style={styles.footer}>

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import {
     Platform,
     StyleSheet,
@@ -191,44 +191,64 @@ export function FlipClock({
     ? "rgba(255, 255, 255, 0.24)"
     : "rgba(15, 23, 42, 0.22)";
 
+  const rawId = useId();
+  const glowGradId = `focusGlow-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const glowCenterOpacity = isRunning
+    ? colors.isDark
+      ? 0.22
+      : 0.15
+    : colors.isDark
+      ? 0.13
+      : 0.08;
+  const glowMidOpacity = isRunning
+    ? colors.isDark
+      ? 0.07
+      : 0.045
+    : colors.isDark
+      ? 0.035
+      : 0.02;
+
   return (
     <View style={[styles.dialContainer, { width: dialSize, height: dialSize }]}>
-      {/* Breathing Ambient Radial Glow */}
+      {/* Breathing Ambient Radial Glow (CSS radial-gradient on web avoids SVG url(#id) tab-switch disappearing bug) */}
       <Animated.View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, glowAnimStyle]}
+        style={[
+          StyleSheet.absoluteFill,
+          { borderRadius: dialSize / 2 },
+          Platform.OS === "web"
+            ? ({
+                backgroundImage: `radial-gradient(circle at 50% 50%, ${withAlpha(accentColor, glowCenterOpacity)} 0%, ${withAlpha(accentColor, glowMidOpacity)} 56%, rgba(0, 0, 0, 0) 74%)`,
+              } as object)
+            : null,
+          glowAnimStyle,
+        ]}
       >
-        <Svg width={dialSize} height={dialSize}>
-          <Defs>
-            <RadialGradient id="focusAmbientGlow" cx="50%" cy="50%" r="50%">
-              <Stop
-                offset="0%"
-                stopColor={accentColor}
-                stopOpacity={
-                  isRunning
-                    ? colors.isDark
-                      ? 0.2
-                      : 0.14
-                    : colors.isDark
-                      ? 0.1
-                      : 0.07
-                }
-              />
-              <Stop
-                offset="58%"
-                stopColor={accentColor}
-                stopOpacity={isRunning ? (colors.isDark ? 0.06 : 0.04) : 0.02}
-              />
-              <Stop offset="100%" stopColor={accentColor} stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
-          <Circle
-            cx={center}
-            cy={center}
-            r={center}
-            fill="url(#focusAmbientGlow)"
-          />
-        </Svg>
+        {Platform.OS !== "web" ? (
+          <Svg width={dialSize} height={dialSize}>
+            <Defs>
+              <RadialGradient id={glowGradId} cx="50%" cy="50%" r="50%">
+                <Stop
+                  offset="0%"
+                  stopColor={accentColor}
+                  stopOpacity={glowCenterOpacity}
+                />
+                <Stop
+                  offset="58%"
+                  stopColor={accentColor}
+                  stopOpacity={glowMidOpacity}
+                />
+                <Stop offset="100%" stopColor={accentColor} stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
+            <Circle
+              cx={center}
+              cy={center}
+              r={center}
+              fill={`url(#${glowGradId})`}
+            />
+          </Svg>
+        ) : null}
       </Animated.View>
 
       {/* Precision 60-Tick Halo Dial */}

@@ -6,9 +6,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
@@ -20,11 +21,85 @@ import {
   VOCAB_STATUS_META,
   type VocabWordRecord,
 } from '@/features/language/types';
-import { useSpeech } from '@/services/speech';
-import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, tStored, useLocale } from '@/i18n';
+import { useSpeech } from '@/services/speech';
+import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 
 type StudyDeckMode = 'due' | 'learning' | 'all';
+type PracticeMode = 'flip' | 'listening' | 'cloze' | 'typing';
+
+const PRACTICE_MODES: readonly { key: PracticeMode; label: string }[] = [
+  { key: 'flip', label: 'Карточки' },
+  { key: 'listening', label: 'Аудирование' },
+  { key: 'cloze', label: 'Контекст' },
+  { key: 'typing', label: 'Набор' },
+];
+
+function normalizeAnswer(s: string): string {
+  return s
+    .trim()
+    .toLowerCase()
+    .replace(/[.,!?;:"'«»()]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  const dp: number[] = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i += 1) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j += 1) {
+      const temp = dp[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[n];
+}
+
+function maskTermInSentence(sentence: string, term: string): string {
+  const escaped = term.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!escaped) return sentence;
+  const re = new RegExp(escaped, 'gi');
+  if (re.test(sentence)) {
+    return sentence.replace(re, '______');
+  }
+  // Fallback: mask first stem match (first 4+ chars)
+  const stem = term.trim().slice(0, Math.max(4, term.trim().length - 2));
+  if (stem.length >= 4) {
+    const stemEsc = stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const stemRe = new RegExp(`\\b${stemEsc}\\w*`, 'gi');
+    if (stemRe.test(sentence)) {
+      return sentence.replace(stemRe, '______');
+    }
+  }
+  return sentence;
+}
+
+function buildListeningChoices(
+  current: VocabWordRecord,
+  allWords: VocabWordRecord[],
+): VocabWordRecord[] {
+  const others = allWords.filter((w) => w.id !== current.id);
+  // Deterministic pseudo-shuffle seeded by current.id so options don't jump on re-render
+  const seed = current.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const sorted = [...others].sort((a, b) => {
+    const ha = (a.id.charCodeAt(0) * 31 + seed) % 97;
+    const hb = (b.id.charCodeAt(0) * 31 + seed) % 97;
+    return ha - hb;
+  });
+  const picks = [current, ...sorted.slice(0, 3)];
+  return picks.sort((a, b) => {
+    const ha = (a.term.charCodeAt(0) * 17 + seed) % 89;
+    const hb = (b.term.charCodeAt(0) * 17 + seed) % 89;
+    return ha - hb;
+  });
+}
 
 type Props = {
   visible: boolean;
@@ -38,7 +113,6 @@ type Props = {
 };
 
 export function FlashcardStudyModal(props: Props) {
-
   if (!props.visible) {
     return null;
   }
@@ -63,127 +137,164 @@ function FlashcardStudyModalContent({
       let filtered: VocabWordRecord[];
       if (mode === 'due') {
         filtered = words.filter((w) => isWordDueForReview(w));
-        if (filtered.length === 0) {
-          filtered = words.filter((w) => w.status !== 'known');
-        }
       } else if (mode === 'learning') {
-        filtered = words.filter((w) => w.status === 'learning' || w.status === 'new');
+        filtered = words.filter((w) => w.status !== 'known');
       } else {
-        filtered = [...words];
+        filtered = words;
       }
       return filtered.map((w) => w.id);
     },
     [words],
   );
 
-  const [deckMode, setDeckMode] = useState<StudyDeckMode>('due');
-  const [queue, setQueue] = useState<string[]>(() => buildQueue('due'));
-  const [flipped, setFlipped] = useState(false);
-  const [autoSpeak, setAutoSpeak] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [stats, setStats] = useState({ reviewed: 0, remembered: 0, mastered: 0 });
-  const [initialTotal, setInitialTotal] = useState(() => Math.max(1, buildQueue('due').length));
-
-  const wordsById = useMemo(() => {
-    const map = new Map<string, VocabWordRecord>();
-    for (const w of words) {
-      map.set(w.id, w);
-    }
-    return map;
+  const initialDeck: StudyDeckMode = useMemo(() => {
+    if (words.some((w) => isWordDueForReview(w))) return 'due';
+    if (words.some((w) => w.status !== 'known')) return 'learning';
+    return 'all';
   }, [words]);
 
-  const currentWord = queue.length > 0 ? wordsById.get(queue[0]) ?? null : null;
+  const [deckMode, setDeckMode] = useState<StudyDeckMode>(initialDeck);
+  const [practiceMode, setPracticeMode] = useState<PracticeMode>('flip');
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [queue, setQueue] = useState<string[]>(() => buildQueue(initialDeck));
+  const [index, setIndex] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [ratingBusy, setRatingBusy] = useState(false);
 
-  const restartWithDeck = useCallback(
-    (nextMode: StudyDeckMode) => {
+  // Mode-specific interactive states
+  const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
+  const [typedAnswer, setTypedAnswer] = useState('');
+  const [typedResult, setTypedResult] = useState<'exact' | 'close' | 'wrong' | null>(null);
+
+  // Session summary stats
+  const [reviewedCount, setReviewedCount] = useState(0);
+  const [rememberedCount, setRememberedCount] = useState(0);
+
+  const wordMap = useMemo(() => new Map(words.map((w) => [w.id, w])), [words]);
+  const currentId = queue[index] ?? null;
+  const currentWord = currentId ? (wordMap.get(currentId) ?? null) : null;
+  const isFinished = queue.length > 0 && index >= queue.length;
+
+  const resetCardInteraction = useCallback(() => {
+    setRevealed(false);
+    setSelectedChoiceId(null);
+    setTypedAnswer('');
+    setTypedResult(null);
+  }, []);
+
+  const switchDeck = useCallback(
+    (nextDeck: StudyDeckMode) => {
       stop();
-      const nextQueue = buildQueue(nextMode);
-      setDeckMode(nextMode);
-      setQueue(nextQueue);
-      setInitialTotal(Math.max(1, nextQueue.length));
-      setFlipped(false);
-      setStats({ reviewed: 0, remembered: 0, mastered: 0 });
+      setDeckMode(nextDeck);
+      setQueue(buildQueue(nextDeck));
+      setIndex(0);
+      setReviewedCount(0);
+      setRememberedCount(0);
+      resetCardInteraction();
     },
-    [buildQueue, stop],
+    [buildQueue, resetCardInteraction, stop],
   );
 
+  const switchPracticeMode = useCallback(
+    (nextMode: PracticeMode) => {
+      setPracticeMode(nextMode);
+      resetCardInteraction();
+    },
+    [resetCardInteraction],
+  );
+
+  // Auto-speak word on card change in Flip (when autoSpeak on) and always in Listening
   useEffect(() => {
-    if (autoSpeak && currentWord && !flipped) {
-      speak(`fc-word-${currentWord.id}`, currentWord.term, language.code, 1.0);
+    if (!currentWord || isFinished) return;
+    if (practiceMode === 'listening' || (practiceMode === 'flip' && autoSpeak)) {
+      const timer = setTimeout(() => {
+        speak(`study-${currentWord.id}`, currentWord.term, language.code);
+      }, 120);
+      return () => clearTimeout(timer);
     }
-  }, [autoSpeak, currentWord, flipped, language.code, speak]);
+    return undefined;
+  }, [currentWord, isFinished, practiceMode, autoSpeak, language.code, speak]);
 
   const handleRate = useCallback(
     async (rating: ReviewRating) => {
-      if (!currentWord || busy) {
-        return;
-      }
-      setBusy(true);
-      stop();
+      if (!currentWord || ratingBusy) return;
+      setRatingBusy(true);
       try {
-        const result = await onRateWord(currentWord, rating);
-        setStats((prev) => ({
-          reviewed: prev.reviewed + 1,
-          remembered: prev.remembered + (rating === 'again' ? 0 : 1),
-          mastered:
-            prev.mastered +
-            (currentWord.status !== 'known' && result.nextStatus === 'known' ? 1 : 0),
-        }));
-
-        setQueue((prev) => {
-          const rest = prev.slice(1);
-          if (rating === 'again') {
-            return [...rest, currentWord.id];
-          }
-          return rest;
-        });
-        setFlipped(false);
+        await onRateWord(currentWord, rating);
+        setReviewedCount((c) => c + 1);
+        if (rating !== 'again') {
+          setRememberedCount((c) => c + 1);
+        } else {
+          // Re-queue "again" words once at the end of session
+          setQueue((prev) => [...prev, currentWord.id]);
+        }
+        setIndex((i) => i + 1);
+        resetCardInteraction();
       } finally {
-        setBusy(false);
+        setRatingBusy(false);
       }
     },
-    [currentWord, busy, stop, onRateWord],
+    [currentWord, onRateWord, ratingBusy, resetCardInteraction],
   );
 
+  const handleCheckTyped = useCallback(() => {
+    if (!currentWord || !typedAnswer.trim()) return;
+    const expected = normalizeAnswer(currentWord.term);
+    const actual = normalizeAnswer(typedAnswer);
+    const dist = levenshtein(expected, actual);
+    if (dist === 0) {
+      setTypedResult('exact');
+    } else if (dist <= 1 && expected.length >= 4) {
+      setTypedResult('close');
+    } else {
+      setTypedResult('wrong');
+    }
+    setRevealed(true);
+    speak(`study-check-${currentWord.id}`, currentWord.term, language.code);
+  }, [currentWord, language.code, speak, typedAnswer]);
+
+  // Keyboard shortcuts on Web (Space = reveal, 1/2/3 = rate, R = replay audio)
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || !currentWord || isFinished) {
       return;
     }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        stop();
-        onClose();
-        return;
-      }
-      if (!currentWord) {
-        return;
-      }
-      if (event.code === 'Space' || event.key === 'Enter') {
-        event.preventDefault();
-        setFlipped((v) => !v);
-      } else if (event.code === 'KeyS') {
-        event.preventDefault();
-        speak(`fc-word-${currentWord.id}`, currentWord.term, language.code, 1.0);
-      } else if (flipped && event.key === '1') {
-        event.preventDefault();
-        handleRate('again');
-      } else if (flipped && event.key === '2') {
-        event.preventDefault();
-        handleRate('good');
-      } else if (flipped && event.key === '3') {
-        event.preventDefault();
-        handleRate('easy');
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
+      if (inInput) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!revealed) setRevealed(true);
+      } else if (e.key === '1' && revealed) {
+        e.preventDefault();
+        void handleRate('again');
+      } else if (e.key === '2' && revealed) {
+        e.preventDefault();
+        void handleRate('good');
+      } else if (e.key === '3' && revealed) {
+        e.preventDefault();
+        void handleRate('easy');
+      } else if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        speak(`study-${currentWord.id}`, currentWord.term, language.code);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentWord, flipped, handleRate, language.code, onClose, speak, stop]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentWord, handleRate, isFinished, language.code, revealed, speak]);
 
+  const listeningChoices = useMemo(
+    () => (currentWord ? buildListeningChoices(currentWord, words) : []),
+    [currentWord, words],
+  );
+
+  const primaryExample = currentWord?.examples[0] ?? null;
   const progressPct =
-    initialTotal > 0 ? Math.min(100, Math.round(((initialTotal - queue.length) / initialTotal) * 100)) : 100;
+    queue.length > 0 ? Math.min(100, Math.round((Math.min(index, queue.length) / queue.length) * 100)) : 0;
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.root}>
         <Pressable
           style={styles.backdrop}
@@ -194,384 +305,541 @@ function FlashcardStudyModalContent({
         />
 
         <Animated.View
-          entering={FadeIn.duration(110)}
+          entering={FadeIn.duration(130)}
           style={[
             styles.sheet,
             isDesktop ? styles.sheetDesktop : styles.sheetMobile,
             {
               backgroundColor: colors.surface,
               borderColor: colors.line,
-              paddingBottom: isDesktop ? 18 : Math.max(insets.bottom, 18),
+              paddingBottom: isDesktop ? 20 : Math.max(insets.bottom, 18),
             },
           ]}>
-          {/* Header */}
-          <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <View style={styles.headerLeft}>
-              <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Тренировка')}</Text>
-              <View style={[styles.langTag, { backgroundColor: colors.surfaceSubtle }]}>
-                <Text style={[styles.langTagText, { color: colors.muted }]}>
-                  {language.code.toUpperCase()} · {tStored(language.name)}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.headerRight}>
-              <RipplePressable
-                accessibilityLabel={t('Автоозвучка карточек')}
-                onPress={() => setAutoSpeak((v) => !v)}
-                style={StyleSheet.flatten([
-                  styles.iconToggleBtn,
-                  {
-                    backgroundColor: autoSpeak ? colors.surfaceActive : colors.surfaceSubtle,
-                    borderColor: autoSpeak ? colors.text : colors.line,
-                  },
-                ])}>
-                <AppIcon
-                  name={autoSpeak ? 'volume' : 'volumeOff'}
-                  size="xs"
-                  color={autoSpeak ? colors.text : colors.muted}
-                />
-              </RipplePressable>
-
-              <RipplePressable
-                accessibilityLabel={t('Закрыть тренировку')}
-                onPress={() => {
-                  stop();
-                  onClose();
-                }}
-                style={StyleSheet.flatten([
-                  styles.closeBtn,
-                  { backgroundColor: colors.surfaceSubtle },
-                ])}>
-                <AppIcon name="close" size="sm" color={colors.muted} />
-              </RipplePressable>
-            </View>
-          </View>
-
-          {/* Deck Selector & Progress */}
-          <View style={styles.controlsBar}>
-            <View style={styles.deckPills}>
-              {(
-                [
-                  { key: 'due', label: t('К повторению') },
-                  { key: 'learning', label: t('Новые и учу') },
-                  { key: 'all', label: t('Все ({n})', { n: words.length }) },
-                ] as const
-              ).map((item) => {
-                const active = deckMode === item.key;
-                return (
-                  <RipplePressable
-                    key={item.key}
-                    onPress={() => restartWithDeck(item.key)}
-                    style={StyleSheet.flatten([
-                      styles.deckPill,
-                      {
-                        backgroundColor: active ? colors.surfaceActive : colors.surfaceSubtle,
-                        borderColor: active ? colors.text : colors.line,
-                      },
-                    ])}>
-                    <Text
-                      style={[
-                        styles.deckPillText,
-                        { color: active ? colors.text : colors.muted },
-                      ]}>
-                      {t(item.label)}
-                    </Text>
-                  </RipplePressable>
-                );
-              })}
-            </View>
-
-            <Text style={[styles.counterText, { color: colors.muted }]}>
-              {t('Осталось: {n}', { n: queue.length })}
-            </Text>
-          </View>
-
+          {/* Top Progress Bar */}
           <View style={[styles.progressTrack, { backgroundColor: colors.surfaceSubtle }]}>
             <View
               style={[
                 styles.progressFill,
-                { width: `${progressPct}%`, backgroundColor: colors.accent },
+                { width: `${progressPct}%`, backgroundColor: colors.modules.language },
               ]}
             />
           </View>
 
-          {/* Card Body or Done Summary */}
-          <ScrollView
-            style={styles.body}
-            contentContainerStyle={styles.bodyContent}
-            keyboardShouldPersistTaps="handled">
-            {!currentWord ? (
-              <Animated.View entering={FadeInDown.duration(160)} style={styles.doneState}>
-                <View style={[styles.doneBadge, { backgroundColor: colors.successBg }]}>
-                  <AppIcon name="checkCircle" size={28} color={colors.success} />
-                </View>
-                <Text style={[styles.doneTitle, { color: colors.text }]}>
-                  {stats.reviewed > 0 ? t('Сессия завершена!') : t('Пока нечего повторять')}
-                </Text>
-                <Text style={[styles.doneSub, { color: colors.muted }]}>
-                  {stats.reviewed > 0
-                    ? t('Пройдено: {reviewed} · Запомнено: {percent}%', {
-                        reviewed: stats.reviewed,
-                        percent: Math.round((stats.remembered / stats.reviewed) * 100),
-                      }) +
-                      (stats.mastered > 0
-                        ? t(' · Выучено новых: {n}', { n: stats.mastered })
-                        : '')
-                    : t('Выберите колоду «Все» выше или добавьте новые слова в словарь.')}
-                </Text>
+          {/* Header */}
+          <View style={[styles.header, { borderBottomColor: colors.line }]}>
+            <View style={styles.headerLeft}>
+              <Text style={[styles.headerTitle, { color: colors.text }]}>
+                {tStored(language.name)}
+              </Text>
+              <Text style={[styles.headerCount, { color: colors.muted }]}>
+                {queue.length > 0 ? `${Math.min(index + 1, queue.length)} / ${queue.length}` : '0'}
+              </Text>
+            </View>
 
-                <View style={styles.doneActions}>
-                  {words.length > 0 ? (
+            <View style={styles.headerRight}>
+              <Pressable
+                accessibilityLabel={t('Авто-озвучка')}
+                onPress={() => setAutoSpeak((v) => !v)}
+                style={[
+                  styles.iconBtn,
+                  {
+                    backgroundColor: autoSpeak
+                      ? withAlpha(colors.modules.language, 0.16)
+                      : colors.surfaceSubtle,
+                  },
+                ]}>
+                <AppIcon
+                  name={autoSpeak ? 'volume' : 'volumeOff'}
+                  size={14}
+                  color={autoSpeak ? colors.modules.language : colors.muted}
+                />
+              </Pressable>
+
+              <Pressable
+                accessibilityLabel={t('Закрыть')}
+                onPress={() => {
+                  stop();
+                  onClose();
+                }}
+                style={[styles.iconBtn, { backgroundColor: colors.surfaceSubtle }]}>
+                <AppIcon name="close" size="sm" color={colors.muted} />
+              </Pressable>
+            </View>
+          </View>
+
+          {/* 4-Mode Switcher + Deck Filter */}
+          <View style={styles.controlsStrip}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.modeRow}>
+              {PRACTICE_MODES.map((m) => {
+                const active = practiceMode === m.key;
+                return (
+                  <Pressable
+                    key={m.key}
+                    onPress={() => switchPracticeMode(m.key)}
+                    style={[
+                      styles.modePill,
+                      {
+                        backgroundColor: active ? colors.accent : colors.surfaceSubtle,
+                        borderColor: active ? colors.accent : colors.line,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.modePillText,
+                        { color: active ? colors.accentText : colors.text },
+                      ]}>
+                      {t(m.label)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.deckRow}>
+              {(
+                [
+                  { key: 'due', label: t('К повтору') },
+                  { key: 'learning', label: t('Учу') },
+                  { key: 'all', label: t('Все') },
+                ] as const
+              ).map((d) => {
+                const active = deckMode === d.key;
+                return (
+                  <Pressable
+                    key={d.key}
+                    onPress={() => switchDeck(d.key)}
+                    style={styles.deckBtn}>
+                    <Text
+                      style={[
+                        styles.deckText,
+                        { color: active ? colors.modules.language : colors.muted },
+                      ]}>
+                      {d.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Main Study Stage */}
+          <ScrollView
+            style={styles.stageScroll}
+            contentContainerStyle={styles.stageContent}
+            keyboardShouldPersistTaps="handled">
+            {queue.length === 0 ? (
+              <View style={styles.centerState}>
+                <AppIcon name="checkCircle" size={32} color={colors.success} />
+                <Text style={[styles.stateTitle, { color: colors.text }]}>
+                  {t('На сегодня всё повторено')}
+                </Text>
+                <Text style={[styles.stateSub, { color: colors.muted }]}>
+                  {t('Переключите набор на «Все», чтобы потренировать весь словарь')}
+                </Text>
+              </View>
+            ) : isFinished ? (
+              <View style={styles.centerState}>
+                <AppIcon name="checkCircle" size={36} color={colors.success} />
+                <Text style={[styles.stateTitle, { color: colors.text }]}>
+                  {t('Тренировка завершена!')}
+                </Text>
+                <Text style={[styles.stateSub, { color: colors.muted }]}>
+                  {t('Пройдено: {reviewed} · Запомнено: {percent}%', {
+                    reviewed: reviewedCount,
+                    percent:
+                      reviewedCount > 0 ? Math.round((rememberedCount / reviewedCount) * 100) : 100,
+                  })}
+                </Text>
+                <RipplePressable
+                  onPress={() => switchDeck(deckMode)}
+                  style={StyleSheet.flatten([
+                    styles.primaryActionBtn,
+                    { backgroundColor: colors.accent, marginTop: 8 },
+                  ])}>
+                  <Text style={[styles.primaryActionText, { color: colors.accentText }]}>
+                    {t('Повторить ещё раз')}
+                  </Text>
+                </RipplePressable>
+              </View>
+            ) : currentWord ? (
+              <View style={styles.cardWrap}>
+                {/* Status dot + Audio controls */}
+                <View style={styles.cardMetaRow}>
+                  <View style={styles.statusTag}>
+                    <View
+                      style={[
+                        styles.statusDot,
+                        { backgroundColor: VOCAB_STATUS_META[currentWord.status].dotColor },
+                      ]}
+                    />
+                    <Text style={[styles.statusTagText, { color: colors.muted }]}>
+                      {t(VOCAB_STATUS_META[currentWord.status].label)}
+                    </Text>
+                  </View>
+
+                  <View style={styles.audioRow}>
+                    <Pressable
+                      onPress={() =>
+                        speak(`study-${currentWord.id}`, currentWord.term, language.code, 1.0)
+                      }
+                      style={[
+                        styles.audioPill,
+                        {
+                          backgroundColor:
+                            speakingId === `study-${currentWord.id}`
+                              ? colors.modules.language
+                              : colors.surfaceSubtle,
+                        },
+                      ]}>
+                      <AppIcon
+                        name="volume"
+                        size={13}
+                        color={
+                          speakingId === `study-${currentWord.id}` ? '#FFFFFF' : colors.text
+                        }
+                      />
+                      <Text
+                        style={[
+                          styles.audioPillText,
+                          {
+                            color:
+                              speakingId === `study-${currentWord.id}` ? '#FFFFFF' : colors.text,
+                          },
+                        ]}>
+                        {t('Озвучить')}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() =>
+                        speak(`slow-${currentWord.id}`, currentWord.term, language.code, 0.72)
+                      }
+                      style={[styles.audioPill, { backgroundColor: colors.surfaceSubtle }]}>
+                      <Text style={[styles.audioPillText, { color: colors.muted }]}>0.75×</Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                {/* MODE 1: FLIP */}
+                {practiceMode === 'flip' ? (
+                  <Pressable
+                    onPress={() => setRevealed((v) => !v)}
+                    style={[
+                      styles.flashCard,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                    ]}>
+                    <Text style={[styles.termBig, { color: colors.text }]}>
+                      {currentWord.term}
+                    </Text>
+                    {currentWord.reading ? (
+                      <Text style={[styles.readingText, { color: colors.muted }]}>
+                        {currentWord.reading}
+                      </Text>
+                    ) : null}
+
+                    {revealed ? (
+                      <View style={[styles.revealBlock, { borderTopColor: colors.line }]}>
+                        <Text style={[styles.translationBig, { color: colors.text }]}>
+                          {currentWord.translation || '—'}
+                        </Text>
+                        {primaryExample ? (
+                          <Text style={[styles.exampleText, { color: colors.muted }]}>
+                            {primaryExample.sentence}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : (
+                      <Text style={[styles.tapHint, { color: colors.muted }]}>
+                        {t('Нажмите или Space, чтобы показать перевод')}
+                      </Text>
+                    )}
+                  </Pressable>
+                ) : null}
+
+                {/* MODE 2: LISTENING (TTS + 4 Choices) */}
+                {practiceMode === 'listening' ? (
+                  <View
+                    style={[
+                      styles.flashCard,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                    ]}>
+                    <Pressable
+                      onPress={() =>
+                        speak(`study-${currentWord.id}`, currentWord.term, language.code, 1.0)
+                      }
+                      style={[
+                        styles.bigListenBtn,
+                        { backgroundColor: withAlpha(colors.modules.language, 0.16) },
+                      ]}>
+                      <AppIcon name="volume" size={28} color={colors.modules.language} />
+                    </Pressable>
+                    <Text style={[styles.tapHint, { color: colors.muted }]}>
+                      {t('Прослушайте и выберите правильное слово')}
+                    </Text>
+
+                    <View style={styles.choicesGrid}>
+                      {listeningChoices.map((choice) => {
+                        const isPicked = selectedChoiceId === choice.id;
+                        const isRight = choice.id === currentWord.id;
+                        const showResult = selectedChoiceId !== null || revealed;
+                        const borderColor = showResult
+                          ? isRight
+                            ? colors.success
+                            : isPicked
+                              ? colors.danger
+                              : colors.line
+                          : colors.line;
+                        const bgColor = showResult
+                          ? isRight
+                            ? colors.successBg
+                            : isPicked
+                              ? colors.dangerBg
+                              : colors.surface
+                          : colors.surface;
+
+                        return (
+                          <Pressable
+                            key={choice.id}
+                            disabled={showResult}
+                            onPress={() => {
+                              setSelectedChoiceId(choice.id);
+                              setRevealed(true);
+                            }}
+                            style={[styles.choiceBtn, { backgroundColor: bgColor, borderColor }]}>
+                            <Text style={[styles.choiceTerm, { color: colors.text }]}>
+                              {choice.term}
+                            </Text>
+                            {showResult ? (
+                              <Text
+                                style={[styles.choiceTrans, { color: colors.muted }]}
+                                numberOfLines={1}>
+                                {choice.translation}
+                              </Text>
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* MODE 3: CLOZE CONTEXT */}
+                {practiceMode === 'cloze' ? (
+                  <View
+                    style={[
+                      styles.flashCard,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                    ]}>
+                    {primaryExample ? (
+                      <>
+                        <Text style={[styles.clozeSentence, { color: colors.text }]}>
+                          {revealed
+                            ? primaryExample.sentence
+                            : maskTermInSentence(primaryExample.sentence, currentWord.term)}
+                        </Text>
+                        {primaryExample.translation ? (
+                          <Text style={[styles.clozeTranslation, { color: colors.muted }]}>
+                            {primaryExample.translation}
+                          </Text>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>
+                        <Text style={[styles.translationBig, { color: colors.text }]}>
+                          {currentWord.translation || '—'}
+                        </Text>
+                        <Text style={[styles.tapHint, { color: colors.muted }]}>
+                          {t('У слова пока нет примера — вспомните перевод')}
+                        </Text>
+                      </>
+                    )}
+
+                    {revealed ? (
+                      <View style={[styles.revealBlock, { borderTopColor: colors.line }]}>
+                        <Text style={[styles.termBig, { color: colors.modules.language }]}>
+                          {currentWord.term}
+                        </Text>
+                        <Text style={[styles.readingText, { color: colors.muted }]}>
+                          {currentWord.translation}
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={styles.typingRow}>
+                        <TextInput
+                          value={typedAnswer}
+                          onChangeText={setTypedAnswer}
+                          onSubmitEditing={handleCheckTyped}
+                          placeholder={t('Введите пропущенное слово…')}
+                          placeholderTextColor={colors.muted}
+                          style={[
+                            styles.typingInput,
+                            {
+                              color: colors.text,
+                              backgroundColor: colors.surface,
+                              borderColor: colors.line,
+                            },
+                          ]}
+                        />
+                        <RipplePressable
+                          onPress={() =>
+                            typedAnswer.trim() ? handleCheckTyped() : setRevealed(true)
+                          }
+                          style={StyleSheet.flatten([
+                            styles.checkBtn,
+                            { backgroundColor: colors.accent },
+                          ])}>
+                          <Text style={[styles.checkBtnText, { color: colors.accentText }]}>
+                            {typedAnswer.trim() ? t('Проверить') : t('Показать')}
+                          </Text>
+                        </RipplePressable>
+                      </View>
+                    )}
+                  </View>
+                ) : null}
+
+                {/* MODE 4: TYPING */}
+                {practiceMode === 'typing' ? (
+                  <View
+                    style={[
+                      styles.flashCard,
+                      { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                    ]}>
+                    <Text style={[styles.translationBig, { color: colors.text }]}>
+                      {currentWord.translation || '—'}
+                    </Text>
+                    {currentWord.partOfSpeech ? (
+                      <Text style={[styles.readingText, { color: colors.muted }]}>
+                        {currentWord.partOfSpeech}
+                      </Text>
+                    ) : null}
+
+                    <View style={styles.typingRow}>
+                      <TextInput
+                        value={typedAnswer}
+                        onChangeText={setTypedAnswer}
+                        onSubmitEditing={handleCheckTyped}
+                        editable={!revealed}
+                        autoFocus
+                        placeholder={t('Напечатайте слово…')}
+                        placeholderTextColor={colors.muted}
+                        style={[
+                          styles.typingInput,
+                          {
+                            color: colors.text,
+                            backgroundColor: colors.surface,
+                            borderColor:
+                              typedResult === 'exact'
+                                ? colors.success
+                                : typedResult === 'close'
+                                  ? colors.warning
+                                  : typedResult === 'wrong'
+                                    ? colors.danger
+                                    : colors.line,
+                          },
+                        ]}
+                      />
+                      {!revealed ? (
+                        <RipplePressable
+                          onPress={() =>
+                            typedAnswer.trim() ? handleCheckTyped() : setRevealed(true)
+                          }
+                          style={StyleSheet.flatten([
+                            styles.checkBtn,
+                            { backgroundColor: colors.accent },
+                          ])}>
+                          <Text style={[styles.checkBtnText, { color: colors.accentText }]}>
+                            {typedAnswer.trim() ? t('Проверить') : t('Показать')}
+                          </Text>
+                        </RipplePressable>
+                      ) : null}
+                    </View>
+
+                    {revealed ? (
+                      <View style={[styles.revealBlock, { borderTopColor: colors.line }]}>
+                        {typedResult ? (
+                          <Text
+                            style={[
+                              styles.verdictText,
+                              {
+                                color:
+                                  typedResult === 'exact'
+                                    ? colors.success
+                                    : typedResult === 'close'
+                                      ? colors.warning
+                                      : colors.danger,
+                              },
+                            ]}>
+                            {typedResult === 'exact'
+                              ? t('Точно!')
+                              : typedResult === 'close'
+                                ? t('Почти точно (опечатка)')
+                                : t('Правильный ответ:')}
+                          </Text>
+                        ) : null}
+                        <Text style={[styles.termBig, { color: colors.text }]}>
+                          {currentWord.term}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {/* SRS Rating Footer */}
+                {revealed ? (
+                  <View style={styles.ratingRow}>
                     <RipplePressable
-                      onPress={() => restartWithDeck('all')}
+                      disabled={ratingBusy}
+                      onPress={() => handleRate('again')}
                       style={StyleSheet.flatten([
-                        styles.secondaryActionBtn,
-                        { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                        styles.ratingBtn,
+                        { backgroundColor: colors.dangerBg, borderColor: withAlpha(colors.danger, 0.35) },
                       ])}>
-                      <Text style={[styles.actionBtnText, { color: colors.text }]}>
-                        {t('Повторить все ({n})', { n: words.length })}
+                      <Text style={[styles.ratingLabel, { color: colors.danger }]}>
+                        1 · {t('Снова')}
                       </Text>
                     </RipplePressable>
-                  ) : null}
+
+                    <RipplePressable
+                      disabled={ratingBusy}
+                      onPress={() => handleRate('good')}
+                      style={StyleSheet.flatten([
+                        styles.ratingBtn,
+                        { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                      ])}>
+                      <Text style={[styles.ratingLabel, { color: colors.text }]}>
+                        2 · {t('Хорошо')}
+                      </Text>
+                    </RipplePressable>
+
+                    <RipplePressable
+                      disabled={ratingBusy}
+                      onPress={() => handleRate('easy')}
+                      style={StyleSheet.flatten([
+                        styles.ratingBtn,
+                        { backgroundColor: colors.successBg, borderColor: withAlpha(colors.success, 0.35) },
+                      ])}>
+                      <Text style={[styles.ratingLabel, { color: colors.success }]}>
+                        3 · {t('Легко')}
+                      </Text>
+                    </RipplePressable>
+                  </View>
+                ) : practiceMode === 'flip' ? (
                   <RipplePressable
-                    onPress={() => {
-                      stop();
-                      onClose();
-                    }}
+                    onPress={() => setRevealed(true)}
                     style={StyleSheet.flatten([
                       styles.primaryActionBtn,
                       { backgroundColor: colors.accent },
                     ])}>
-                    <Text style={[styles.actionBtnText, { color: colors.accentText }]}>{t('Готово')}</Text>
-                  </RipplePressable>
-                </View>
-              </Animated.View>
-            ) : (
-              <View style={styles.studyWrap}>
-                <Pressable
-                  onPress={() => setFlipped((v) => !v)}
-                  style={[
-                    styles.flashcard,
-                    { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                  ]}>
-                  {/* Top meta */}
-                  <View style={styles.cardTopRow}>
-                    <View style={styles.statusChip}>
-                      <View
-                        style={[
-                          styles.statusDot,
-                          { backgroundColor: VOCAB_STATUS_META[currentWord.status].dotColor },
-                        ]}
-                      />
-                      <Text style={[styles.statusLabel, { color: colors.muted }]}>
-                        {t('{status} · повторов: {n}', {
-                status: t(VOCAB_STATUS_META[currentWord.status].label),
-                n: currentWord.reviewCount,
-              })}
-                      </Text>
-                    </View>
-
-                    <View style={styles.audioBtns}>
-                      <RipplePressable
-                        accessibilityLabel={t('Озвучить слово')}
-                        onPress={(event) => {
-                          event.stopPropagation?.();
-                          speak(`fc-word-${currentWord.id}`, currentWord.term, language.code, 1.0);
-                        }}
-                        style={StyleSheet.flatten([
-                          styles.speakBtn,
-                          {
-                            backgroundColor:
-                              speakingId === `fc-word-${currentWord.id}`
-                                ? colors.accent
-                                : colors.surface,
-                            borderColor: colors.line,
-                          },
-                        ])}>
-                        <AppIcon
-                          name="volume"
-                          size="xs"
-                          color={
-                            speakingId === `fc-word-${currentWord.id}`
-                              ? colors.accentText
-                              : colors.text
-                          }
-                        />
-                      </RipplePressable>
-
-                      <RipplePressable
-                        accessibilityLabel={t('Озвучить медленно')}
-                        onPress={(event) => {
-                          event.stopPropagation?.();
-                          speak(`fc-slow-${currentWord.id}`, currentWord.term, language.code, 0.72);
-                        }}
-                        style={StyleSheet.flatten([
-                          styles.slowBtn,
-                          {
-                            backgroundColor:
-                              speakingId === `fc-slow-${currentWord.id}`
-                                ? colors.accent
-                                : colors.surface,
-                            borderColor: colors.line,
-                          },
-                        ])}>
-                        <Text
-                          style={[
-                            styles.slowBtnText,
-                            {
-                              color:
-                                speakingId === `fc-slow-${currentWord.id}`
-                                  ? colors.accentText
-                                  : colors.muted,
-                            },
-                          ]}>
-                          0.7×
-                        </Text>
-                      </RipplePressable>
-                    </View>
-                  </View>
-
-                  {/* Front: Word */}
-                  <View style={styles.termCenter}>
-                    <Text style={[styles.termText, { color: colors.text }]}>
-                      {currentWord.term}
+                    <Text style={[styles.primaryActionText, { color: colors.accentText }]}>
+                      {t('Показать ответ')}
                     </Text>
-                    {currentWord.reading || currentWord.partOfSpeech ? (
-                      <Text style={[styles.readingText, { color: colors.muted }]}>
-                        {[currentWord.reading, currentWord.partOfSpeech]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  {/* Back: Translation & Examples */}
-                  {flipped ? (
-                    <Animated.View
-                      entering={FadeIn.duration(140)}
-                      style={[styles.backSection, { borderTopColor: colors.line }]}>
-                      <Text style={[styles.translationText, { color: colors.text }]}>
-                        {currentWord.translation || t('Перевод не заполнен')}
-                      </Text>
-
-                      {currentWord.explanation ? (
-                        <Text style={[styles.explanationText, { color: colors.muted }]}>
-                          {currentWord.explanation}
-                        </Text>
-                      ) : null}
-
-                      {currentWord.examples.length > 0 ? (
-                        <View style={styles.examplesBox}>
-                          {currentWord.examples.slice(0, 2).map((ex) => {
-                            const exSpeakId = `fc-ex-${ex.id}`;
-                            const activeSpeak = speakingId === exSpeakId;
-                            return (
-                              <View
-                                key={ex.id}
-                                style={[
-                                  styles.exampleItem,
-                                  { backgroundColor: colors.surface, borderColor: colors.line },
-                                ]}>
-                                <View style={styles.exampleRow}>
-                                  <Text style={[styles.exampleSent, { color: colors.text }]}>
-                                    {ex.sentence}
-                                  </Text>
-                                  <RipplePressable
-                                    accessibilityLabel={t('Озвучить пример')}
-                                    onPress={(event) => {
-                                      event.stopPropagation?.();
-                                      speak(exSpeakId, ex.sentence, language.code, 0.95);
-                                    }}
-                                    style={StyleSheet.flatten([
-                                      styles.exSpeakBtn,
-                                      {
-                                        backgroundColor: activeSpeak
-                                          ? colors.accent
-                                          : colors.surfaceSubtle,
-                                      },
-                                    ])}>
-                                    <AppIcon
-                                      name="volume"
-                                      size={12}
-                                      color={activeSpeak ? colors.accentText : colors.muted}
-                                    />
-                                  </RipplePressable>
-                                </View>
-                                {ex.translation ? (
-                                  <Text style={[styles.exampleTrans, { color: colors.muted }]}>
-                                    {ex.translation}
-                                  </Text>
-                                ) : null}
-                              </View>
-                            );
-                          })}
-                        </View>
-                      ) : null}
-                    </Animated.View>
-                  ) : (
-                    <Text style={[styles.flipHint, { color: colors.muted }]}>
-                      {Platform.OS === 'web'
-                        ? t('Нажмите на карточку или Space, чтобы увидеть перевод')
-                        : t('Нажмите, чтобы увидеть перевод')}
-                    </Text>
-                  )}
-                </Pressable>
-
-                {/* Action buttons */}
-                {!flipped ? (
-                  <RipplePressable
-                    onPress={() => setFlipped(true)}
-                    style={StyleSheet.flatten([
-                      styles.revealBtn,
-                      { backgroundColor: colors.accent },
-                    ])}>
-                    <Text style={[styles.revealBtnText, { color: colors.accentText }]}>{t('Показать ответ')}</Text>
                   </RipplePressable>
-                ) : (
-                  <View style={styles.rateRow}>
-                    <RipplePressable
-                      disabled={busy}
-                      onPress={() => handleRate('again')}
-                      style={StyleSheet.flatten([
-                        styles.rateBtn,
-                        { backgroundColor: colors.dangerBg, borderColor: colors.danger },
-                      ])}>
-                      <Text style={[styles.rateTitle, { color: colors.danger }]}>{t('Не помню')}</Text>
-                      <Text style={[styles.rateSub, { color: colors.danger }]}>
-                        {Platform.OS === 'web' ? t('1 · ещё раз') : t('ещё раз')}
-                      </Text>
-                    </RipplePressable>
-
-                    <RipplePressable
-                      disabled={busy}
-                      onPress={() => handleRate('good')}
-                      style={StyleSheet.flatten([
-                        styles.rateBtn,
-                        { backgroundColor: colors.warningBg, borderColor: colors.warning },
-                      ])}>
-                      <Text style={[styles.rateTitle, { color: colors.warning }]}>{t('Помню')}</Text>
-                      <Text style={[styles.rateSub, { color: colors.warning }]}>
-                        {Platform.OS === 'web' ? t('2 · закрепить') : t('закрепить')}
-                      </Text>
-                    </RipplePressable>
-
-                    <RipplePressable
-                      disabled={busy}
-                      onPress={() => handleRate('easy')}
-                      style={StyleSheet.flatten([
-                        styles.rateBtn,
-                        { backgroundColor: colors.successBg, borderColor: colors.success },
-                      ])}>
-                      <Text style={[styles.rateTitle, { color: colors.success }]}>{t('Легко')}</Text>
-                      <Text style={[styles.rateSub, { color: colors.success }]}>
-                        {Platform.OS === 'web' ? t('3 · знаю') : t('знаю')}
-                      </Text>
-                    </RipplePressable>
-                  </View>
-                )}
+                ) : null}
               </View>
-            )}
+            ) : null}
           </ScrollView>
         </Animated.View>
       </View>
@@ -582,12 +850,13 @@ function FlashcardStudyModalContent({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(10, 12, 16, 0.56)',
+    backgroundColor: 'rgba(0, 0, 0, 0.58)',
   },
   sheet: {
     width: '100%',
@@ -595,94 +864,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sheetDesktop: {
-    maxWidth: 580,
-    maxHeight: '90%',
-    borderRadius: 18,
+    maxWidth: 600,
+    maxHeight: '88%',
+    borderRadius: 20,
   },
   sheetMobile: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
     maxHeight: '92%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderBottomWidth: 0,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  langTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 7,
-  },
-  langTagText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  iconToggleBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  controlsBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 10,
-  },
-  deckPills: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  deckPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  deckPillText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  counterText: {
-    fontSize: 12,
-    fontWeight: '600',
+    borderRadius: 20,
   },
   progressTrack: {
     height: 3,
@@ -691,31 +879,105 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
   },
-  body: {
-    flexGrow: 0,
-  },
-  bodyContent: {
-    padding: 18,
-  },
-  studyWrap: {
-    gap: 14,
-  },
-  flashcard: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 18,
-    gap: 16,
-    minHeight: 240,
-    justifyContent: 'space-between',
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer', userSelect: 'none' } as object) : null),
-  },
-  cardTopRow: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
     gap: 8,
   },
-  statusChip: {
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  headerCount: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  iconBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  controlsStrip: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    gap: 8,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  modePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  modePillText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  deckRow: {
+    flexDirection: 'row',
+    gap: 14,
+    paddingLeft: 2,
+  },
+  deckBtn: {
+    paddingVertical: 2,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  deckText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  stageScroll: {
+    flexShrink: 1,
+  },
+  stageContent: {
+    padding: 18,
+  },
+  centerState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 44,
+    gap: 10,
+  },
+  stateTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  stateSub: {
+    fontSize: 13.5,
+    textAlign: 'center',
+    maxWidth: 340,
+  },
+  cardWrap: {
+    gap: 14,
+  },
+  cardMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  statusTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -725,173 +987,166 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 4,
   },
-  statusLabel: {
-    fontSize: 11,
+  statusTagText: {
+    fontSize: 12,
     fontWeight: '600',
   },
-  audioBtns: {
+  audioRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  audioPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-  },
-  speakBtn: {
-    width: 30,
-    height: 30,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 8,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  audioPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  flashCard: {
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
+    padding: 24,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 220,
+    gap: 10,
   },
-  slowBtn: {
-    height: 30,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  slowBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  termCenter: {
-    alignItems: 'center',
-    paddingVertical: 14,
-    gap: 6,
-  },
-  termText: {
+  termBig: {
     fontSize: 30,
     fontWeight: '700',
+    letterSpacing: -0.5,
     textAlign: 'center',
   },
   readingText: {
     fontSize: 14,
     textAlign: 'center',
   },
-  flipHint: {
-    fontSize: 12,
-    textAlign: 'center',
-    opacity: 0.8,
-  },
-  backSection: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 14,
-    gap: 10,
-  },
-  translationText: {
-    fontSize: 19,
-    fontWeight: '700',
+  translationBig: {
+    fontSize: 20,
+    fontWeight: '600',
     textAlign: 'center',
   },
-  explanationText: {
-    fontSize: 13,
-    lineHeight: 19,
+  exampleText: {
+    fontSize: 13.5,
+    lineHeight: 20,
     textAlign: 'center',
-  },
-  examplesBox: {
-    gap: 7,
     marginTop: 4,
   },
-  exampleItem: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 10,
-    gap: 3,
-  },
-  exampleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  exampleSent: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-  },
-  exSpeakBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  exampleTrans: {
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  revealBtn: {
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  revealBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  rateRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  rateBtn: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 11,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    gap: 2,
-  },
-  rateTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  rateSub: {
-    fontSize: 10,
-    fontWeight: '600',
-    opacity: 0.85,
-  },
-  doneState: {
-    alignItems: 'center',
-    paddingVertical: 24,
-    gap: 12,
-  },
-  doneBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  doneTitle: {
-    fontSize: 19,
-    fontWeight: '700',
-  },
-  doneSub: {
-    fontSize: 13,
+  tapHint: {
+    fontSize: 12.5,
+    marginTop: 8,
     textAlign: 'center',
-    lineHeight: 19,
   },
-  doneActions: {
+  revealBlock: {
+    width: '100%',
+    marginTop: 12,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    gap: 6,
+  },
+  bigListenBtn: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  choicesGrid: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
+  },
+  choiceBtn: {
+    width: '48.5%',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 11,
+    borderWidth: 1,
+    gap: 3,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  choiceTerm: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  choiceTrans: {
+    fontSize: 11.5,
+  },
+  clozeSentence: {
+    fontSize: 19,
+    fontWeight: '600',
+    lineHeight: 28,
+    textAlign: 'center',
+  },
+  clozeTranslation: {
+    fontSize: 13.5,
+    textAlign: 'center',
+  },
+  typingRow: {
+    width: '100%',
     flexDirection: 'row',
     gap: 8,
-    marginTop: 6,
+    marginTop: 10,
   },
-  secondaryActionBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+  typingInput: {
+    flex: 1,
+    height: 42,
     borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    fontSize: 15,
+  },
+  checkBtn: {
+    height: 42,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  verdictText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  ratingRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  ratingBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 11,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratingLabel: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   primaryActionBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
+    height: 44,
+    paddingHorizontal: 22,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  actionBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
+  primaryActionText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
 });

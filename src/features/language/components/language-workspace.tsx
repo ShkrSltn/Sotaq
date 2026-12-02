@@ -1,103 +1,89 @@
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    type ComponentRef,
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "react";
-import {
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-} from "react-native";
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
-    AnchoredPopover,
-    type AnchorRect,
-    measureAnchor,
-} from "@/components/anchored-popover";
-import { AppIcon } from "@/components/app-icon";
-import { ConfirmDialog } from "@/components/confirm-dialog";
-import { DragTrashZone } from "@/components/drag-trash-zone";
-import { MobileSearchBar } from "@/components/mobile-search-bar";
-import { RipplePressable } from "@/components/ripple-pressable";
+  AnchoredPopover,
+  type AnchorRect,
+  measureAnchor,
+} from '@/components/anchored-popover';
+import { AppIcon } from '@/components/app-icon';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
+import { DragTrashZone } from '@/components/drag-trash-zone';
+import { MobileSearchBar } from '@/components/mobile-search-bar';
+import { RipplePressable } from '@/components/ripple-pressable';
+import { useToast } from '@/components/toast-context';
+import { UndoRedoButtons } from '@/components/undo-redo-bar';
+import type { WebDomDragEvent } from '@/components/web-drag-box';
+import { useDatabase } from '@/db/provider';
+import { useAuth } from '@/features/auth/auth-context';
+import { AddLanguageDialog } from '@/features/language/components/add-language-dialog';
+import { CreateWordModal } from '@/features/language/components/create-word-modal';
+import { FlashcardStudyModal } from '@/features/language/components/flashcard-study-modal';
+import { SENTENCE_DRAG_MIME } from '@/features/language/components/sentence-card-item';
+import { SentencesPanel } from '@/features/language/components/sentences-panel';
+import { SmartLanguageOmnibox } from '@/features/language/components/smart-language-omnibox';
+import { VocabKanbanBoard } from '@/features/language/components/vocab-kanban-board';
+import { WORD_DRAG_MIME } from '@/features/language/components/word-card-item';
+import { WordDetailModal } from '@/features/language/components/word-detail-modal';
+import { toDateKey } from '@/features/kanban/types';
 import {
-    FadeIn as ContentFade,
-    ScreenLoader,
-} from "@/components/screen-loader";
-import { useToast } from "@/components/toast-context";
-import { UndoRedoButtons } from "@/components/undo-redo-bar";
-import type { WebDomDragEvent } from "@/components/web-drag-box";
-import { useDatabase } from "@/db/provider";
-import { useAuth } from "@/features/auth/auth-context";
-import { toDateKey } from "@/features/kanban/types";
-import { AddLanguageDialog } from "@/features/language/components/add-language-dialog";
-import { CreateWordModal } from "@/features/language/components/create-word-modal";
-import { FlashcardStudyModal } from "@/features/language/components/flashcard-study-modal";
-import { SENTENCE_DRAG_MIME } from "@/features/language/components/sentence-card-item";
-import { SentencesPanel } from "@/features/language/components/sentences-panel";
-import { SmartLanguageOmnibox } from "@/features/language/components/smart-language-omnibox";
-import { VocabKanbanBoard } from "@/features/language/components/vocab-kanban-board";
-import { WORD_DRAG_MIME } from "@/features/language/components/word-card-item";
-import { WordDetailModal } from "@/features/language/components/word-detail-modal";
+  addVocabExamples,
+  captureLanguageSnapshot,
+  createLanguage,
+  createVocabWord,
+  deleteAnalyzedSentence,
+  deleteLanguage,
+  deleteVocabExample,
+  deleteVocabWord,
+  ensureDefaultLanguage,
+  getLanguageStats,
+  linkWordToSentence,
+  listAnalyzedSentences,
+  listLanguages,
+  listVocabWords,
+  recordWordReview,
+  reorderAnalyzedSentences,
+  reorderVocabExamples,
+  reorderVocabWords,
+  restoreLanguageSnapshot,
+  saveAnalyzedSentence,
+  setVocabWordStatus,
+  updateLanguage,
+  updateVocabWord,
+} from '@/features/language/language-repository';
 import {
-    addVocabExamples,
-    captureLanguageSnapshot,
-    createLanguage,
-    createVocabWord,
-    deleteAnalyzedSentence,
-    deleteLanguage,
-    deleteVocabExample,
-    deleteVocabWord,
-    ensureDefaultLanguage,
-    getLanguageStats,
-    linkWordToSentence,
-    listAnalyzedSentences,
-    listLanguages,
-    listVocabWords,
-    recordWordReview,
-    reorderAnalyzedSentences,
-    reorderVocabExamples,
-    reorderVocabWords,
-    restoreLanguageSnapshot,
-    saveAnalyzedSentence,
-    setVocabWordStatus,
-    updateLanguage,
-    updateVocabWord,
-} from "@/features/language/language-repository";
-import {
-    type AnalyzedSentenceRecord,
-    isWordDueForReview,
-    type LanguageRecord,
-    type LanguageSnapshot,
-    type LanguageStat,
-    type ReviewRating,
-    VOCAB_SORT_META,
-    VOCAB_STATUS_META,
-    VOCAB_STATUS_ORDER,
-    type VocabSortMode,
-    type VocabStatus,
-    type VocabWordRecord,
-} from "@/features/language/types";
-import { useUndoRedoHotkeys } from "@/hooks/use-undo-redo";
-import { t, tStored, useLocale } from "@/i18n";
-import type {
-    GeneratedExample,
-    SentenceToken,
-    WordAnalysisResult,
-} from "@/services/ai/language-ai";
-import { getLanguageAIProvider } from "@/services/ai/openai-language-ai";
-import { useSpeech } from "@/services/speech";
-import { useThemeColors, useViewport } from "@/theme/colors";
+  type AnalyzedSentenceRecord,
+  isWordDueForReview,
+  type LanguageRecord,
+  type LanguageSnapshot,
+  type LanguageStat,
+  type ReviewRating,
+  VOCAB_SORT_META,
+  VOCAB_STATUS_META,
+  VOCAB_STATUS_ORDER,
+  type VocabSortMode,
+  type VocabStatus,
+  type VocabWordRecord,
+} from '@/features/language/types';
+import { useUndoRedoHotkeys } from '@/hooks/use-undo-redo';
+import type { GeneratedExample, SentenceToken, WordAnalysisResult } from '@/services/ai/language-ai';
+import { getLanguageAIProvider } from '@/services/ai/openai-language-ai';
+import { useSpeech } from '@/services/speech';
+import { useThemeColors, useViewport } from '@/theme/colors';
+import { t, tStored, useLocale } from '@/i18n';
 
-type LabViewMode = "studio" | "board" | "sentences";
-type MobileLabTab = "new" | "learning" | "known" | "sentences";
+type LabViewMode = 'studio' | 'board' | 'sentences';
+type MobileLabTab = 'new' | 'learning' | 'known' | 'sentences';
 
-const SORT_MODES: readonly VocabSortMode[] = ["manual", "recent", "alpha"];
+const SORT_MODES: readonly VocabSortMode[] = ['manual', 'recent', 'alpha'];
 const MAX_HISTORY = 50;
 const DAILY_REVIEW_GOAL = 15;
 
@@ -106,7 +92,7 @@ export function LanguageWorkspace() {
 
   const db = useDatabase();
   const { user } = useAuth();
-  const userId = user?.id ?? "";
+  const userId = user?.id ?? '';
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   const aiProvider = getLanguageAIProvider();
@@ -118,35 +104,33 @@ export function LanguageWorkspace() {
   const [sentences, setSentences] = useState<AnalyzedSentenceRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [viewMode, setViewMode] = useState<LabViewMode>("studio");
-  const [mobileTab, setMobileTab] = useState<MobileLabTab>("new");
+  const [viewMode, setViewMode] = useState<LabViewMode>('studio');
+  const [mobileTab, setMobileTab] = useState<MobileLabTab>('new');
   const [studioKnownCollapsed, setStudioKnownCollapsed] = useState(true);
   const [boardKnownCollapsed, setBoardKnownCollapsed] = useState(false);
-  const [sortMode, setSortMode] = useState<VocabSortMode>("manual");
-  const [search, setSearch] = useState("");
+  const [sortMode, setSortMode] = useState<VocabSortMode>('manual');
+  const [search, setSearch] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-  const [quickWordDraft, setQuickWordDraft] = useState("");
-  const [sentenceDraft, setSentenceDraft] = useState("");
-  const [aiBusy, setAiBusy] = useState<"word" | "examples" | "sentence" | null>(
-    null,
-  );
+  const [quickWordDraft, setQuickWordDraft] = useState('');
+  const [sentenceDraft, setSentenceDraft] = useState('');
+  const [aiBusy, setAiBusy] = useState<'word' | 'examples' | 'sentence' | null>(null);
 
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
   const [createWordOpen, setCreateWordOpen] = useState(false);
   const [studyOpen, setStudyOpen] = useState(false);
   const [hideTranslations, setHideTranslations] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{
-    kind: "word" | "sentence" | "language";
+    kind: 'word' | 'sentence' | 'language';
     id: string;
     label: string;
   } | null>(null);
   const { speakingId, speak } = useSpeech();
   const [langDialog, setLangDialog] = useState<{
     open: boolean;
-    mode: "create" | "edit";
+    mode: 'create' | 'edit';
     language: LanguageRecord | null;
-  }>({ open: false, mode: "create", language: null });
+  }>({ open: false, mode: 'create', language: null });
 
   // Toolbar Popovers
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -162,41 +146,34 @@ export function LanguageWorkspace() {
   const [draggingWordId, setDraggingWordId] = useState<string | null>(null);
   const [wordDropTarget, setWordDropTarget] = useState<{
     id: string;
-    position: "before" | "after";
+    position: 'before' | 'after';
   } | null>(null);
-  const [statusDropHover, setStatusDropHover] = useState<VocabStatus | null>(
-    null,
-  );
+  const [statusDropHover, setStatusDropHover] = useState<VocabStatus | null>(null);
 
-  const [draggingSentenceId, setDraggingSentenceId] = useState<string | null>(
-    null,
-  );
+  const [draggingSentenceId, setDraggingSentenceId] = useState<string | null>(null);
   const [sentenceDropTarget, setSentenceDropTarget] = useState<{
     id: string;
-    position: "before" | "after";
+    position: 'before' | 'after';
   } | null>(null);
 
   // Undo / Redo state per language
   const historyByLangRef = useRef<
     Map<string, { past: LanguageSnapshot[]; future: LanguageSnapshot[] }>
   >(new Map());
-  const [historyMeta, setHistoryMeta] = useState({
-    canUndo: false,
-    canRedo: false,
-  });
+  const [historyMeta, setHistoryMeta] = useState({ canUndo: false, canRedo: false });
   const historyBusyRef = useRef(false);
   const globalToast = useToast();
 
   const showToast = useCallback(
     (message: string) => {
       const lower = message.toLowerCase();
-      const tone = lower.includes(t("удален"))
-        ? "danger"
-        : lower.startsWith(t("отменено")) || lower.startsWith(t("возвращено"))
-          ? "undo"
-          : lower.startsWith(t("добавлено")) || lower.startsWith(t("примеры"))
-            ? "success"
-            : "info";
+      const tone = lower.includes(t('удален'))
+        ? 'danger'
+        : lower.startsWith(t('отменено')) || lower.startsWith(t('возвращено'))
+          ? 'undo'
+          : lower.startsWith(t('добавлено')) || lower.startsWith(t('примеры'))
+            ? 'success'
+            : 'info';
       globalToast.show({ title: message, tone });
     },
     [globalToast],
@@ -219,13 +196,12 @@ export function LanguageWorkspace() {
       if (!userId) {
         return;
       }
-      const [nextLangs, nextStats, nextWords, nextSentences] =
-        await Promise.all([
-          listLanguages(db, userId),
-          getLanguageStats(db, userId),
-          listVocabWords(db, userId, langId),
-          listAnalyzedSentences(db, userId, langId),
-        ]);
+      const [nextLangs, nextStats, nextWords, nextSentences] = await Promise.all([
+        listLanguages(db, userId),
+        getLanguageStats(db, userId),
+        listVocabWords(db, userId, langId),
+        listAnalyzedSentences(db, userId, langId),
+      ]);
       setLanguages(nextLangs);
       setLangStats(nextStats);
       setWords(nextWords);
@@ -274,18 +250,11 @@ export function LanguageWorkspace() {
       await restoreLanguageSnapshot(db, userId, activeLangId, previous);
       await refreshLanguageData(activeLangId);
       syncHistoryMeta(activeLangId);
-      showToast(t("Отменено"));
+      showToast(t('Отменено'));
     } finally {
       historyBusyRef.current = false;
     }
-  }, [
-    activeLangId,
-    userId,
-    db,
-    refreshLanguageData,
-    syncHistoryMeta,
-    showToast,
-  ]);
+  }, [activeLangId, userId, db, refreshLanguageData, syncHistoryMeta, showToast]);
 
   const handleRedo = useCallback(async () => {
     if (!activeLangId || !userId || historyBusyRef.current) {
@@ -306,26 +275,15 @@ export function LanguageWorkspace() {
       await restoreLanguageSnapshot(db, userId, activeLangId, next);
       await refreshLanguageData(activeLangId);
       syncHistoryMeta(activeLangId);
-      showToast(t("Возвращено"));
+      showToast(t('Возвращено'));
     } finally {
       historyBusyRef.current = false;
     }
-  }, [
-    activeLangId,
-    userId,
-    db,
-    refreshLanguageData,
-    syncHistoryMeta,
-    showToast,
-  ]);
+  }, [activeLangId, userId, db, refreshLanguageData, syncHistoryMeta, showToast]);
 
   useUndoRedoHotkeys({
     enabled:
-      Boolean(activeLangId) &&
-      !createWordOpen &&
-      !selectedWordId &&
-      !langDialog.open &&
-      !studyOpen,
+      Boolean(activeLangId) && !createWordOpen && !selectedWordId && !langDialog.open && !studyOpen,
     ignoreInsideInputs: true,
     onUndo: () => {
       handleUndo();
@@ -400,8 +358,8 @@ export function LanguageWorkspace() {
     let learningCount = 0;
     let knownCount = 0;
     for (const word of words) {
-      if (word.status === "new") newCount += 1;
-      else if (word.status === "learning") learningCount += 1;
+      if (word.status === 'new') newCount += 1;
+      else if (word.status === 'learning') learningCount += 1;
       else knownCount += 1;
     }
     return {
@@ -414,12 +372,10 @@ export function LanguageWorkspace() {
 
   const sortedWords = useMemo(() => {
     const list = [...words];
-    if (sortMode === "recent") {
+    if (sortMode === 'recent') {
       list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    } else if (sortMode === "alpha") {
-      list.sort((a, b) =>
-        a.term.localeCompare(b.term, undefined, { sensitivity: "base" }),
-      );
+    } else if (sortMode === 'alpha') {
+      list.sort((a, b) => a.term.localeCompare(b.term, undefined, { sensitivity: 'base' }));
     } else {
       list.sort((a, b) => a.position - b.position);
     }
@@ -432,8 +388,7 @@ export function LanguageWorkspace() {
       return sortedWords;
     }
     return sortedWords.filter((word) => {
-      const hay =
-        `${word.term} ${word.translation} ${word.reading} ${word.explanation}`.toLowerCase();
+      const hay = `${word.term} ${word.translation} ${word.reading} ${word.explanation}`.toLowerCase();
       return hay.includes(query);
     });
   }, [sortedWords, search]);
@@ -456,11 +411,8 @@ export function LanguageWorkspace() {
       return sentences;
     }
     return sentences.filter((item) => {
-      const tokenText = item.tokens
-        .map((t) => `${t.surface} ${t.translation}`)
-        .join(" ");
-      const hay =
-        `${item.originalText} ${item.translation} ${item.grammarSummary} ${tokenText}`.toLowerCase();
+      const tokenText = item.tokens.map((t) => `${t.surface} ${t.translation}`).join(' ');
+      const hay = `${item.originalText} ${item.translation} ${item.grammarSummary} ${tokenText}`.toLowerCase();
       return hay.includes(query);
     });
   }, [sentences, search]);
@@ -470,25 +422,18 @@ export function LanguageWorkspace() {
     [words, selectedWordId],
   );
 
-  const masteryPct =
-    words.length > 0
-      ? Math.round((statusCounts.known / words.length) * 100)
-      : 0;
+  const masteryPct = words.length > 0 ? Math.round((statusCounts.known / words.length) * 100) : 0;
   const dueReviewCount = useMemo(
     () => words.filter((word) => isWordDueForReview(word)).length,
     [words],
   );
   const reviewedTodayCount = useMemo(() => {
     const todayStr = toDateKey(new Date());
-    return words.filter(
-      (w) => w.lastReviewedAt && w.lastReviewedAt.slice(0, 10) === todayStr,
-    ).length;
+    return words.filter((w) => w.lastReviewedAt && w.lastReviewedAt.slice(0, 10) === todayStr)
+      .length;
   }, [words]);
 
-  async function handleRateWordInStudy(
-    word: VocabWordRecord,
-    rating: ReviewRating,
-  ) {
+  async function handleRateWordInStudy(word: VocabWordRecord, rating: ReviewRating) {
     const result = await recordWordReview(db, word, rating);
     if (activeLangId) {
       await refreshLanguageData(activeLangId);
@@ -503,7 +448,7 @@ export function LanguageWorkspace() {
     }
     setActiveLangId(langId);
     setSelectedWordId(null);
-    setSearch("");
+    setSearch('');
     await refreshLanguageData(langId);
     syncHistoryMeta(langId);
   }
@@ -514,15 +459,12 @@ export function LanguageWorkspace() {
     }
     const created = await createLanguage(db, userId, input);
     setActiveLangId(created.id);
-    setSearch("");
+    setSearch('');
     await refreshLanguageData(created.id);
     syncHistoryMeta(created.id);
   }
 
-  async function handleUpdateLanguage(
-    languageId: string,
-    input: { code: string; name: string },
-  ) {
+  async function handleUpdateLanguage(languageId: string, input: { code: string; name: string }) {
     await updateLanguage(db, languageId, input);
     if (activeLangId) {
       await refreshLanguageData(activeLangId);
@@ -546,11 +488,9 @@ export function LanguageWorkspace() {
   }
 
   // Word CRUD & Quick Add
-  async function handleAnalyzeWordDraft(
-    term: string,
-  ): Promise<WordAnalysisResult> {
+  async function handleAnalyzeWordDraft(term: string): Promise<WordAnalysisResult> {
     if (!activeLanguage) {
-      throw new Error("No active language");
+      throw new Error('No active language');
     }
     return aiProvider.analyzeWord({
       term,
@@ -569,7 +509,7 @@ export function LanguageWorkspace() {
     status: VocabStatus;
     examples: GeneratedExample[];
     aiPayload: WordAnalysisResult | null;
-    source: "manual" | "ai";
+    source: 'manual' | 'ai';
   }) {
     if (!activeLanguage || !userId) {
       return;
@@ -586,10 +526,10 @@ export function LanguageWorkspace() {
     const existing = vocabByNormalizedTerm.get(term.toLowerCase());
     if (existing) {
       setSelectedWordId(existing.id);
-      showToast(t("Уже есть в словаре"));
+      showToast(t('Уже есть в словаре'));
       return;
     }
-    setAiBusy("word");
+    setAiBusy('word');
     try {
       await pushUndoSnapshot(activeLanguage.id);
       const analysis = await aiProvider.analyzeWord({
@@ -604,13 +544,13 @@ export function LanguageWorkspace() {
         partOfSpeech: analysis.partOfSpeech,
         translation: analysis.translation,
         explanation: analysis.explanation,
-        status: "new",
+        status: 'new',
         aiPayload: analysis,
         examples: analysis.examples,
-        source: "ai",
+        source: 'ai',
       });
       await refreshLanguageData(activeLanguage.id);
-      showToast(t("Добавлено: {word}", { word: analysis.term }));
+      showToast(t('Добавлено: {word}', { word: analysis.term }));
     } finally {
       setAiBusy(null);
     }
@@ -620,7 +560,7 @@ export function LanguageWorkspace() {
     if (!activeLanguage || !userId || aiBusy) return;
     const clean = rawText.trim();
     if (!clean) return;
-    setAiBusy("sentence");
+    setAiBusy('sentence');
     try {
       await pushUndoSnapshot(activeLanguage.id);
       const analysis = await aiProvider.analyzeSentence({
@@ -632,11 +572,11 @@ export function LanguageWorkspace() {
       await saveAnalyzedSentence(db, userId, activeLanguage.id, analysis);
       await refreshLanguageData(activeLanguage.id);
       if (!isDesktop) {
-        setMobileTab("sentences");
-      } else if (viewMode === "board") {
-        setViewMode("studio");
+        setMobileTab('sentences');
+      } else if (viewMode === 'board') {
+        setViewMode('studio');
       }
-      showToast(t("Предложение разобрано"));
+      showToast(t('Предложение разобрано'));
     } finally {
       setAiBusy(null);
     }
@@ -653,16 +593,16 @@ export function LanguageWorkspace() {
 
     const existing = vocabByNormalizedTerm.get(term.toLowerCase());
     if (existing) {
-      setQuickWordDraft("");
+      setQuickWordDraft('');
       setSelectedWordId(existing.id);
-      showToast(t("Уже есть в словаре"));
+      showToast(t('Уже есть в словаре'));
       return;
     }
 
-    const initialStatus: VocabStatus = "new";
+    const initialStatus: VocabStatus = 'new';
 
     if (withAI) {
-      setAiBusy("word");
+      setAiBusy('word');
       try {
         await pushUndoSnapshot(activeLanguage.id);
         const analysis = await aiProvider.analyzeWord({
@@ -680,9 +620,9 @@ export function LanguageWorkspace() {
           status: initialStatus,
           aiPayload: analysis,
           examples: analysis.examples,
-          source: "ai",
+          source: 'ai',
         });
-        setQuickWordDraft("");
+        setQuickWordDraft('');
         await refreshLanguageData(activeLanguage.id);
       } finally {
         setAiBusy(null);
@@ -692,17 +632,14 @@ export function LanguageWorkspace() {
       await createVocabWord(db, userId, activeLanguage.id, {
         term,
         status: initialStatus,
-        source: "manual",
+        source: 'manual',
       });
-      setQuickWordDraft("");
+      setQuickWordDraft('');
       await refreshLanguageData(activeLanguage.id);
     }
   }
 
-  async function handleChangeWordStatus(
-    word: VocabWordRecord,
-    nextStatus: VocabStatus,
-  ) {
+  async function handleChangeWordStatus(word: VocabWordRecord, nextStatus: VocabStatus) {
     if (!activeLangId || word.status === nextStatus) {
       return;
     }
@@ -740,14 +677,14 @@ export function LanguageWorkspace() {
       setSelectedWordId(null);
     }
     await refreshLanguageData(activeLangId);
-    showToast(t("Слово удалено"));
+    showToast(t('Слово удалено'));
   }
 
   async function handleGenerateExamples(word: VocabWordRecord) {
     if (!activeLanguage || aiBusy) {
       return;
     }
-    setAiBusy("examples");
+    setAiBusy('examples');
     try {
       await pushUndoSnapshot(activeLanguage.id);
       const generated = await aiProvider.generateExamples({
@@ -758,29 +695,20 @@ export function LanguageWorkspace() {
         nativeLangCode: activeLanguage.nativeLang,
         count: 2,
       });
-      await addVocabExamples(db, word.id, generated, "ai");
+      await addVocabExamples(db, word.id, generated, 'ai');
       await refreshLanguageData(activeLanguage.id);
-      showToast(t("Примеры добавлены"));
+      showToast(t('Примеры добавлены'));
     } finally {
       setAiBusy(null);
     }
   }
 
-  async function handleAddManualExample(
-    wordId: string,
-    sentence: string,
-    translation: string,
-  ) {
+  async function handleAddManualExample(wordId: string, sentence: string, translation: string) {
     if (!activeLangId) {
       return;
     }
     await pushUndoSnapshot(activeLangId);
-    await addVocabExamples(
-      db,
-      wordId,
-      [{ sentence, translation, note: "" }],
-      "manual",
-    );
+    await addVocabExamples(db, wordId, [{ sentence, translation, note: '' }], 'manual');
     await refreshLanguageData(activeLangId);
   }
 
@@ -809,17 +737,13 @@ export function LanguageWorkspace() {
     }
     await pushUndoSnapshot(activeLangId);
     await reorderVocabWords(db, orderedIds);
-    if (sortMode !== "manual") {
-      setSortMode("manual");
+    if (sortMode !== 'manual') {
+      setSortMode('manual');
     }
     await refreshLanguageData(activeLangId);
   }
 
-  async function handleMoveWordByOffset(
-    wordId: string,
-    delta: -1 | 1,
-    sectionList: VocabWordRecord[],
-  ) {
+  async function handleMoveWordByOffset(wordId: string, delta: -1 | 1, sectionList: VocabWordRecord[]) {
     const idx = sectionList.findIndex((w) => w.id === wordId);
     const targetIdx = idx + delta;
     if (idx < 0 || targetIdx < 0 || targetIdx >= sectionList.length) {
@@ -841,7 +765,7 @@ export function LanguageWorkspace() {
   async function handleDropWordOnWord(
     draggedWordId: string,
     targetWordId: string,
-    position: "before" | "after",
+    position: 'before' | 'after',
   ) {
     setDraggingWordId(null);
     setWordDropTarget(null);
@@ -855,14 +779,12 @@ export function LanguageWorkspace() {
       return;
     }
 
-    const ids = sortedWords
-      .map((w) => w.id)
-      .filter((id) => id !== draggedWordId);
+    const ids = sortedWords.map((w) => w.id).filter((id) => id !== draggedWordId);
     const targetIndex = ids.indexOf(targetWordId);
     if (targetIndex < 0) {
       return;
     }
-    const insertIndex = position === "before" ? targetIndex : targetIndex + 1;
+    const insertIndex = position === 'before' ? targetIndex : targetIndex + 1;
     ids.splice(insertIndex, 0, draggedWordId);
 
     await pushUndoSnapshot(activeLangId);
@@ -873,16 +795,13 @@ export function LanguageWorkspace() {
     }
 
     await reorderVocabWords(db, ids);
-    if (sortMode !== "manual") {
-      setSortMode("manual");
+    if (sortMode !== 'manual') {
+      setSortMode('manual');
     }
     await refreshLanguageData(activeLangId);
   }
 
-  async function handleDropWordOnStatus(
-    event: WebDomDragEvent,
-    targetStatus: VocabStatus,
-  ) {
+  async function handleDropWordOnStatus(event: WebDomDragEvent, targetStatus: VocabStatus) {
     event.preventDefault();
     event.stopPropagation();
     setStatusDropHover(null);
@@ -891,9 +810,9 @@ export function LanguageWorkspace() {
 
     const draggedId =
       event.dataTransfer?.getData(WORD_DRAG_MIME) ||
-      event.dataTransfer?.getData("text/plain") ||
+      event.dataTransfer?.getData('text/plain') ||
       draggingWordId ||
-      "";
+      '';
     if (!draggedId) {
       return;
     }
@@ -902,11 +821,7 @@ export function LanguageWorkspace() {
       return;
     }
     await handleChangeWordStatus(word, targetStatus);
-    showToast(
-      t("Статус: {status}", {
-        status: t(VOCAB_STATUS_META[targetStatus].label),
-      }),
-    );
+    showToast(t('Статус: {status}', { status: t(VOCAB_STATUS_META[targetStatus].label) }));
   }
 
   // Sentences CRUD & Ordering
@@ -919,7 +834,7 @@ export function LanguageWorkspace() {
       return;
     }
 
-    setAiBusy("sentence");
+    setAiBusy('sentence');
     try {
       await pushUndoSnapshot(activeLanguage.id);
       const result = await aiProvider.analyzeSentence({
@@ -929,17 +844,14 @@ export function LanguageWorkspace() {
         nativeLangCode: activeLanguage.nativeLang,
       });
       await saveAnalyzedSentence(db, userId, activeLanguage.id, result);
-      setSentenceDraft("");
+      setSentenceDraft('');
       await refreshLanguageData(activeLanguage.id);
     } finally {
       setAiBusy(null);
     }
   }
 
-  async function handleAddTokenToVocab(
-    sentenceId: string,
-    token: SentenceToken,
-  ) {
+  async function handleAddTokenToVocab(sentenceId: string, token: SentenceToken) {
     if (!activeLanguage || !userId) {
       return;
     }
@@ -956,21 +868,16 @@ export function LanguageWorkspace() {
       term: token.lemma || token.surface,
       partOfSpeech: token.partOfSpeech,
       translation: token.translation,
-      explanation: token.role
-        ? `${t("Роль в предложении: {role}", { role: token.role })}`
-        : "",
-      status: "new",
-      source: "ai",
+      explanation: token.role ? `${t('Роль в предложении: {role}', { role: token.role })}` : '',
+      status: 'new',
+      source: 'ai',
     });
     await linkWordToSentence(db, sentenceId, createdId, token.surface);
     await refreshLanguageData(activeLanguage.id);
-    showToast(t("Добавлено: {word}", { word: token.lemma || token.surface }));
+    showToast(t('Добавлено: {word}', { word: token.lemma || token.surface }));
   }
 
-  async function handleAddAllTokensToVocab(
-    sentenceId: string,
-    tokens: SentenceToken[],
-  ) {
+  async function handleAddAllTokensToVocab(sentenceId: string, tokens: SentenceToken[]) {
     if (!activeLanguage || !userId || tokens.length === 0) {
       return;
     }
@@ -989,11 +896,9 @@ export function LanguageWorkspace() {
         term,
         partOfSpeech: token.partOfSpeech,
         translation: token.translation,
-        explanation: token.role
-          ? `${t("Роль в предложении: {role}", { role: token.role })}`
-          : "",
-        status: "new",
-        source: "ai",
+        explanation: token.role ? `${t('Роль в предложении: {role}', { role: token.role })}` : '',
+        status: 'new',
+        source: 'ai',
       });
       await linkWordToSentence(db, sentenceId, createdId, token.surface);
       added += 1;
@@ -1001,7 +906,7 @@ export function LanguageWorkspace() {
 
     await refreshLanguageData(activeLanguage.id);
     if (added > 0) {
-      showToast(t("Добавлено слов: {n}", { n: added }));
+      showToast(t('Добавлено слов: {n}', { n: added }));
     }
   }
 
@@ -1012,7 +917,7 @@ export function LanguageWorkspace() {
     await pushUndoSnapshot(activeLangId);
     await deleteAnalyzedSentence(db, sentenceId);
     await refreshLanguageData(activeLangId);
-    showToast(t("Предложение удалено"));
+    showToast(t('Предложение удалено'));
   }
 
   async function handleMoveSentenceByOffset(sentenceId: string, delta: -1 | 1) {
@@ -1036,7 +941,7 @@ export function LanguageWorkspace() {
   async function handleDropSentence(
     draggedId: string,
     targetId: string,
-    position: "before" | "after",
+    position: 'before' | 'after',
   ) {
     setDraggingSentenceId(null);
     setSentenceDropTarget(null);
@@ -1048,7 +953,7 @@ export function LanguageWorkspace() {
     if (targetIdx < 0) {
       return;
     }
-    const insertIdx = position === "before" ? targetIdx : targetIdx + 1;
+    const insertIdx = position === 'before' ? targetIdx : targetIdx + 1;
     ids.splice(insertIdx, 0, draggedId);
     await pushUndoSnapshot(activeLangId);
     await reorderAnalyzedSentences(db, ids);
@@ -1056,14 +961,10 @@ export function LanguageWorkspace() {
   }
 
   async function handleCopyText(text: string) {
-    if (
-      Platform.OS === "web" &&
-      typeof navigator !== "undefined" &&
-      navigator.clipboard
-    ) {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(text);
-        showToast(t("Скопировано"));
+        showToast(t('Скопировано'));
       } catch {
         // Ignore clipboard denial
       }
@@ -1072,10 +973,8 @@ export function LanguageWorkspace() {
 
   // Drag Trash Drop Handler
   async function handleDropToTrash(event: WebDomDragEvent) {
-    const wordId =
-      event.dataTransfer?.getData(WORD_DRAG_MIME) || draggingWordId;
-    const sentId =
-      event.dataTransfer?.getData(SENTENCE_DRAG_MIME) || draggingSentenceId;
+    const wordId = event.dataTransfer?.getData(WORD_DRAG_MIME) || draggingWordId;
+    const sentId = event.dataTransfer?.getData(SENTENCE_DRAG_MIME) || draggingSentenceId;
 
     setDraggingWordId(null);
     setWordDropTarget(null);
@@ -1093,10 +992,7 @@ export function LanguageWorkspace() {
   }
 
   function handlePrimaryCTA() {
-    if (
-      (isDesktop && viewMode === "sentences") ||
-      (!isDesktop && mobileTab === "sentences")
-    ) {
+    if ((isDesktop && viewMode === 'sentences') || (!isDesktop && mobileTab === 'sentences')) {
       sentenceInputRef.current?.focus();
     } else {
       setCreateWordOpen(true);
@@ -1107,18 +1003,12 @@ export function LanguageWorkspace() {
     return <ScreenLoader />;
   }
 
-  const isDraggingAnything =
-    draggingWordId !== null || draggingSentenceId !== null;
-  const trashLabel = draggingSentenceId
-    ? t("Удалить предложение")
-    : t("Удалить слово");
-  const isSentencesOnly = isDesktop
-    ? viewMode === "sentences"
-    : mobileTab === "sentences";
-  const knownCollapsed =
-    viewMode === "studio" ? studioKnownCollapsed : boardKnownCollapsed;
+  const isDraggingAnything = draggingWordId !== null || draggingSentenceId !== null;
+  const trashLabel = draggingSentenceId ? t('Удалить предложение') : t('Удалить слово');
+  const isSentencesOnly = isDesktop ? viewMode === 'sentences' : mobileTab === 'sentences';
+  const knownCollapsed = viewMode === 'studio' ? studioKnownCollapsed : boardKnownCollapsed;
   const toggleKnownCollapsed = () => {
-    if (viewMode === "studio") {
+    if (viewMode === 'studio') {
       setStudioKnownCollapsed((v) => !v);
     } else {
       setBoardKnownCollapsed((v) => !v);
@@ -1135,7 +1025,7 @@ export function LanguageWorkspace() {
       hideTranslations={hideTranslations}
       knownCollapsed={knownCollapsed}
       onToggleKnownCollapsed={toggleKnownCollapsed}
-      mobileActiveStatus={mobileTab === "sentences" ? "new" : mobileTab}
+      mobileActiveStatus={mobileTab === 'sentences' ? 'new' : mobileTab}
       quickWordDraft={quickWordDraft}
       onChangeQuickWordDraft={setQuickWordDraft}
       onQuickAddWord={handleQuickAddWord}
@@ -1153,7 +1043,7 @@ export function LanguageWorkspace() {
       onMoveByOffset={handleMoveWordByOffset}
       onDelete={(wordId) => {
         const w = words.find((item) => item.id === wordId);
-        setConfirmDelete({ kind: "word", id: wordId, label: w?.term ?? "" });
+        setConfirmDelete({ kind: 'word', id: wordId, label: w?.term ?? '' });
       }}
       onDragStart={(id) => setDraggingWordId(id)}
       onDragEnd={() => {
@@ -1182,8 +1072,8 @@ export function LanguageWorkspace() {
       languageCode={activeLanguage.code}
       speakingId={speakingId}
       colors={colors}
-      compact={isDesktop && viewMode === "studio"}
-      showPanelHeader={isDesktop && viewMode === "studio"}
+      compact={isDesktop && viewMode === 'studio'}
+      showPanelHeader={isDesktop && viewMode === 'studio'}
       sentenceDraft={sentenceDraft}
       onChangeSentenceDraft={setSentenceDraft}
       sentenceInputRef={sentenceInputRef}
@@ -1203,9 +1093,9 @@ export function LanguageWorkspace() {
       onDelete={(sentenceId) => {
         const s = sentences.find((item) => item.id === sentenceId);
         setConfirmDelete({
-          kind: "sentence",
+          kind: 'sentence',
           id: sentenceId,
-          label: s?.originalText.slice(0, 80) ?? "",
+          label: s?.originalText.slice(0, 80) ?? '',
         });
       }}
       onCopyText={handleCopyText}
@@ -1230,856 +1120,666 @@ export function LanguageWorkspace() {
 
   return (
     <ContentFade>
-      <View
-        style={[
-          styles.screen,
-          isDesktop ? styles.screenDesktop : styles.screenMobile,
-        ]}
-      >
-        {/* Unified Clean Top Toolbar */}
-        <View style={styles.toolbar}>
-          {!isDesktop && mobileSearchOpen ? (
-            <MobileSearchBar
-              value={search}
-              onChangeText={setSearch}
-              onCancel={() => {
-                setSearch("");
-                setMobileSearchOpen(false);
-              }}
-              placeholder={
-                isSentencesOnly
-                  ? t("Поиск предложений…")
-                  : t("Поиск в словаре…")
-              }
-              colors={colors}
-              matchCount={
-                isSentencesOnly
-                  ? filteredSentences.length
-                  : filteredWords.length
-              }
-            />
-          ) : (
-            <>
-              <View style={styles.toolbarLeft}>
-                {/* Language Switcher Pill */}
-                <View ref={langMenuBtnRef} collapsable={false}>
-                  <RipplePressable
-                    accessibilityLabel={t("Выбрать или настроить язык")}
-                    onPress={() => {
-                      if (langMenuOpen) {
-                        setLangMenuOpen(false);
-                        return;
-                      }
-                      measureAnchor(langMenuBtnRef.current, (rect) => {
-                        setLangMenuAnchor(rect);
-                        setLangMenuOpen(true);
-                      });
-                    }}
-                    style={StyleSheet.flatten([
-                      styles.langSwitcherBtn,
-                      {
-                        backgroundColor: langMenuOpen
-                          ? colors.surfaceActive
-                          : colors.surface,
-                        borderColor: langMenuOpen ? colors.text : colors.line,
-                      },
-                    ])}
-                  >
-                    <AppIcon
-                      name="language"
-                      size="sm"
-                      color={colors.modules.language}
-                    />
-                    <Text style={[styles.langCodeTag, { color: colors.muted }]}>
-                      {activeLanguage.code.toUpperCase()}
-                    </Text>
-                    <Text
-                      style={[styles.langSwitcherName, { color: colors.text }]}
-                      numberOfLines={1}
-                    >
-                      {tStored(activeLanguage.name)}
-                    </Text>
-                    <AppIcon
-                      name="chevronDown"
-                      size="xs"
-                      color={colors.muted}
-                    />
-                  </RipplePressable>
-                </View>
-
-                {/* Desktop View Mode Switcher: Studio | Kanban Words | Sentences */}
-                {isDesktop ? (
-                  <View
-                    style={[
-                      styles.segmentedWrap,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.line,
-                      },
-                    ]}
-                  >
-                    {(
-                      [
-                        {
-                          key: "studio",
-                          label: t("Студия"),
-                          icon: "sidebar",
-                          count: null,
-                        },
-                        {
-                          key: "board",
-                          label: t("Слова"),
-                          icon: "kanban",
-                          count: words.length,
-                        },
-                        {
-                          key: "sentences",
-                          label: t("Предложения"),
-                          icon: "quote",
-                          count: sentences.length,
-                        },
-                      ] as const
-                    ).map((item) => {
-                      const active = viewMode === item.key;
-                      return (
-                        <RipplePressable
-                          key={item.key}
-                          onPress={() => setViewMode(item.key)}
-                          style={StyleSheet.flatten([
-                            styles.segmentBtn,
-                            active
-                              ? { backgroundColor: colors.surfaceActive }
-                              : null,
-                          ])}
-                        >
-                          <AppIcon
-                            name={item.icon}
-                            size={12}
-                            color={active ? colors.text : colors.muted}
-                          />
-                          <Text
-                            style={[
-                              styles.segmentLabel,
-                              { color: active ? colors.text : colors.muted },
-                            ]}
-                          >
-                            {item.label}
-                          </Text>
-                          {item.count !== null ? (
-                            <Text
-                              style={[
-                                styles.segmentCount,
-                                { color: active ? colors.text : colors.muted },
-                              ]}
-                            >
-                              {item.count}
-                            </Text>
-                          ) : null}
-                        </RipplePressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
+    <View style={[styles.screen, isDesktop ? styles.screenDesktop : styles.screenMobile]}>
+      {/* Unified Clean Top Toolbar */}
+      <View style={styles.toolbar}>
+        {!isDesktop && mobileSearchOpen ? (
+          <MobileSearchBar
+            value={search}
+            onChangeText={setSearch}
+            onCancel={() => {
+              setSearch('');
+              setMobileSearchOpen(false);
+            }}
+            placeholder={isSentencesOnly ? t('Поиск предложений…') : t('Поиск в словаре…')}
+            colors={colors}
+            matchCount={isSentencesOnly ? filteredSentences.length : filteredWords.length}
+          />
+        ) : (
+          <>
+            <View style={styles.toolbarLeft}>
+              {/* Language Switcher Pill */}
+              <View ref={langMenuBtnRef} collapsable={false}>
+                <RipplePressable
+                  accessibilityLabel={t('Выбрать или настроить язык')}
+                  onPress={() => {
+                    if (langMenuOpen) {
+                      setLangMenuOpen(false);
+                      return;
+                    }
+                    measureAnchor(langMenuBtnRef.current, (rect) => {
+                      setLangMenuAnchor(rect);
+                      setLangMenuOpen(true);
+                    });
+                  }}
+                  style={StyleSheet.flatten([
+                    styles.langSwitcherBtn,
+                    {
+                      backgroundColor: langMenuOpen ? colors.surfaceActive : colors.surface,
+                      borderColor: langMenuOpen ? colors.text : colors.line,
+                    },
+                  ])}>
+                  <AppIcon name="language" size="sm" color={colors.modules.language} />
+                  <Text style={[styles.langCodeTag, { color: colors.muted }]}>
+                    {activeLanguage.code.toUpperCase()}
+                  </Text>
+                  <Text style={[styles.langSwitcherName, { color: colors.text }]} numberOfLines={1}>
+                    {tStored(activeLanguage.name)}
+                  </Text>
+                  <AppIcon name="chevronDown" size="xs" color={colors.muted} />
+                </RipplePressable>
               </View>
 
-              <View style={styles.toolbarRight}>
-                {isDesktop ? (
-                  <>
-                    {/* Group 1: Search & Sort */}
-                    <View style={styles.toolbarGroup}>
-                      <View
-                        style={[
-                          styles.searchBox,
-                          {
-                            backgroundColor: colors.surface,
-                            borderColor: colors.line,
-                          },
-                        ]}
-                      >
-                        <AppIcon name="search" size="xs" color={colors.muted} />
-                        <TextInput
-                          value={search}
-                          onChangeText={setSearch}
-                          placeholder={
-                            viewMode === "sentences"
-                              ? t("Поиск предложений…")
-                              : viewMode === "board"
-                                ? t("Поиск слов…")
-                                : t("Поиск…")
-                          }
-                          placeholderTextColor={colors.muted}
-                          style={[styles.searchInput, { color: colors.text }]}
+              {/* Desktop View Mode Switcher: Studio | Kanban Words | Sentences */}
+              {isDesktop ? (
+                <View
+                  style={[
+                    styles.segmentedWrap,
+                    { backgroundColor: colors.surface, borderColor: colors.line },
+                  ]}>
+                  {(
+                    [
+                      { key: 'studio', label: t('Студия'), icon: 'sidebar', count: null },
+                      { key: 'board', label: t('Слова'), icon: 'kanban', count: words.length },
+                      {
+                        key: 'sentences',
+                        label: t('Предложения'),
+                        icon: 'quote',
+                        count: sentences.length,
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const active = viewMode === item.key;
+                    return (
+                      <RipplePressable
+                        key={item.key}
+                        onPress={() => setViewMode(item.key)}
+                        style={StyleSheet.flatten([
+                          styles.segmentBtn,
+                          active ? { backgroundColor: colors.surfaceActive } : null,
+                        ])}>
+                        <AppIcon
+                          name={item.icon}
+                          size={12}
+                          color={active ? colors.text : colors.muted}
                         />
-                        {search.length > 0 ? (
-                          <RipplePressable
-                            onPress={() => setSearch("")}
-                            style={styles.clearBtn}
-                          >
-                            <AppIcon
-                              name="close"
-                              size="xs"
-                              color={colors.muted}
-                            />
-                          </RipplePressable>
+                        <Text
+                          style={[
+                            styles.segmentLabel,
+                            { color: active ? colors.text : colors.muted },
+                          ]}>
+                          {item.label}
+                        </Text>
+                        {item.count !== null ? (
+                          <Text
+                            style={[
+                              styles.segmentCount,
+                              { color: active ? colors.text : colors.muted },
+                            ]}>
+                            {item.count}
+                          </Text>
                         ) : null}
-                      </View>
+                      </RipplePressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </View>
 
-                      {viewMode !== "sentences" ? (
-                        <View ref={sortMenuBtnRef} collapsable={false}>
-                          <RipplePressable
-                            accessibilityLabel={t("Сортировка словаря")}
-                            onPress={() => {
-                              if (sortMenuOpen) {
-                                setSortMenuOpen(false);
-                                return;
-                              }
-                              measureAnchor(sortMenuBtnRef.current, (rect) => {
-                                setSortMenuAnchor(rect);
-                                setSortMenuOpen(true);
-                              });
-                            }}
-                            style={StyleSheet.flatten([
-                              styles.sortTriggerBtn,
-                              {
-                                backgroundColor:
-                                  sortMode !== "manual" || sortMenuOpen
-                                    ? colors.surfaceActive
-                                    : colors.surface,
-                                borderColor:
-                                  sortMode !== "manual" || sortMenuOpen
-                                    ? colors.text
-                                    : colors.line,
-                              },
-                            ])}
-                          >
-                            <AppIcon
-                              name="reorder"
-                              size="xs"
-                              color={colors.muted}
-                            />
-                            <Text
-                              style={[
-                                styles.sortTriggerText,
-                                {
-                                  color:
-                                    sortMode !== "manual"
-                                      ? colors.text
-                                      : colors.muted,
-                                },
-                              ]}
-                            >
-                              {t(VOCAB_SORT_META[sortMode].label)}
-                            </Text>
-                            <AppIcon
-                              name="chevronDown"
-                              size={11}
-                              color={colors.muted}
-                            />
-                          </RipplePressable>
-                        </View>
+            <View style={styles.toolbarRight}>
+              {isDesktop ? (
+                <>
+                  {/* Group 1: Search & Sort */}
+                  <View style={styles.toolbarGroup}>
+                    <View
+                      style={[
+                        styles.searchBox,
+                        { backgroundColor: colors.surface, borderColor: colors.line },
+                      ]}>
+                      <AppIcon name="search" size="xs" color={colors.muted} />
+                      <TextInput
+                        value={search}
+                        onChangeText={setSearch}
+                        placeholder={
+                          viewMode === 'sentences'
+                            ? t('Поиск предложений…')
+                            : viewMode === 'board'
+                              ? t('Поиск слов…')
+                              : t('Поиск…')
+                        }
+                        placeholderTextColor={colors.muted}
+                        style={[styles.searchInput, { color: colors.text }]}
+                      />
+                      {search.length > 0 ? (
+                        <RipplePressable onPress={() => setSearch('')} style={styles.clearBtn}>
+                          <AppIcon name="close" size="xs" color={colors.muted} />
+                        </RipplePressable>
                       ) : null}
                     </View>
 
-                    <View
-                      style={[
-                        styles.toolbarDivider,
-                        { backgroundColor: colors.line },
-                      ]}
+                    {viewMode !== 'sentences' ? (
+                      <View ref={sortMenuBtnRef} collapsable={false}>
+                        <RipplePressable
+                          accessibilityLabel={t('Сортировка словаря')}
+                          onPress={() => {
+                            if (sortMenuOpen) {
+                              setSortMenuOpen(false);
+                              return;
+                            }
+                            measureAnchor(sortMenuBtnRef.current, (rect) => {
+                              setSortMenuAnchor(rect);
+                              setSortMenuOpen(true);
+                            });
+                          }}
+                          style={StyleSheet.flatten([
+                            styles.sortTriggerBtn,
+                            {
+                              backgroundColor:
+                                sortMode !== 'manual' || sortMenuOpen
+                                  ? colors.surfaceActive
+                                  : colors.surface,
+                              borderColor:
+                                sortMode !== 'manual' || sortMenuOpen ? colors.text : colors.line,
+                            },
+                          ])}>
+                          <AppIcon name="reorder" size="xs" color={colors.muted} />
+                          <Text
+                            style={[
+                              styles.sortTriggerText,
+                              { color: sortMode !== 'manual' ? colors.text : colors.muted },
+                            ]}>
+                            {t(VOCAB_SORT_META[sortMode].label)}
+                          </Text>
+                          <AppIcon name="chevronDown" size={11} color={colors.muted} />
+                        </RipplePressable>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <View style={[styles.toolbarDivider, { backgroundColor: colors.line }]} />
+
+                  {/* Blur / Peek Translations Toggle (always visible) */}
+                  <RipplePressable
+                    accessibilityLabel={t('Скрыть переводы')}
+                    onPress={() => setHideTranslations((v) => !v)}
+                    style={StyleSheet.flatten([
+                      styles.studyBtn,
+                      {
+                        backgroundColor: hideTranslations
+                          ? colors.surfaceActive
+                          : colors.surface,
+                        borderColor: hideTranslations ? colors.text : colors.line,
+                      },
+                    ])}>
+                    <AppIcon
+                      name="study"
+                      size="xs"
+                      color={hideTranslations ? colors.text : colors.muted}
                     />
+                    <Text
+                      style={[
+                        styles.studyBtnText,
+                        { color: hideTranslations ? colors.text : colors.muted },
+                      ]}>
+                      {hideTranslations ? t('Переводы скрыты') : t('Скрыть переводы')}
+                    </Text>
+                  </RipplePressable>
 
-                    {/* Blur / Peek Translations Toggle (always visible) */}
-                    <RipplePressable
-                      accessibilityLabel={t("Скрыть переводы")}
-                      onPress={() => setHideTranslations((v) => !v)}
-                      style={StyleSheet.flatten([
-                        styles.studyBtn,
-                        {
-                          backgroundColor: hideTranslations
-                            ? colors.surfaceActive
-                            : colors.surface,
-                          borderColor: hideTranslations
-                            ? colors.text
-                            : colors.line,
-                        },
-                      ])}
-                    >
-                      <AppIcon
-                        name="study"
-                        size="xs"
-                        color={hideTranslations ? colors.text : colors.muted}
-                      />
-                      <Text
-                        style={[
-                          styles.studyBtnText,
-                          {
-                            color: hideTranslations
-                              ? colors.text
-                              : colors.muted,
-                          },
-                        ]}
-                      >
-                        {hideTranslations
-                          ? t("Переводы скрыты")
-                          : t("Скрыть переводы")}
-                      </Text>
-                    </RipplePressable>
+                  {/* Primary CTA: 4-Mode Training Studio (always visible) */}
+                  <RipplePressable
+                    disabled={words.length === 0}
+                    onPress={() => setStudyOpen(true)}
+                    style={StyleSheet.flatten([
+                      styles.primaryCtaBtn,
+                      {
+                        backgroundColor: words.length > 0 ? colors.accent : colors.surfaceSubtle,
+                      },
+                    ])}>
+                    <AppIcon
+                      name="play"
+                      size="xs"
+                      color={words.length > 0 ? colors.accentText : colors.muted}
+                    />
+                    <Text
+                      style={[
+                        styles.primaryCtaText,
+                        { color: words.length > 0 ? colors.accentText : colors.muted },
+                      ]}>
+                      {t('Тренировка')}
+                      {dueReviewCount > 0 ? ` · ${dueReviewCount}` : ''}
+                    </Text>
+                  </RipplePressable>
+                </>
+              ) : (
+                <>
+                  {historyMeta.canUndo || historyMeta.canRedo ? (
+                    <UndoRedoButtons
+                      compact
+                      canUndo={historyMeta.canUndo}
+                      canRedo={historyMeta.canRedo}
+                      colors={colors}
+                      onUndo={() => {
+                        handleUndo();
+                      }}
+                      onRedo={() => {
+                        handleRedo();
+                      }}
+                    />
+                  ) : null}
 
-                    {/* Primary CTA: 4-Mode Training Studio (always visible) */}
+                  {words.length > 0 ? (
                     <RipplePressable
-                      disabled={words.length === 0}
+                      accessibilityLabel={t('Тренировка флеш-карточек')}
                       onPress={() => setStudyOpen(true)}
-                      style={StyleSheet.flatten([
-                        styles.primaryCtaBtn,
-                        {
-                          backgroundColor:
-                            words.length > 0
-                              ? colors.accent
-                              : colors.surfaceSubtle,
-                        },
-                      ])}
-                    >
-                      <AppIcon
-                        name="play"
-                        size="xs"
-                        color={
-                          words.length > 0 ? colors.accentText : colors.muted
-                        }
-                      />
-                      <Text
-                        style={[
-                          styles.primaryCtaText,
-                          {
-                            color:
-                              words.length > 0
-                                ? colors.accentText
-                                : colors.muted,
-                          },
-                        ]}
-                      >
-                        {t("Тренировка")}
-                        {dueReviewCount > 0 ? ` · ${dueReviewCount}` : ""}
-                      </Text>
-                    </RipplePressable>
-                  </>
-                ) : (
-                  <>
-                    {historyMeta.canUndo || historyMeta.canRedo ? (
-                      <UndoRedoButtons
-                        compact
-                        canUndo={historyMeta.canUndo}
-                        canRedo={historyMeta.canRedo}
-                        colors={colors}
-                        onUndo={() => {
-                          handleUndo();
-                        }}
-                        onRedo={() => {
-                          handleRedo();
-                        }}
-                      />
-                    ) : null}
-
-                    {words.length > 0 ? (
-                      <RipplePressable
-                        accessibilityLabel={t("Тренировка флеш-карточек")}
-                        onPress={() => setStudyOpen(true)}
-                        style={StyleSheet.flatten([
-                          styles.iconPill,
-                          {
-                            backgroundColor: colors.surface,
-                            borderColor:
-                              dueReviewCount > 0 ? colors.warning : colors.line,
-                          },
-                        ])}
-                      >
-                        <AppIcon
-                          name="study"
-                          size="sm"
-                          color={
-                            dueReviewCount > 0 ? colors.warning : colors.text
-                          }
-                        />
-                      </RipplePressable>
-                    ) : null}
-
-                    <RipplePressable
-                      accessibilityLabel={t("Поиск")}
-                      onPress={() => setMobileSearchOpen(true)}
                       style={StyleSheet.flatten([
                         styles.iconPill,
                         {
                           backgroundColor: colors.surface,
-                          borderColor: colors.line,
+                          borderColor: dueReviewCount > 0 ? colors.warning : colors.line,
                         },
-                      ])}
-                    >
-                      <AppIcon name="search" size="sm" color={colors.muted} />
-                    </RipplePressable>
-
-                    <RipplePressable
-                      accessibilityLabel={
-                        mobileTab === "sentences"
-                          ? t("Новое предложение")
-                          : t("Новое слово")
-                      }
-                      onPress={handlePrimaryCTA}
-                      style={StyleSheet.flatten([
-                        styles.iconPill,
-                        {
-                          backgroundColor: colors.accent,
-                          borderColor: colors.accent,
-                        },
-                      ])}
-                    >
+                      ])}>
                       <AppIcon
-                        name="plus"
+                        name="study"
                         size="sm"
-                        color={colors.accentText}
+                        color={dueReviewCount > 0 ? colors.warning : colors.text}
                       />
                     </RipplePressable>
-                  </>
-                )}
-              </View>
-            </>
-          )}
-        </View>
+                  ) : null}
 
-        {/* Smart Unified Omnibox (Word or Sentence / Reader) */}
-        <View style={styles.omniboxRow}>
-          <SmartLanguageOmnibox
-            colors={colors}
-            languageName={tStored(activeLanguage.name)}
-            busy={aiBusy !== null}
-            onSubmitWord={handleOmniboxWord}
-            onSubmitSentence={handleOmniboxSentence}
-            onOpenManualWordModal={() => setCreateWordOpen(true)}
-          />
-        </View>
+                  <RipplePressable
+                    accessibilityLabel={t('Поиск')}
+                    onPress={() => setMobileSearchOpen(true)}
+                    style={StyleSheet.flatten([
+                      styles.iconPill,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.line,
+                      },
+                    ])}>
+                    <AppIcon name="search" size="sm" color={colors.muted} />
+                  </RipplePressable>
 
-        {/* Compact Mastery + Daily Review Goal Strip (always visible on desktop) */}
-        {isDesktop ? (
-          <View style={styles.masteryStrip}>
-            <View style={styles.masteryCounts}>
-              {VOCAB_STATUS_ORDER.map((status) => (
-                <View key={status} style={styles.masteryStatItem}>
-                  <View
-                    style={[
-                      styles.filterDot,
-                      { backgroundColor: VOCAB_STATUS_META[status].dotColor },
-                    ]}
-                  />
-                  <Text
-                    style={[styles.masteryStatText, { color: colors.muted }]}
-                  >
-                    {t(VOCAB_STATUS_META[status].pluralLabel)}:{" "}
-                    {statusCounts[status]}
-                  </Text>
-                </View>
-              ))}
-              <View style={styles.dailyGoalPill}>
-                <Text
+                  <RipplePressable
+                    accessibilityLabel={
+                      mobileTab === 'sentences' ? t('Новое предложение') : t('Новое слово')
+                    }
+                    onPress={handlePrimaryCTA}
+                    style={StyleSheet.flatten([
+                      styles.iconPill,
+                      { backgroundColor: colors.accent, borderColor: colors.accent },
+                    ])}>
+                    <AppIcon name="plus" size="sm" color={colors.accentText} />
+                  </RipplePressable>
+                </>
+              )}
+            </View>
+          </>
+        )}
+      </View>
+
+      {/* Smart Unified Omnibox (Word or Sentence / Reader) */}
+      <View style={styles.omniboxRow}>
+        <SmartLanguageOmnibox
+          colors={colors}
+          languageName={tStored(activeLanguage.name)}
+          busy={aiBusy !== null}
+          onSubmitWord={handleOmniboxWord}
+          onSubmitSentence={handleOmniboxSentence}
+          onOpenManualWordModal={() => setCreateWordOpen(true)}
+        />
+      </View>
+
+      {/* Compact Mastery + Daily Review Goal Strip (always visible on desktop) */}
+      {isDesktop ? (
+        <View style={styles.masteryStrip}>
+          <View style={styles.masteryCounts}>
+            {VOCAB_STATUS_ORDER.map((status) => (
+              <View key={status} style={styles.masteryStatItem}>
+                <View
                   style={[
-                    styles.masteryStatText,
-                    { color: colors.modules.language },
+                    styles.filterDot,
+                    { backgroundColor: VOCAB_STATUS_META[status].dotColor },
                   ]}
-                >
-                  {t("Повторено сегодня: {done}/{goal}", {
-                    done: reviewedTodayCount,
-                    goal: DAILY_REVIEW_GOAL,
-                  })}
+                />
+                <Text style={[styles.masteryStatText, { color: colors.muted }]}>
+                  {t(VOCAB_STATUS_META[status].pluralLabel)}: {statusCounts[status]}
                 </Text>
               </View>
-            </View>
-            <View style={styles.progressWrap}>
-              <Text style={[styles.progressText, { color: colors.muted }]}>
-                {t("Выучено {known}/{total}", {
-                  known: statusCounts.known,
-                  total: words.length,
+            ))}
+            <View style={styles.dailyGoalPill}>
+              <Text style={[styles.masteryStatText, { color: colors.modules.language }]}>
+                {t('Повторено сегодня: {done}/{goal}', {
+                  done: reviewedTodayCount,
+                  goal: DAILY_REVIEW_GOAL,
                 })}
               </Text>
-              <View
-                style={[
-                  styles.progressTrack,
-                  { backgroundColor: colors.surfaceSubtle },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.progressFill,
-                    {
-                      width: `${masteryPct}%`,
-                      backgroundColor: colors.success,
-                    },
-                  ]}
-                />
-              </View>
             </View>
           </View>
-        ) : null}
-
-        {/* Mobile Tabs: Новые | Учу | Знаю | Предложения */}
-        {!isDesktop ? (
-          <View style={styles.mobileSubBar}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.mobileTabRow}
-            >
-              {(
-                [
-                  {
-                    key: "new",
-                    label: t("Новые"),
-                    count: statusCounts.new,
-                    dotColor: VOCAB_STATUS_META.new.dotColor,
-                  },
-                  {
-                    key: "learning",
-                    label: t("Учу"),
-                    count: statusCounts.learning,
-                    dotColor: VOCAB_STATUS_META.learning.dotColor,
-                  },
-                  {
-                    key: "known",
-                    label: t("Знаю"),
-                    count: statusCounts.known,
-                    dotColor: VOCAB_STATUS_META.known.dotColor,
-                  },
-                  {
-                    key: "sentences",
-                    label: t("Предложения"),
-                    count: sentences.length,
-                    dotColor: colors.modules.language,
-                  },
-                ] as const
-              ).map((item) => {
-                const active = mobileTab === item.key;
-                return (
-                  <RipplePressable
-                    key={item.key}
-                    onPress={() => setMobileTab(item.key)}
-                    style={StyleSheet.flatten([
-                      styles.mobileTabChip,
-                      {
-                        backgroundColor: active
-                          ? colors.surfaceActive
-                          : colors.surface,
-                        borderColor: active ? colors.text : colors.line,
-                      },
-                    ])}
-                  >
-                    <View
-                      style={[
-                        styles.filterDot,
-                        { backgroundColor: item.dotColor },
-                      ]}
-                    />
-                    <Text
-                      style={[
-                        styles.segmentLabel,
-                        { color: active ? colors.text : colors.muted },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.segmentCount,
-                        { color: active ? colors.text : colors.muted },
-                      ]}
-                    >
-                      {item.count}
-                    </Text>
-                  </RipplePressable>
-                );
+          <View style={styles.progressWrap}>
+            <Text style={[styles.progressText, { color: colors.muted }]}>
+              {t('Выучено {known}/{total}', {
+                known: statusCounts.known,
+                total: words.length,
               })}
-            </ScrollView>
-
-            {words.length > 0 ? (
+            </Text>
+            <View style={[styles.progressTrack, { backgroundColor: colors.surfaceSubtle }]}>
               <View
                 style={[
-                  styles.mobileMasteryTrack,
-                  { backgroundColor: colors.surfaceSubtle },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.progressFill,
-                    {
-                      width: `${masteryPct}%`,
-                      backgroundColor: colors.success,
-                    },
-                  ]}
-                />
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-
-        {/* Main Content Area */}
-        <View style={styles.workspaceBody}>
-          {isDesktop ? (
-            viewMode === "studio" ? (
-              <View style={styles.studioSplit}>
-                <View style={styles.studioLeft}>{kanbanBoardEl}</View>
-                <View style={styles.studioRight}>{sentencesPanelEl}</View>
-              </View>
-            ) : viewMode === "board" ? (
-              <View style={styles.boardFull}>{kanbanBoardEl}</View>
-            ) : (
-              sentencesPanelEl
-            )
-          ) : mobileTab === "sentences" ? (
-            sentencesPanelEl
-          ) : (
-            kanbanBoardEl
-          )}
-        </View>
-
-        {/* Language Switcher Popover */}
-        <AnchoredPopover
-          visible={langMenuOpen}
-          anchor={langMenuAnchor}
-          width={260}
-          estimatedHeight={320}
-          align="left"
-          colors={colors}
-          onClose={() => setLangMenuOpen(false)}
-        >
-          <View style={styles.popoverBody}>
-            {languages.map((lang) => {
-              const active = lang.id === activeLangId;
-              const stat = langStats[lang.id];
-              const wordCount = stat?.wordCount ?? 0;
-
-              return (
-                <View
-                  key={lang.id}
-                  style={[
-                    styles.langPopoverRow,
-                    active ? { backgroundColor: colors.surfaceActive } : null,
-                  ]}
-                >
-                  <RipplePressable
-                    onPress={() => {
-                      setLangMenuOpen(false);
-                      selectLanguage(lang.id);
-                    }}
-                    style={styles.langPopoverSelect}
-                  >
-                    <Text
-                      style={[styles.langCodeBadge, { color: colors.muted }]}
-                    >
-                      {lang.code.toUpperCase()}
-                    </Text>
-                    <Text
-                      style={[styles.langPopoverName, { color: colors.text }]}
-                      numberOfLines={1}
-                    >
-                      {tStored(lang.name)}
-                    </Text>
-                    <Text
-                      style={[styles.langPopoverCount, { color: colors.muted }]}
-                    >
-                      {wordCount}
-                    </Text>
-                    {active ? (
-                      <AppIcon name="check" size="xs" color={colors.text} />
-                    ) : null}
-                  </RipplePressable>
-
-                  <RipplePressable
-                    accessibilityLabel={`${t("Настроить язык {name}", { name: tStored(lang.name) })}`}
-                    onPress={() => {
-                      setLangMenuOpen(false);
-                      setLangDialog({
-                        open: true,
-                        mode: "edit",
-                        language: lang,
-                      });
-                    }}
-                    style={styles.langEditBtn}
-                  >
-                    <AppIcon name="edit" size="xs" color={colors.muted} />
-                  </RipplePressable>
-                </View>
-              );
-            })}
-
-            <View
-              style={[styles.popoverDivider, { backgroundColor: colors.line }]}
-            />
-
-            <RipplePressable
-              onPress={() => {
-                setLangMenuOpen(false);
-                setLangDialog({ open: true, mode: "create", language: null });
-              }}
-              style={styles.popoverActionRow}
-            >
-              <AppIcon name="plus" size="xs" color={colors.text} />
-              <Text style={[styles.popoverActionText, { color: colors.text }]}>
-                {t("Добавить язык")}
-              </Text>
-            </RipplePressable>
-
-            <View
-              style={[styles.popoverDivider, { backgroundColor: colors.line }]}
-            />
-
-            <View style={styles.popoverAiRow}>
-              <View
-                style={[
-                  styles.aiDot,
-                  {
-                    backgroundColor: aiProvider.isMock
-                      ? colors.warning
-                      : colors.success,
-                  },
+                  styles.progressFill,
+                  { width: `${masteryPct}%`, backgroundColor: colors.success },
                 ]}
               />
-              <Text style={[styles.popoverAiText, { color: colors.muted }]}>
-                {aiProvider.label}
-              </Text>
             </View>
           </View>
-        </AnchoredPopover>
+        </View>
+      ) : null}
 
-        {/* Sort Mode Popover */}
-        <AnchoredPopover
-          visible={sortMenuOpen}
-          anchor={sortMenuAnchor}
-          width={186}
-          estimatedHeight={145}
-          align="right"
-          colors={colors}
-          onClose={() => setSortMenuOpen(false)}
-        >
-          <View style={styles.popoverBody}>
-            {SORT_MODES.map((mode) => {
-              const active = sortMode === mode;
+      {/* Mobile Tabs: Новые | Учу | Знаю | Предложения */}
+      {!isDesktop ? (
+        <View style={styles.mobileSubBar}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.mobileTabRow}>
+            {(
+              [
+                {
+                  key: 'new',
+                  label: t('Новые'),
+                  count: statusCounts.new,
+                  dotColor: VOCAB_STATUS_META.new.dotColor,
+                },
+                {
+                  key: 'learning',
+                  label: t('Учу'),
+                  count: statusCounts.learning,
+                  dotColor: VOCAB_STATUS_META.learning.dotColor,
+                },
+                {
+                  key: 'known',
+                  label: t('Знаю'),
+                  count: statusCounts.known,
+                  dotColor: VOCAB_STATUS_META.known.dotColor,
+                },
+                {
+                  key: 'sentences',
+                  label: t('Предложения'),
+                  count: sentences.length,
+                  dotColor: colors.modules.language,
+                },
+              ] as const
+            ).map((item) => {
+              const active = mobileTab === item.key;
               return (
                 <RipplePressable
-                  key={mode}
-                  onPress={() => {
-                    setSortMode(mode);
-                    setSortMenuOpen(false);
-                  }}
+                  key={item.key}
+                  onPress={() => setMobileTab(item.key)}
                   style={StyleSheet.flatten([
-                    styles.popoverActionRow,
-                    active ? { backgroundColor: colors.surfaceActive } : null,
-                  ])}
-                >
+                    styles.mobileTabChip,
+                    {
+                      backgroundColor: active ? colors.surfaceActive : colors.surface,
+                      borderColor: active ? colors.text : colors.line,
+                    },
+                  ])}>
+                  <View style={[styles.filterDot, { backgroundColor: item.dotColor }]} />
                   <Text
-                    style={[styles.popoverActionText, { color: colors.text }]}
-                  >
-                    {t(VOCAB_SORT_META[mode].label)}
+                    style={[
+                      styles.segmentLabel,
+                      { color: active ? colors.text : colors.muted },
+                    ]}>
+                    {item.label}
                   </Text>
-                  {active ? (
-                    <AppIcon name="check" size="xs" color={colors.text} />
-                  ) : null}
+                  <Text
+                    style={[
+                      styles.segmentCount,
+                      { color: active ? colors.text : colors.muted },
+                    ]}>
+                    {item.count}
+                  </Text>
                 </RipplePressable>
               );
             })}
-          </View>
-        </AnchoredPopover>
+          </ScrollView>
 
-        {/* Modals */}
-        <CreateWordModal
-          visible={createWordOpen}
-          language={activeLanguage}
-          existingWordsByTerm={vocabByNormalizedTerm}
-          onClose={() => setCreateWordOpen(false)}
-          onOpenExisting={(id) => setSelectedWordId(id)}
-          onAnalyzeWithAI={handleAnalyzeWordDraft}
-          onCreate={handleCreateWordFromModal}
-        />
+          {words.length > 0 ? (
+            <View style={[styles.mobileMasteryTrack, { backgroundColor: colors.surfaceSubtle }]}>
+              <View
+                style={[
+                  styles.progressFill,
+                  { width: `${masteryPct}%`, backgroundColor: colors.success },
+                ]}
+              />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
-        <WordDetailModal
-          word={selectedWord}
-          languageCode={activeLanguage.code}
-          speakingId={speakingId}
-          aiGenerating={aiBusy === "examples"}
-          onSpeak={speak}
-          onClose={() => setSelectedWordId(null)}
-          onSave={handleSaveWord}
-          onDelete={async (wordId) => {
-            const w = words.find((item) => item.id === wordId);
-            setConfirmDelete({
-              kind: "word",
-              id: wordId,
-              label: w?.term ?? "",
-            });
-          }}
-          onGenerateExamples={handleGenerateExamples}
-          onAddManualExample={handleAddManualExample}
-          onReorderExamples={handleReorderExamples}
-          onDeleteExample={handleDeleteExample}
-        />
-
-        <FlashcardStudyModal
-          visible={studyOpen}
-          language={activeLanguage}
-          words={words}
-          onClose={() => setStudyOpen(false)}
-          onRateWord={handleRateWordInStudy}
-        />
-
-        <AddLanguageDialog
-          visible={langDialog.open}
-          mode={langDialog.mode}
-          language={langDialog.language}
-          canDelete={languages.length > 1}
-          existingCodes={existingLangCodes}
-          onClose={() =>
-            setLangDialog({ open: false, mode: "create", language: null })
-          }
-          onCreate={handleCreateLanguage}
-          onUpdate={handleUpdateLanguage}
-          onDelete={async (languageId) => {
-            const lang = languages.find((l) => l.id === languageId);
-            setConfirmDelete({
-              kind: "language",
-              id: languageId,
-              label: lang ? tStored(lang.name) : "",
-            });
-          }}
-        />
-
-        <ConfirmDialog
-          visible={Boolean(confirmDelete)}
-          title={
-            confirmDelete?.kind === "word"
-              ? t("Удалить слово?")
-              : confirmDelete?.kind === "sentence"
-                ? t("Удалить предложение?")
-                : t("Удалить язык?")
-          }
-          message={confirmDelete?.label || undefined}
-          onCancel={() => setConfirmDelete(null)}
-          onConfirm={async () => {
-            const target = confirmDelete;
-            setConfirmDelete(null);
-            if (!target) return;
-            if (target.kind === "word") {
-              await handleDeleteWord(target.id);
-            } else if (target.kind === "sentence") {
-              await handleDeleteSentence(target.id);
-            } else {
-              await handleDeleteLanguage(target.id);
-            }
-          }}
-        />
-
-        {/* Floating Drag-to-Delete Trash Zone */}
-        <DragTrashZone
-          visible={isDraggingAnything}
-          label={trashLabel}
-          colors={colors}
-          onDropDelete={handleDropToTrash}
-        />
-
-        {/* Undo / Redo & Status Toast */}
+      {/* Main Content Area */}
+      <View style={styles.workspaceBody}>
+        {isDesktop ? (
+          viewMode === 'studio' ? (
+            <View style={styles.studioSplit}>
+              <View style={styles.studioLeft}>{kanbanBoardEl}</View>
+              <View style={styles.studioRight}>{sentencesPanelEl}</View>
+            </View>
+          ) : viewMode === 'board' ? (
+            <View style={styles.boardFull}>{kanbanBoardEl}</View>
+          ) : (
+            sentencesPanelEl
+          )
+        ) : mobileTab === 'sentences' ? (
+          sentencesPanelEl
+        ) : (
+          kanbanBoardEl
+        )}
       </View>
+
+      {/* Language Switcher Popover */}
+      <AnchoredPopover
+        visible={langMenuOpen}
+        anchor={langMenuAnchor}
+        width={260}
+        estimatedHeight={320}
+        align="left"
+        colors={colors}
+        onClose={() => setLangMenuOpen(false)}>
+        <View style={styles.popoverBody}>
+          {languages.map((lang) => {
+            const active = lang.id === activeLangId;
+            const stat = langStats[lang.id];
+            const wordCount = stat?.wordCount ?? 0;
+
+            return (
+              <View
+                key={lang.id}
+                style={[
+                  styles.langPopoverRow,
+                  active ? { backgroundColor: colors.surfaceActive } : null,
+                ]}>
+                <RipplePressable
+                  onPress={() => {
+                    setLangMenuOpen(false);
+                    selectLanguage(lang.id);
+                  }}
+                  style={styles.langPopoverSelect}>
+                  <Text style={[styles.langCodeBadge, { color: colors.muted }]}>
+                    {lang.code.toUpperCase()}
+                  </Text>
+                  <Text
+                    style={[styles.langPopoverName, { color: colors.text }]}
+                    numberOfLines={1}>
+                    {tStored(lang.name)}
+                  </Text>
+                  <Text style={[styles.langPopoverCount, { color: colors.muted }]}>
+                    {wordCount}
+                  </Text>
+                  {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
+                </RipplePressable>
+
+                <RipplePressable
+                  accessibilityLabel={`${t('Настроить язык {name}', { name: tStored(lang.name) })}`}
+                  onPress={() => {
+                    setLangMenuOpen(false);
+                    setLangDialog({ open: true, mode: 'edit', language: lang });
+                  }}
+                  style={styles.langEditBtn}>
+                  <AppIcon name="edit" size="xs" color={colors.muted} />
+                </RipplePressable>
+              </View>
+            );
+          })}
+
+          <View style={[styles.popoverDivider, { backgroundColor: colors.line }]} />
+
+          <RipplePressable
+            onPress={() => {
+              setLangMenuOpen(false);
+              setLangDialog({ open: true, mode: 'create', language: null });
+            }}
+            style={styles.popoverActionRow}>
+            <AppIcon name="plus" size="xs" color={colors.text} />
+            <Text style={[styles.popoverActionText, { color: colors.text }]}>{t('Добавить язык')}</Text>
+          </RipplePressable>
+
+          <View style={[styles.popoverDivider, { backgroundColor: colors.line }]} />
+
+          <View style={styles.popoverAiRow}>
+            <View
+              style={[
+                styles.aiDot,
+                { backgroundColor: aiProvider.isMock ? colors.warning : colors.success },
+              ]}
+            />
+            <Text style={[styles.popoverAiText, { color: colors.muted }]}>{aiProvider.label}</Text>
+          </View>
+        </View>
+      </AnchoredPopover>
+
+      {/* Sort Mode Popover */}
+      <AnchoredPopover
+        visible={sortMenuOpen}
+        anchor={sortMenuAnchor}
+        width={186}
+        estimatedHeight={145}
+        align="right"
+        colors={colors}
+        onClose={() => setSortMenuOpen(false)}>
+        <View style={styles.popoverBody}>
+          {SORT_MODES.map((mode) => {
+            const active = sortMode === mode;
+            return (
+              <RipplePressable
+                key={mode}
+                onPress={() => {
+                  setSortMode(mode);
+                  setSortMenuOpen(false);
+                }}
+                style={StyleSheet.flatten([
+                  styles.popoverActionRow,
+                  active ? { backgroundColor: colors.surfaceActive } : null,
+                ])}>
+                <Text style={[styles.popoverActionText, { color: colors.text }]}>
+                  {t(VOCAB_SORT_META[mode].label)}
+                </Text>
+                {active ? <AppIcon name="check" size="xs" color={colors.text} /> : null}
+              </RipplePressable>
+            );
+          })}
+        </View>
+      </AnchoredPopover>
+
+      {/* Modals */}
+      <CreateWordModal
+        visible={createWordOpen}
+        language={activeLanguage}
+        existingWordsByTerm={vocabByNormalizedTerm}
+        onClose={() => setCreateWordOpen(false)}
+        onOpenExisting={(id) => setSelectedWordId(id)}
+        onAnalyzeWithAI={handleAnalyzeWordDraft}
+        onCreate={handleCreateWordFromModal}
+      />
+
+      <WordDetailModal
+        word={selectedWord}
+        languageCode={activeLanguage.code}
+        speakingId={speakingId}
+        aiGenerating={aiBusy === 'examples'}
+        onSpeak={speak}
+        onClose={() => setSelectedWordId(null)}
+        onSave={handleSaveWord}
+        onDelete={async (wordId) => {
+          const w = words.find((item) => item.id === wordId);
+          setConfirmDelete({ kind: 'word', id: wordId, label: w?.term ?? '' });
+        }}
+        onGenerateExamples={handleGenerateExamples}
+        onAddManualExample={handleAddManualExample}
+        onReorderExamples={handleReorderExamples}
+        onDeleteExample={handleDeleteExample}
+      />
+
+      <FlashcardStudyModal
+        visible={studyOpen}
+        language={activeLanguage}
+        words={words}
+        onClose={() => setStudyOpen(false)}
+        onRateWord={handleRateWordInStudy}
+      />
+
+      <AddLanguageDialog
+        visible={langDialog.open}
+        mode={langDialog.mode}
+        language={langDialog.language}
+        canDelete={languages.length > 1}
+        existingCodes={existingLangCodes}
+        onClose={() => setLangDialog({ open: false, mode: 'create', language: null })}
+        onCreate={handleCreateLanguage}
+        onUpdate={handleUpdateLanguage}
+        onDelete={async (languageId) => {
+          const lang = languages.find((l) => l.id === languageId);
+          setConfirmDelete({
+            kind: 'language',
+            id: languageId,
+            label: lang ? tStored(lang.name) : '',
+          });
+        }}
+      />
+
+      <ConfirmDialog
+        visible={Boolean(confirmDelete)}
+        title={
+          confirmDelete?.kind === 'word'
+            ? t('Удалить слово?')
+            : confirmDelete?.kind === 'sentence'
+              ? t('Удалить предложение?')
+              : t('Удалить язык?')
+        }
+        message={confirmDelete?.label || undefined}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={async () => {
+          const target = confirmDelete;
+          setConfirmDelete(null);
+          if (!target) return;
+          if (target.kind === 'word') {
+            await handleDeleteWord(target.id);
+          } else if (target.kind === 'sentence') {
+            await handleDeleteSentence(target.id);
+          } else {
+            await handleDeleteLanguage(target.id);
+          }
+        }}
+      />
+
+      {/* Floating Drag-to-Delete Trash Zone */}
+      <DragTrashZone
+        visible={isDraggingAnything}
+        label={trashLabel}
+        colors={colors}
+        onDropDelete={handleDropToTrash}
+      />
+
+      {/* Undo / Redo & Status Toast */}
+
+    </View>
     </ContentFade>
   );
 }
@@ -2087,8 +1787,8 @@ export function LanguageWorkspace() {
 const styles = StyleSheet.create({
   loadingState: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   omniboxRow: {
     marginBottom: 8,
@@ -2108,23 +1808,23 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   toolbar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 10,
     minHeight: 40,
     marginBottom: 12,
   },
   toolbarLeft: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
     flexShrink: 1,
     minWidth: 0,
   },
   langSwitcherBtn: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 7,
     height: 34,
     paddingHorizontal: 11,
@@ -2134,16 +1834,16 @@ const styles = StyleSheet.create({
   },
   langCodeTag: {
     fontSize: 10,
-    fontWeight: "700",
+    fontWeight: '700',
   },
   langSwitcherName: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: '700',
     flexShrink: 1,
   },
   segmentedWrap: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     padding: 3,
     borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
@@ -2151,12 +1851,12 @@ const styles = StyleSheet.create({
     height: 34,
   },
   segmentedFull: {
-    width: "100%",
+    width: '100%',
   },
   segmentBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     height: 26,
     paddingHorizontal: 10,
@@ -2167,22 +1867,22 @@ const styles = StyleSheet.create({
   },
   segmentLabel: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   segmentCount: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: '600',
     opacity: 0.75,
   },
   toolbarRight: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
     flexShrink: 0,
   },
   toolbarGroup: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
   },
   toolbarDivider: {
@@ -2191,8 +1891,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
     width: 184,
     height: 34,
@@ -2206,18 +1906,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     paddingVertical: 4,
     minWidth: 0,
-    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   clearBtn: {
     width: 22,
     height: 22,
     borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sortTriggerBtn: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
     height: 34,
     paddingHorizontal: 10,
@@ -2226,11 +1926,11 @@ const styles = StyleSheet.create({
   },
   sortTriggerText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   primaryCtaBtn: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 5,
     paddingHorizontal: 13,
     height: 34,
@@ -2238,29 +1938,29 @@ const styles = StyleSheet.create({
   },
   primaryCtaText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   iconPill: {
     width: 34,
     height: 34,
     borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mobileSubBar: {
     gap: 8,
     marginBottom: 8,
   },
   mobileTabRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
     paddingHorizontal: 16,
   },
   mobileTabChip: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
     height: 32,
     paddingHorizontal: 11,
@@ -2268,26 +1968,26 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   masteryStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 12,
     marginBottom: 12,
     paddingHorizontal: 2,
   },
   masteryCounts: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 14,
   },
   masteryStatItem: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
   },
   masteryStatText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   workspaceBody: {
     flex: 1,
@@ -2295,7 +1995,7 @@ const styles = StyleSheet.create({
   },
   studioSplit: {
     flex: 1,
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: 14,
     minHeight: 0,
   },
@@ -2320,8 +2020,8 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   studyBtn: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
     height: 34,
     paddingHorizontal: 11,
@@ -2330,53 +2030,53 @@ const styles = StyleSheet.create({
   },
   studyBtnText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   progressWrap: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
   progressText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   progressTrack: {
     width: 80,
     height: 5,
     borderRadius: 3,
-    overflow: "hidden",
+    overflow: 'hidden',
   },
   mobileMasteryTrack: {
     marginHorizontal: 16,
     height: 3,
     borderRadius: 2,
-    overflow: "hidden",
+    overflow: 'hidden',
   },
   progressFill: {
-    height: "100%",
+    height: '100%',
     borderRadius: 3,
   },
   emptyCard: {
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 24,
-    alignItems: "center",
+    alignItems: 'center',
   },
   emptyText: {
     fontSize: 14,
-    textAlign: "center",
+    textAlign: 'center',
   },
   wordGrid: {
     gap: 10,
   },
   wordGridDesktop: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
   quickAddBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
     borderRadius: 13,
     borderWidth: StyleSheet.hairlineWidth,
@@ -2394,37 +2094,37 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   quickAddSubmitBtn: {
     width: 34,
     height: 34,
     borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   knownSection: {
     gap: 10,
     marginTop: 4,
   },
   knownHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
   },
   knownHeaderLeft: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 7,
   },
   knownHeaderText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   knownGridOpacity: {
     opacity: 0.85,
@@ -2443,14 +2143,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   sentenceComposerFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 10,
   },
   aiHintRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
   },
   aiDot: {
@@ -2460,12 +2160,12 @@ const styles = StyleSheet.create({
   },
   aiHintText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   analyzeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 14,
     height: 34,
@@ -2474,7 +2174,7 @@ const styles = StyleSheet.create({
   },
   analyzeBtnText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   sentencesList: {
     gap: 12,
@@ -2483,14 +2183,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   langPopoverRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     borderRadius: 8,
   },
   langPopoverSelect: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
     paddingHorizontal: 9,
     paddingVertical: 8,
@@ -2499,24 +2199,24 @@ const styles = StyleSheet.create({
   },
   langCodeBadge: {
     fontSize: 10,
-    fontWeight: "700",
+    fontWeight: '700',
     width: 24,
   },
   langPopoverName: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   langPopoverCount: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: '600',
   },
   langEditBtn: {
     width: 28,
     height: 28,
     borderRadius: 7,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: 2,
   },
   popoverDivider: {
@@ -2525,9 +2225,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 6,
   },
   popoverActionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
     paddingHorizontal: 9,
     paddingVertical: 8,
@@ -2536,18 +2236,18 @@ const styles = StyleSheet.create({
   popoverActionText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "500",
+    fontWeight: '500',
   },
   popoverAiRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 7,
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
   popoverAiText: {
     fontSize: 11,
-    fontWeight: "500",
+    fontWeight: '500',
   },
   disabled: {
     opacity: 0.35,

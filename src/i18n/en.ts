@@ -1409,4 +1409,8 @@ export const en: Record<string, string> = {
   "В этом файле браузер не распознал аудиодорожку (часто бывает у .MKV с кодеком AC3/DTS). Откройте файл в MP4 или запустите через VLC + демонстрацию экрана.": "Browser could not decode the audio track in this file (common with .MKV AC3/DTS). Use an MP4 file or play in VLC + screen share.",
   "Партнёр запустил показ без звука. Ему нужно выбрать «Вкладку браузера» и включить тумблер «Поделиться аудио вкладки».": "Your partner started sharing without audio. They need to select a Browser Tab and enable “Share tab audio”.",
   "У вас превью без звука (защита от эха)": "Your preview is muted to prevent echo",
+  "{host} сейчас включит фильм — картинка и звук появятся автоматически.": "{host} is setting up the movie — video and audio will appear automatically.",
+  "Хост": "Host",
+  "Ваше имя в зале": "Your display name",
+  "Ожидание хоста в зале...": "Waiting for host...",
 };

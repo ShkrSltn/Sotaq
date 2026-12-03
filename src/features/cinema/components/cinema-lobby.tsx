@@ -90,10 +90,14 @@ export function CinemaLobby() {
     };
   }, []);
 
-  function openRoom(code: string, inviteKey: string, title?: string) {
+  function openRoomAsHost(code: string, inviteKey: string, title?: string) {
     if (title) {
       saveActiveCinemaBanner({ code, inviteKey, title });
     }
+    router.push(`/watch/${encodeURIComponent(code.toUpperCase())}` as Href);
+  }
+
+  function openRoomByInvite(code: string, inviteKey: string) {
     const qs = inviteKey ? `?k=${encodeURIComponent(inviteKey)}` : '';
     router.push(`/watch/${encodeURIComponent(code.toUpperCase())}${qs}` as Href);
   }
@@ -107,7 +111,7 @@ export function CinemaLobby() {
         allowGuestControl: true,
       });
       setNewTitle('');
-      openRoom(created.code, created.inviteKey, created.title);
+      openRoomAsHost(created.code, created.inviteKey, created.title);
     } catch (err) {
       showToast(err instanceof Error ? err.message : t('Не удалось создать кинозал'));
     } finally {
@@ -122,7 +126,7 @@ export function CinemaLobby() {
       return;
     }
     setJoinInput('');
-    openRoom(parsed.code, parsed.key);
+    openRoomByInvite(parsed.code, parsed.key);
   }
 
   async function handleCopyRoomLink(room: CinemaRoomSummary) {
@@ -350,7 +354,7 @@ export function CinemaLobby() {
                       { backgroundColor: colors.surface, borderColor: colors.line },
                     ]}>
                     <Pressable
-                      onPress={() => openRoom(room.code, room.inviteKey, room.title)}
+                      onPress={() => openRoomAsHost(room.code, room.inviteKey, room.title)}
                       style={styles.roomRowMain}>
                       <View
                         style={[
@@ -407,7 +411,7 @@ export function CinemaLobby() {
                       </Pressable>
 
                       <Pressable
-                        onPress={() => openRoom(room.code, room.inviteKey, room.title)}
+                        onPress={() => openRoomAsHost(room.code, room.inviteKey, room.title)}
                         style={[styles.enterRoomBtn, { backgroundColor: accent }]}>
                         <Text style={styles.enterRoomBtnText}>{t('Войти')}</Text>
                       </Pressable>

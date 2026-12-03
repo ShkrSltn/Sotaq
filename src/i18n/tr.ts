@@ -1508,4 +1508,8 @@ export const tr: Record<string, string> = {
   "В этом файле браузер не распознал аудиодорожку (часто бывает у .MKV с кодеком AC3/DTS). Откройте файл в MP4 или запустите через VLC + демонстрацию экрана.": "Tarayıcı bu dosyadaki ses izini çözemedi (.MKV AC3/DTS dosyalarında sık görülür). MP4 kullanın veya VLC ile açıp ekran paylaşın.",
   "Партнёр запустил показ без звука. Ему нужно выбрать «Вкладку браузера» и включить тумблер «Поделиться аудио вкладки».": "Partneriniz paylaşımı sessiz başlattı. “Tarayıcı Sekmesi” seçip “Sekme sesini paylaş”ı açması gerekiyor.",
   "У вас превью без звука (защита от эха)": "Yankıyı önlemek için önizlemeniz sessizdir",
+  "{host} сейчас включит фильм — картинка и звук появятся автоматически.": "{host} filmi hazırlıyor — görüntü ve ses otomatik olarak başlayacak.",
+  "Хост": "Oda sahibi",
+  "Ваше имя в зале": "Odadaki adınız",
+  "Ожидание хоста в зале...": "Oda sahibi bekleniyor...",
 };

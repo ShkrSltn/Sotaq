@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -15,7 +16,6 @@ import { useToast } from '@/components/toast-context';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   buildCinemaInviteUrl,
-  fetchCinemaRoomPreview,
   joinCinemaRoom,
   readStoredGuestProfile,
   saveActiveCinemaBanner,
@@ -32,7 +32,7 @@ import {
 import { SourcePickerModal } from '@/features/cinema/components/source-picker-modal';
 import { useCinemaRoom } from '@/features/cinema/hooks/use-cinema-room';
 import { useCinemaWebRtc } from '@/features/cinema/hooks/use-cinema-webrtc';
-import type { CinemaJoinResult, CinemaRoomPreview } from '@/features/cinema/types';
+import type { CinemaJoinResult } from '@/features/cinema/types';
 import { t, useLocale } from '@/i18n';
 import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 
@@ -57,11 +57,10 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
     [showToastObj],
   );
 
-  const [phase, setPhase] = useState<'loading' | 'guest_prompt' | 'joined' | 'error'>('loading');
+  const [phase, setPhase] = useState<'loading' | 'joined' | 'error'>('loading');
   const [errorMsg, setErrorMsg] = useState('');
-  const [preview, setPreview] = useState<CinemaRoomPreview | null>(null);
   const [guestNameInput, setGuestNameInput] = useState(() => readStoredGuestProfile().displayName);
-  const [joining, setJoining] = useState(false);
+  const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [session, setSession] = useState<CinemaJoinResult | null>(null);
 
   const [chatOpen, setChatOpen] = useState(false);
@@ -86,35 +85,33 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
     };
   }, [localFileUrl]);
 
-  // Initial room preview & automatic join for authenticated user or returning guest
+  // Instant zero-screen join for both host and invited guest!
   useEffect(() => {
     if (authStatus === 'loading') return;
     let cancelled = false;
 
     async function bootstrap() {
       try {
-        const roomPreview = await fetchCinemaRoomPreview(code, inviteKey);
-        if (cancelled) return;
-        setPreview(roomPreview);
+        const stored = readStoredGuestProfile();
+        const fallbackName = stored.displayName.trim() || t('Партнёр');
 
-        if (authStatus === 'authenticated' && user) {
-          const joined = await joinCinemaRoom({
-            code,
-            inviteKey,
-          });
-          if (cancelled) return;
-          setSession(joined);
+        const joined = await joinCinemaRoom({
+          code,
+          inviteKey,
+          displayName: fallbackName,
+          participantId: stored.participantId,
+        });
+        if (cancelled) return;
+
+        setSession(joined);
+        if (joined.participant.role === 'host') {
           saveActiveCinemaBanner({
             code: joined.room.code,
             inviteKey: joined.room.inviteKey || inviteKey,
             title: joined.room.title,
           });
-          setPhase('joined');
-          return;
         }
-
-        // Unauthenticated guest: if they already entered a name earlier in this browser, ask or prefill
-        setPhase('guest_prompt');
+        setPhase('joined');
       } catch (err) {
         if (cancelled) return;
         setErrorMsg(err instanceof Error ? err.message : t('Кинозал не найден'));
@@ -128,36 +125,35 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
     };
   }, [authStatus, code, inviteKey, user]);
 
-  async function handleGuestJoin() {
+  async function handleSaveGuestName() {
     const cleanName = guestNameInput.trim();
-    if (!cleanName || joining) return;
-    setJoining(true);
+    if (!cleanName) {
+      setRenameModalOpen(false);
+      return;
+    }
+    const stored = readStoredGuestProfile();
+    const nextProfile = {
+      participantId: stored.participantId,
+      displayName: cleanName,
+    };
+    saveStoredGuestProfile(nextProfile);
+    setRenameModalOpen(false);
     try {
-      const stored = readStoredGuestProfile();
-      const nextProfile = {
-        participantId: stored.participantId,
-        displayName: cleanName,
-      };
-      saveStoredGuestProfile(nextProfile);
-
-      const joined = await joinCinemaRoom({
+      const rejoined = await joinCinemaRoom({
         code,
         inviteKey,
         displayName: cleanName,
         participantId: nextProfile.participantId,
       });
-      setSession(joined);
-      setPhase('joined');
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t('Не удалось войти в кинозал'));
-    } finally {
-      setJoining(false);
+      setSession(rejoined);
+    } catch {
+      // Ignore rename error
     }
   }
 
   const room = useCinemaRoom({
     cinemaToken: session?.cinemaToken ?? null,
-    initialTitle: session?.room.title ?? preview?.title ?? t('Кинозал'),
+    initialTitle: session?.room.title ?? t('Кинозал'),
     initialAllowGuestControl: session?.room.allowGuestControl ?? true,
     isChatOpen: chatOpen,
   });
@@ -313,7 +309,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
               ? t('Хост закрыл эту комнату просмотра.')
               : errorMsg || t('Проверьте ссылку-приглашение и попробуйте снова.')}
           </Text>
-          {authStatus === 'authenticated' ? (
+          {authStatus === 'authenticated' && isHost ? (
             <Pressable
               onPress={() => router.replace('/cinema' as Href)}
               style={[styles.gatePrimaryBtn, { backgroundColor: accentColor }]}>
@@ -325,58 +321,11 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
     );
   }
 
-  if (phase === 'guest_prompt') {
-    return (
-      <View style={styles.centerScreen}>
-        <View style={styles.gateCard}>
-          <View style={[styles.gateIconBadge, { backgroundColor: withAlpha(accentColor, 0.18) }]}>
-            <AppIcon name="cinema" size={28} color={accentColor} />
-          </View>
-          <Text style={styles.gateEyebrow}>SOTAQ · WATCH TOGETHER</Text>
-          <Text style={styles.gateTitle}>{preview?.title || t('Вечер кино вдвоём')}</Text>
-          <Text style={styles.gateSub}>
-            {t('{host} приглашает вас на совместный просмотр. Регистрация не нужна — просто укажите имя.', {
-              host: preview?.hostName || t('Партнёр'),
-            })}
-          </Text>
-
-          <TextInput
-            value={guestNameInput}
-            onChangeText={setGuestNameInput}
-            placeholder={t('Как вас подписать в зале?')}
-            placeholderTextColor="#6B7280"
-            autoFocus
-            style={styles.gateInput}
-            onSubmitEditing={handleGuestJoin}
-          />
-
-          {errorMsg ? <Text style={styles.gateError}>{errorMsg}</Text> : null}
-
-          <Pressable
-            onPress={handleGuestJoin}
-            disabled={!guestNameInput.trim() || joining}
-            style={[
-              styles.gatePrimaryBtn,
-              {
-                backgroundColor: guestNameInput.trim()
-                  ? accentColor
-                  : 'rgba(255,255,255,0.1)',
-              },
-            ]}>
-            <AppIcon name="play" size={16} color="#FFFFFF" />
-            <Text style={styles.gatePrimaryBtnText}>
-              {joining ? t('Входим...') : t('Войти в кинозал')}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
   // ============================================================================
   // LIVE CINEMA THEATER VIEW
   // ============================================================================
-  const showTopBar = chromeVisible || room.playback.sourceType === 'none' || chatOpen;
+  const showTopBar = chromeVisible || (isHost && room.playback.sourceType === 'none') || chatOpen;
+  const isGuestViewer = session?.participant.role === 'guest';
 
   return (
     <View style={styles.theaterRoot}>
@@ -385,9 +334,11 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
         {showTopBar ? (
           <View style={styles.topBar}>
             <View style={styles.topLeft}>
-              <Pressable onPress={handleExitRoom} style={styles.topIconBtn}>
-                <AppIcon name="arrowLeft" size={16} color="#E5E7EB" />
-              </Pressable>
+              {isHost ? (
+                <Pressable onPress={handleExitRoom} style={styles.topIconBtn}>
+                  <AppIcon name="arrowLeft" size={16} color="#E5E7EB" />
+                </Pressable>
+              ) : null}
 
               <View style={styles.titleBlock}>
                 <View style={styles.titleRow}>
@@ -404,13 +355,27 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
                 <Text style={styles.roomSubText} numberOfLines={1}>
                   {room.playback.sourceTitle
                     ? `${room.playback.sourceTitle} · ${t('В зале: {n}', { n: room.participants.length })}`
-                    : `${t('Код')}: ${code.toUpperCase()} · ${t('В зале: {n}', { n: room.participants.length })}`}
+                    : t('В зале: {n}', { n: room.participants.length })}
                 </Text>
               </View>
             </View>
 
             <View style={styles.topRight}>
-              {canControl ? (
+              {isGuestViewer ? (
+                <Pressable
+                  onPress={() => {
+                    setGuestNameInput(session?.participant.displayName || '');
+                    setRenameModalOpen(true);
+                  }}
+                  style={styles.topPillBtnNeutral}>
+                  <AppIcon name="edit" size={13} color="#9CA3AF" />
+                  <Text style={styles.topPillText} numberOfLines={1}>
+                    {session?.participant.displayName || t('Партнёр')}
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              {isHost ? (
                 <Pressable
                   onPress={() => setSourceModalOpen(true)}
                   style={[styles.topPillBtn, { backgroundColor: withAlpha(accentColor, 0.22), borderColor: withAlpha(accentColor, 0.45) }]}>
@@ -436,12 +401,14 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
                 </Pressable>
               ) : null}
 
-              <Pressable onPress={handleCopyInvite} style={styles.topPillBtnNeutral}>
-                <AppIcon name="link" size={14} color="#34D399" />
-                {isDesktop ? (
-                  <Text style={styles.topPillText}>{t('Пригласить')}</Text>
-                ) : null}
-              </Pressable>
+              {isHost ? (
+                <Pressable onPress={handleCopyInvite} style={styles.topPillBtnNeutral}>
+                  <AppIcon name="link" size={14} color="#34D399" />
+                  {isDesktop ? (
+                    <Text style={styles.topPillText}>{t('Пригласить')}</Text>
+                  ) : null}
+                </Pressable>
+              ) : null}
 
               {/* Silent Quick Heart Reaction */}
               {isDesktop ? (
@@ -489,7 +456,10 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
         {/* Video / Stream Stage */}
         <CinemaStage
           selfConnId={room.selfConnId}
+          isHost={Boolean(isHost)}
           canControl={canControl}
+          roomTitle={room.roomTitle}
+          hostName={session?.room.hostName || ''}
           playback={room.playback}
           syncMeta={room.syncMeta}
           localMovieStream={webrtc.localMovieStream}
@@ -517,6 +487,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
         {/* Floating Couple PiP Webcam + Independent Audio Mixer */}
         <CouplePipOverlay
           selfConnId={room.selfConnId}
+          isHost={Boolean(isHost)}
           participants={room.participants}
           isMicOn={webrtc.isMicOn}
           isCamOn={webrtc.isCamOn}
@@ -554,21 +525,55 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
       />
 
       {/* Source Picker Modal */}
-      <SourcePickerModal
-        visible={sourceModalOpen}
-        accentColor={accentColor}
-        onClose={() => setSourceModalOpen(false)}
-        onStartScreenShare={() => {
-          void webrtc.startScreenShare();
-        }}
-        onSelectUrl={(sourceType, normalizedUrl, title) => {
-          if (webrtc.localMovieStream) {
-            webrtc.stopMovieStream(false);
-          }
-          room.changeSource(sourceType, normalizedUrl, title);
-        }}
-        onPickLocalFile={handlePickLocalFile}
-      />
+      {isHost ? (
+        <SourcePickerModal
+          visible={sourceModalOpen}
+          accentColor={accentColor}
+          onClose={() => setSourceModalOpen(false)}
+          onStartScreenShare={() => {
+            void webrtc.startScreenShare();
+          }}
+          onSelectUrl={(sourceType, normalizedUrl, title) => {
+            if (webrtc.localMovieStream) {
+              webrtc.stopMovieStream(false);
+            }
+            room.changeSource(sourceType, normalizedUrl, title);
+          }}
+          onPickLocalFile={handlePickLocalFile}
+        />
+      ) : null}
+
+      {/* Optional lightweight rename modal for guest */}
+      <Modal
+        visible={renameModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRenameModalOpen(false)}>
+        <View style={styles.centerScreenOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={() => setRenameModalOpen(false)} />
+          <View style={styles.gateCard}>
+            <Text style={styles.gateTitle}>{t('Ваше имя в зале')}</Text>
+            <TextInput
+              value={guestNameInput}
+              onChangeText={setGuestNameInput}
+              placeholder={t('Как вас подписать в зале?')}
+              placeholderTextColor="#6B7280"
+              autoFocus
+              style={styles.gateInput}
+              onSubmitEditing={() => {
+                void handleSaveGuestName();
+              }}
+            />
+            <Pressable
+              onPress={() => {
+                void handleSaveGuestName();
+              }}
+              style={[styles.gatePrimaryBtn, { backgroundColor: accentColor }]}>
+              <Text style={styles.gatePrimaryBtnText}>{t('Сохранить')}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -707,6 +712,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
     gap: 14,
+  },
+  centerScreenOverlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.72)',
   },
   loadingText: {
     color: '#9CA3AF',

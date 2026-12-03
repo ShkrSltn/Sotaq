@@ -86,6 +86,7 @@ function WebMediaVideo({
 
 type Props = {
   selfConnId: string | null;
+  isHost: boolean;
   participants: CinemaLiveParticipant[];
   isMicOn: boolean;
   isCamOn: boolean;
@@ -103,6 +104,7 @@ type Props = {
 
 export function CouplePipOverlay({
   selfConnId,
+  isHost,
   participants,
   isMicOn,
   isCamOn,
@@ -261,17 +263,21 @@ export function CouplePipOverlay({
                 </View>
               ) : (
                 <Text style={styles.waitingHint}>
-                  {t('Отправьте ссылку партнёру — вход в 1 клик без регистрации')}
+                  {isHost
+                    ? t('Отправьте ссылку партнёру — вход в 1 клик без регистрации')
+                    : t('Ожидание хоста в зале...')}
                 </Text>
               )}
-              <Pressable
-                onPress={onCopyInvite}
-                style={[styles.inviteSmallBtn, { backgroundColor: withAlpha(accentColor, 0.2), borderColor: withAlpha(accentColor, 0.45) }]}>
-                <AppIcon name="link" size={13} color={accentColor} />
-                <Text style={[styles.inviteSmallText, { color: '#F9FAFB' }]}>
-                  {t('Скопировать ссылку')}
-                </Text>
-              </Pressable>
+              {isHost ? (
+                <Pressable
+                  onPress={onCopyInvite}
+                  style={[styles.inviteSmallBtn, { backgroundColor: withAlpha(accentColor, 0.2), borderColor: withAlpha(accentColor, 0.45) }]}>
+                  <AppIcon name="link" size={13} color={accentColor} />
+                  <Text style={[styles.inviteSmallText, { color: '#F9FAFB' }]}>
+                    {t('Скопировать ссылку')}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           )}
 

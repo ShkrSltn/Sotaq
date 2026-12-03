@@ -85,7 +85,10 @@ function ensureHlsLibrary(): Promise<void> {
 
 type Props = {
   selfConnId: string | null;
+  isHost: boolean;
   canControl: boolean;
+  roomTitle: string;
+  hostName: string;
   playback: CinemaPlaybackState;
   syncMeta: SyncEventMeta;
   localMovieStream: MediaStream | null;
@@ -111,7 +114,10 @@ type Props = {
 
 export function CinemaStage({
   selfConnId,
+  isHost,
   canControl,
+  roomTitle,
+  hostName,
   playback,
   syncMeta,
   localMovieStream,
@@ -490,6 +496,25 @@ export function CinemaStage({
   // MODE A: EMPTY STAGE (NO SOURCE SELECTED YET)
   // ============================================================================
   if (playback.sourceType === 'none') {
+    if (!isHost) {
+      return (
+        <View style={styles.emptyStage}>
+          <View style={[styles.heroGlow, { backgroundColor: withAlpha(accentColor, 0.1) }]} />
+          <View style={styles.viewerWaitingCard}>
+            <View style={[styles.cinemaBadge, { backgroundColor: withAlpha(accentColor, 0.16) }]}>
+              <AppIcon name="cinema" size={26} color={accentColor} />
+            </View>
+            <Text style={styles.emptyTitle}>{roomTitle || t('Вечер кино вдвоём')}</Text>
+            <Text style={styles.emptySub}>
+              {t('{host} сейчас включит фильм — картинка и звук появятся автоматически.', {
+                host: hostName || t('Хост'),
+              })}
+            </Text>
+          </View>
+        </View>
+      );
+    }
+
     return (
       <View style={styles.emptyStage}>
         <View style={[styles.heroGlow, { backgroundColor: withAlpha(accentColor, 0.14) }]} />
@@ -883,19 +908,21 @@ export function CinemaStage({
   // ============================================================================
   return (
     <View style={styles.stageViewport}>
-      <View style={styles.embedNoticeBar}>
-        <Text style={styles.embedNoticeText} numberOfLines={1}>
-          {t('Некоторые сайты блокируют встраивание или авто-паузу.')}
-        </Text>
-        <Pressable
-          onPress={onStartScreenShare}
-          style={[styles.embedFallbackBtn, { backgroundColor: accentColor }]}>
-          <AppIcon name="screenShare" size={13} color="#FFFFFF" />
-          <Text style={styles.embedFallbackBtnText}>
-            {t('Транслировать вкладку со звуком')}
+      {isHost ? (
+        <View style={styles.embedNoticeBar}>
+          <Text style={styles.embedNoticeText} numberOfLines={1}>
+            {t('Некоторые сайты блокируют встраивание или авто-паузу.')}
           </Text>
-        </Pressable>
-      </View>
+          <Pressable
+            onPress={onStartScreenShare}
+            style={[styles.embedFallbackBtn, { backgroundColor: accentColor }]}>
+            <AppIcon name="screenShare" size={13} color="#FFFFFF" />
+            <Text style={styles.embedFallbackBtnText}>
+              {t('Транслировать вкладку со звуком')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <iframe
         title="Cinema Embed"
@@ -946,6 +973,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(20, 22, 30, 0.86)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.09)',
+  },
+  viewerWaitingCard: {
+    width: '100%',
+    maxWidth: 420,
+    padding: 24,
+    gap: 12,
+    alignItems: 'center',
   },
   cinemaBadge: {
     width: 56,

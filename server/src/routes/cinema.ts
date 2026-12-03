@@ -147,18 +147,32 @@ cinemaRouter.post('/rooms/:code/join', zValidator('json', joinRoomSchema), async
   let userId: string | null = null;
 
   if (authUser) {
-    userId = authUser.id;
-    participantId = `user_${authUser.id}`;
-    displayName = authUser.displayName || authUser.username;
-    role = authUser.id === room.hostUserId ? 'host' : 'member';
+    const live = getRoomLiveStats(room.code);
+    const hostAlreadyOnline = live.participants.some((p) => p.role === 'host');
+    const openedViaInviteLink = Boolean(body.inviteKey && body.inviteKey.trim() === room.inviteKey);
+
+    if (authUser.id === room.hostUserId && !(openedViaInviteLink && hostAlreadyOnline)) {
+      userId = authUser.id;
+      participantId = `user_${authUser.id}`;
+      displayName = authUser.displayName || authUser.username;
+      role = 'host';
+    } else if (authUser.id !== room.hostUserId) {
+      userId = authUser.id;
+      participantId = `user_${authUser.id}`;
+      displayName = authUser.displayName || authUser.username;
+      role = 'member';
+    } else {
+      // Host opened their own invite link in a second tab while already hosting -> join as Partner viewer
+      participantId = body.participantId?.trim() || createId();
+      displayName = body.displayName?.trim() || 'Партнёр';
+      role = 'guest';
+    }
   } else {
     if (!body.inviteKey || body.inviteKey.trim() !== room.inviteKey) {
       return apiError(c, 'Для входа гостем нужна актуальная ссылка-приглашение', 403);
     }
-    if (!displayName) {
-      return apiError(c, 'Введите ваше имя для входа в кинозал', 400);
-    }
     role = 'guest';
+    displayName = displayName || 'Партнёр';
   }
 
   const [host] = await db

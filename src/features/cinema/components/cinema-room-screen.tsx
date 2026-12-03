@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useToast } from '@/components/toast-context';
 import { useAuth } from '@/features/auth/auth-context';
 import {
@@ -57,7 +58,9 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
     [showToastObj],
   );
 
-  const [phase, setPhase] = useState<'loading' | 'joined' | 'error'>('loading');
+  const [phase, setPhase] = useState<'loading' | 'joined' | 'error' | 'left'>('loading');
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
+  const [rejoinTick, setRejoinTick] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [guestNameInput, setGuestNameInput] = useState(() => readStoredGuestProfile().displayName);
   const [renameModalOpen, setRenameModalOpen] = useState(false);
@@ -123,7 +126,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [authStatus, code, inviteKey, user]);
+  }, [authStatus, code, inviteKey, user, rejoinTick]);
 
   async function handleSaveGuestName() {
     const cleanName = guestNameInput.trim();
@@ -275,12 +278,24 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
   }, [code, isHost, room.allowGuestControl, showToast]);
 
   function handleExitRoom() {
-    webrtc.stopMovieStream(false);
-    if (authStatus === 'authenticated') {
+    webrtc.stopAllMedia();
+    setSession(null);
+    setLeaveConfirmOpen(false);
+    if (authStatus === 'authenticated' && isHost) {
       router.replace('/cinema' as Href);
-    } else {
-      router.replace('/login' as Href);
+      return;
     }
+    setPhase('left');
+  }
+
+  function handleRejoin() {
+    setErrorMsg('');
+    setPhase('loading');
+    setRejoinTick((n) => n + 1);
+  }
+
+  function handleGoToApp() {
+    router.replace((authStatus === 'authenticated' ? '/' : '/login') as Href);
   }
 
   // ============================================================================
@@ -292,6 +307,33 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
       <View style={styles.centerScreen}>
         <ActivityIndicator size="large" color={accentColor} />
         <Text style={styles.loadingText}>{t('Открываем двери кинозала...')}</Text>
+      </View>
+    );
+  }
+
+  if (phase === 'left') {
+    return (
+      <View style={styles.centerScreen}>
+        <View style={styles.gateCard}>
+          <View style={[styles.gateIconBadge, { backgroundColor: withAlpha(accentColor, 0.18) }]}>
+            <AppIcon name="logout" size={26} color={accentColor} />
+          </View>
+          <Text style={styles.gateTitle}>{t('Вы вышли из кинозала')}</Text>
+          <Text style={styles.gateSub}>
+            {t('Камера и микрофон выключены. Если вышли случайно — можно вернуться по той же ссылке.')}
+          </Text>
+          <Pressable
+            onPress={handleRejoin}
+            style={[styles.gatePrimaryBtn, { backgroundColor: accentColor }]}>
+            <AppIcon name="play" size={16} color="#FFFFFF" />
+            <Text style={styles.gatePrimaryBtnText}>{t('Вернуться в зал')}</Text>
+          </Pressable>
+          <Pressable onPress={handleGoToApp} style={styles.gateSecondaryBtn}>
+            <Text style={styles.gateSecondaryBtnText}>
+              {authStatus === 'authenticated' ? t('На главную Sotaq') : t('Закрыть')}
+            </Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -334,12 +376,6 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
         {showTopBar ? (
           <View style={styles.topBar}>
             <View style={styles.topLeft}>
-              {isHost ? (
-                <Pressable onPress={handleExitRoom} style={styles.topIconBtn}>
-                  <AppIcon name="arrowLeft" size={16} color="#E5E7EB" />
-                </Pressable>
-              ) : null}
-
               <View style={styles.titleBlock}>
                 <View style={styles.titleRow}>
                   <Text style={styles.roomTitleText} numberOfLines={1}>

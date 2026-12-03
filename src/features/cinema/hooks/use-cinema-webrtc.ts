@@ -659,6 +659,21 @@ export function useCinemaWebRtc({
     [onNotice, publishMovieStream],
   );
 
+  const stopAllMedia = useCallback(() => {
+    stopMovieStream(false);
+    for (const slot of callPeersRef.current.values()) slot.pc.close();
+    callPeersRef.current.clear();
+    if (localCallStreamRef.current) {
+      for (const tr of localCallStreamRef.current.getTracks()) tr.stop();
+      localCallStreamRef.current = null;
+    }
+    setLocalCallStream(null);
+    setRemoteCallStreams({});
+    setRemoteMovieStream(null);
+    setIsMicOn(false);
+    setIsCamOn(false);
+  }, [stopMovieStream]);
+
   const effectiveRemoteMovieStream =
     streamerConnId && streamerConnId !== selfConnId ? remoteMovieStream : null;
 
@@ -675,5 +690,6 @@ export function useCinemaWebRtc({
     startScreenShare,
     attachStreamFromVideoElement,
     stopMovieStream,
+    stopAllMedia,
   };
 }

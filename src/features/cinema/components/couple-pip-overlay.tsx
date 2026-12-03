@@ -234,7 +234,7 @@ export function CouplePipOverlay({
                 </View>
               ) : (
                 <Text style={styles.waitingHint}>
-                  {t('Отправьте ссылку девушке — она зайдёт в 1 клик без регистрации')}
+                  {t('Отправьте ссылку партнёру — вход в 1 клик без регистрации')}
                 </Text>
               )}
               <Pressable

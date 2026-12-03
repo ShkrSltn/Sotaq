@@ -224,7 +224,7 @@ export function SourcePickerModal({
                   onPress={() => triggerBrowserFilePicker('local_stream')}
                   style={styles.outlineBtn}>
                   <AppIcon name="radio" size={15} color="#34D399" />
-                  <Text style={styles.outlineBtnText}>{t('Стримить мой файл ей')}</Text>
+                  <Text style={styles.outlineBtnText}>{t('Стримить мой файл партнёру')}</Text>
                 </Pressable>
 
                 <Pressable

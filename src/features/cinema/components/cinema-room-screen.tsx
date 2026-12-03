@@ -214,7 +214,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(url);
-        showToast(t('Ссылка в Кинозал скопирована! Отправь её девушке'));
+        showToast(t('Ссылка в Кинозал скопирована! Отправьте её партнёру'));
         return;
       } catch {
         // Fallback below
@@ -343,7 +343,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
           <TextInput
             value={guestNameInput}
             onChangeText={setGuestNameInput}
-            placeholder={t('Ваше имя (например, Алина)')}
+            placeholder={t('Как вас подписать в зале?')}
             placeholderTextColor="#6B7280"
             autoFocus
             style={styles.gateInput}

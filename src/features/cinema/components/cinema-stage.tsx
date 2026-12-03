@@ -523,7 +523,7 @@ export function CinemaStage({
           <Pressable onPress={onCopyInvite} style={styles.copyInviteBar}>
             <AppIcon name="link" size={15} color="#34D399" />
             <Text style={styles.copyInviteText}>
-              {t('Скопировать гостевую ссылку для девушки')}
+              {t('Скопировать гостевую ссылку для партнёра')}
             </Text>
           </Pressable>
         </View>

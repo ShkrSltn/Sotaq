@@ -17,6 +17,10 @@ import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
 import { hydrateLocale, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
 
+export const unstable_settings = {
+  initialRouteName: 'index',
+};
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const SHOW_BOOT_AFTER_MS = 200;
@@ -69,7 +73,7 @@ function BootGate({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.screen}>
-      {dbStatus === 'ready' ? children : null}
+      {dbStatus === 'ready' && authStatus !== 'loading' ? children : null}
       {shown && !dismissed ? (
         <BootScreen phase={dbStatus === 'loading' ? 'database' : 'session'} />
       ) : null}
@@ -89,8 +93,6 @@ function ProtectedNavigator() {
           animation: 'fade',
           contentStyle: { backgroundColor: colors.background },
         }}>
-        <Stack.Screen name="watch/[code]" />
-
         <Stack.Protected guard={status === 'unauthenticated'}>
           <Stack.Screen name="login" />
         </Stack.Protected>
@@ -127,6 +129,10 @@ function ProtectedNavigator() {
           <Stack.Protected guard={canAccess('admin')}>
             <Stack.Screen name="admin" />
           </Stack.Protected>
+        </Stack.Protected>
+
+        <Stack.Protected guard={status !== 'loading'}>
+          <Stack.Screen name="watch/[code]" />
         </Stack.Protected>
       </Stack>
     </AppShell>

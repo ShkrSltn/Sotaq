@@ -31,9 +31,36 @@ function WebMediaVideo({
     }
     el.muted = muted;
     el.volume = Math.max(0, Math.min(1, volume));
-    if (stream) {
-      void el.play().catch(() => {});
-    }
+    if (!stream) return;
+
+    let unlockListener: (() => void) | null = null;
+
+    el.play().catch(() => {
+      if (muted) return;
+      // Retry unmuted voice playback automatically on first user gesture
+      unlockListener = () => {
+        const currentEl = videoRef.current;
+        if (currentEl) {
+          currentEl.muted = false;
+          currentEl.volume = Math.max(0, Math.min(1, volume));
+          void currentEl.play().catch(() => {});
+        }
+        if (unlockListener) {
+          window.removeEventListener('pointerdown', unlockListener);
+          window.removeEventListener('keydown', unlockListener);
+          unlockListener = null;
+        }
+      };
+      window.addEventListener('pointerdown', unlockListener, { once: true });
+      window.addEventListener('keydown', unlockListener, { once: true });
+    });
+
+    return () => {
+      if (unlockListener) {
+        window.removeEventListener('pointerdown', unlockListener);
+        window.removeEventListener('keydown', unlockListener);
+      }
+    };
   }, [muted, stream, volume]);
 
   if (Platform.OS !== 'web' || !stream) {

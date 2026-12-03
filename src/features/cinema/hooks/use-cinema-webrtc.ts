@@ -11,6 +11,7 @@ import { t } from '@/i18n';
 
 type PeerSlot = {
   pc: RTCPeerConnection;
+  inboundStream: MediaStream;
   makingOffer: boolean;
   ignoreOffer: boolean;
   isSettingRemoteAnswerPending: boolean;
@@ -50,6 +51,19 @@ function boostMovieVideoSender(sender: RTCRtpSender) {
     params.encodings[0].maxFramerate = 60;
     (params as RTCRtpSendParameters & { degradationPreference?: string }).degradationPreference =
       'maintain-resolution';
+    void sender.setParameters(params).catch(() => {});
+  } catch {
+    // Ignore browser parameter differences
+  }
+}
+
+function boostMovieAudioSender(sender: RTCRtpSender) {
+  try {
+    const params = sender.getParameters();
+    if (!params.encodings || params.encodings.length === 0) {
+      params.encodings = [{}];
+    }
+    params.encodings[0].maxBitrate = 160_000; // 160 kbps high-clarity stereo audio
     void sender.setParameters(params).catch(() => {});
   } catch {
     // Ignore browser parameter differences
@@ -106,6 +120,7 @@ export function useCinemaWebRtc({
 
       const slot: PeerSlot = {
         pc,
+        inboundStream: new MediaStream(),
         makingOffer: false,
         ignoreOffer: false,
         isSettingRemoteAnswerPending: false,
@@ -141,14 +156,29 @@ export function useCinemaWebRtc({
       };
 
       pc.ontrack = (event) => {
-        const inbound = event.streams?.[0] ?? new MediaStream([event.track]);
+        event.track.enabled = true;
+
+        // Accumulate both video + audio tracks reliably even when ontrack fires separately per track!
+        for (const existing of slot.inboundStream.getTracks()) {
+          if (
+            existing.id === event.track.id ||
+            existing.kind === event.track.kind ||
+            existing.readyState === 'ended'
+          ) {
+            slot.inboundStream.removeTrack(existing);
+          }
+        }
+        slot.inboundStream.addTrack(event.track);
+
+        // Always create a new MediaStream reference so React re-renders and updates <video>.srcObject!
+        const freshStream = new MediaStream(slot.inboundStream.getTracks());
         if (channel === 'call') {
           setRemoteCallStreams((prev) => ({
             ...prev,
-            [peerConnId]: inbound,
+            [peerConnId]: freshStream,
           }));
         } else {
-          setRemoteMovieStream(inbound);
+          setRemoteMovieStream(freshStream);
         }
       };
 
@@ -174,6 +204,8 @@ export function useCinemaWebRtc({
           const sender = pc.addTrack(track, localMovieStreamRef.current);
           if (track.kind === 'video') {
             boostMovieVideoSender(sender);
+          } else if (track.kind === 'audio') {
+            boostMovieAudioSender(sender);
           }
         }
       }
@@ -547,24 +579,38 @@ export function useCinemaWebRtc({
     }
 
     try {
-      const displayStream = await navigator.mediaDevices.getDisplayMedia({
+      const displayConstraints = {
         video: {
           width: { ideal: 1920, max: 1920 },
           height: { ideal: 1080, max: 1080 },
           frameRate: { ideal: 30, max: 60 },
         },
-        audio: {
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false,
-        } as MediaTrackConstraints,
-      });
+        audio: true,
+        // Chromium hints: enable macOS/Windows system audio & tab audio toggle, avoid mirroring current tab
+        systemAudio: 'include',
+        surfaceSwitching: 'include',
+        selfBrowserSurface: 'exclude',
+      } as DisplayMediaStreamOptions;
 
-      const hasAudio = displayStream.getAudioTracks().length > 0;
+      const displayStream = await navigator.mediaDevices.getDisplayMedia(displayConstraints);
+
+      const audioTracks = displayStream.getAudioTracks();
+      for (const aTrack of audioTracks) {
+        aTrack.enabled = true;
+        void aTrack
+          .applyConstraints({
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+          })
+          .catch(() => {});
+      }
+
+      const hasAudio = audioTracks.length > 0;
       setScreenAudioMissing(!hasAudio);
       if (!hasAudio) {
         onNotice?.(
-          t('Трансляция запущена без звука вкладки. Чтобы партнёр слышал фильм, выберите вкладку браузера и включите галочку «Поделиться аудио вкладки».'),
+          t('Трансляция запущена без звука! На Mac при шаринге «Окна» браузер не передаёт звук — выберите «Вкладку браузера» и включите тумблер «Поделиться аудио вкладки».'),
         );
       }
 
@@ -577,6 +623,8 @@ export function useCinemaWebRtc({
 
   const attachStreamFromVideoElement = useCallback(
     (videoEl: HTMLVideoElement, fileName: string): boolean => {
+      // Ensure element is not muted locally so captureStream() captures full audio
+      videoEl.muted = false;
       const anyVideo = videoEl as HTMLVideoElement & {
         captureStream?: () => MediaStream;
         mozCaptureStream?: () => MediaStream;
@@ -593,7 +641,18 @@ export function useCinemaWebRtc({
         return false;
       }
 
-      setScreenAudioMissing(false);
+      for (const tr of stream.getAudioTracks()) {
+        tr.enabled = true;
+      }
+
+      const hasFileAudio = stream.getAudioTracks().length > 0;
+      setScreenAudioMissing(!hasFileAudio);
+      if (!hasFileAudio) {
+        onNotice?.(
+          t('В этом файле браузер не распознал аудиодорожку (часто бывает у .MKV с кодеком AC3/DTS). Откройте файл в MP4 или запустите через VLC + демонстрацию экрана.'),
+        );
+      }
+
       publishMovieStream(stream, 'local_stream', fileName);
       return true;
     },

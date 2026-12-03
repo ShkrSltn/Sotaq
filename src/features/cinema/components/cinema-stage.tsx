@@ -174,13 +174,19 @@ export function CinemaStage({
         ? remoteMovieStream
         : null;
 
+  const remoteStreamHasAudio = Boolean(
+    activeWebRtcStream && activeWebRtcStream.getAudioTracks().length > 0,
+  );
+
   useEffect(() => {
     const el = streamVideoRef.current;
     if (!el || !activeWebRtcStream) return;
 
-    if (el.srcObject !== activeWebRtcStream) {
-      el.srcObject = activeWebRtcStream;
+    for (const aTrack of activeWebRtcStream.getAudioTracks()) {
+      aTrack.enabled = true;
     }
+
+    el.srcObject = activeWebRtcStream;
     el.muted = isSelfStreamer;
     el.volume = isSelfStreamer ? 0 : Math.max(0, Math.min(1, movieVolume));
 
@@ -592,7 +598,8 @@ export function CinemaStage({
             ref={streamVideoRef}
             autoPlay
             playsInline
-            controls={false}
+            muted={isSelfStreamer}
+            controls={!isSelfStreamer}
             onDoubleClick={onToggleFullscreen}
             style={{
               width: '100%',
@@ -621,8 +628,24 @@ export function CinemaStage({
           </Pressable>
         ) : null}
 
+        {!isSelfStreamer && activeWebRtcStream && !remoteStreamHasAudio ? (
+          <View style={styles.noSourceAudioBanner}>
+            <AppIcon name="volumeOff" size={16} color="#FBBF24" />
+            <Text style={styles.noSourceAudioText}>
+              {t(
+                'Партнёр запустил показ без звука. Ему нужно выбрать «Вкладку браузера» и включить тумблер «Поделиться аудио вкладки».',
+              )}
+            </Text>
+          </View>
+        ) : null}
+
         {isSelfStreamer && showSelfScreenPreview ? (
           <View style={styles.floatingTopNotice}>
+            <View style={styles.smallFloatBtn}>
+              <Text style={styles.smallFloatBtnText}>
+                {t('У вас превью без звука (защита от эха)')}
+              </Text>
+            </View>
             <Pressable
               onPress={() => setShowSelfScreenPreview(false)}
               style={styles.smallFloatBtn}>
@@ -650,9 +673,10 @@ export function CinemaStage({
             controls
             autoPlay
             playsInline
-            crossOrigin="anonymous"
-            onLoadedMetadata={(e) => {
-              onAttachVideoElementStream(e.currentTarget, localFileName);
+            onCanPlay={(e) => {
+              if (!localMovieStream) {
+                onAttachVideoElementStream(e.currentTarget, localFileName);
+              }
             }}
             style={{
               width: '100%',
@@ -693,6 +717,8 @@ export function CinemaStage({
             ref={streamVideoRef}
             autoPlay
             playsInline
+            muted={false}
+            controls
             onDoubleClick={onToggleFullscreen}
             style={{
               width: '100%',
@@ -1093,6 +1119,28 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
+  },
+  noSourceAudioBanner: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: 64,
+    maxWidth: 560,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: 'rgba(24, 20, 12, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(251, 191, 36, 0.4)',
+    zIndex: 28,
+  },
+  noSourceAudioText: {
+    color: '#FDE68A',
+    fontSize: 12.5,
+    fontWeight: '600',
+    flexShrink: 1,
   },
   floatingTopNotice: {
     position: 'absolute',

@@ -1405,4 +1405,8 @@ export const en: Record<string, string> = {
   "Пульт у хоста": "Host remote",
   "Закрыть и удалить кинозал?": "Close and delete cinema room?",
   "Комната «{title}» и её гостевая ссылка перестанут работать.": "Room “{title}” and its guest invite link will stop working.",
+  "Трансляция запущена без звука! На Mac при шаринге «Окна» браузер не передаёт звук — выберите «Вкладку браузера» и включите тумблер «Поделиться аудио вкладки».": "Screen share started without audio! On Mac, sharing a Window cannot capture audio — choose “Chrome Tab” and enable “Share tab audio”.",
+  "В этом файле браузер не распознал аудиодорожку (часто бывает у .MKV с кодеком AC3/DTS). Откройте файл в MP4 или запустите через VLC + демонстрацию экрана.": "Browser could not decode the audio track in this file (common with .MKV AC3/DTS). Use an MP4 file or play in VLC + screen share.",
+  "Партнёр запустил показ без звука. Ему нужно выбрать «Вкладку браузера» и включить тумблер «Поделиться аудио вкладки».": "Your partner started sharing without audio. They need to select a Browser Tab and enable “Share tab audio”.",
+  "У вас превью без звука (защита от эха)": "Your preview is muted to prevent echo",
 };

@@ -1504,4 +1504,8 @@ export const tr: Record<string, string> = {
   "Пульт у хоста": "Sahip kumandası",
   "Закрыть и удалить кинозал?": "Sinema odası kapatılıp silinsin mi?",
   "Комната «{title}» и её гостевая ссылка перестанут работать.": "“{title}” odası ve misafir bağlantısı artık çalışmayacak.",
+  "Трансляция запущена без звука! На Mac при шаринге «Окна» браузер не передаёт звук — выберите «Вкладку браузера» и включите тумблер «Поделиться аудио вкладки».": "Paylaşım sessiz başladı! Mac'te Pencere paylaşımı ses iletmez — “Tarayıcı Sekmesi” seçip “Sekme sesini paylaş”ı açın.",
+  "В этом файле браузер не распознал аудиодорожку (часто бывает у .MKV с кодеком AC3/DTS). Откройте файл в MP4 или запустите через VLC + демонстрацию экрана.": "Tarayıcı bu dosyadaki ses izini çözemedi (.MKV AC3/DTS dosyalarında sık görülür). MP4 kullanın veya VLC ile açıp ekran paylaşın.",
+  "Партнёр запустил показ без звука. Ему нужно выбрать «Вкладку браузера» и включить тумблер «Поделиться аудио вкладки».": "Partneriniz paylaşımı sessiz başlattı. “Tarayıcı Sekmesi” seçip “Sekme sesini paylaş”ı açması gerekiyor.",
+  "У вас превью без звука (защита от эха)": "Yankıyı önlemek için önizlemeniz sessizdir",
 };

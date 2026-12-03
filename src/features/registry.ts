@@ -12,6 +12,7 @@ export type FeatureKey =
   | 'notes'
   | 'language'
   | 'roadmap'
+  | 'cinema'
   | 'admin';
 
 export type FeatureStatus = 'active' | 'planned';
@@ -126,6 +127,17 @@ export const FEATURES: readonly FeatureDefinition[] = [
     description: 'Динамическое дерево целей, веток, шагов и вех',
     icon: 'compass',
     route: '/roadmap' as Href,
+    status: 'active',
+    defaultUserEnabled: true,
+    showInMobileBar: true,
+  },
+  {
+    key: 'cinema',
+    title: 'Кинозал',
+    shortTitle: 'Кинозал',
+    description: 'Совместный просмотр фильмов, демонстрация экрана, голос и видео',
+    icon: 'cinema',
+    route: '/cinema' as Href,
     status: 'active',
     defaultUserEnabled: true,
     showInMobileBar: true,

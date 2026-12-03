@@ -575,3 +575,30 @@ export const calendarEvents = pgTable(
     index('idx_calendar_events_user_date').on(table.userId, table.dateKey, table.startMinute),
   ],
 );
+
+// ============================================================================
+// 10. CINEMA / WATCH TOGETHER ROOMS
+// ============================================================================
+
+export const cinemaRooms = pgTable(
+  'cinema_rooms',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull().unique(),
+    inviteKey: text('invite_key').notNull(),
+    hostUserId: text('host_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull().default(''),
+    sourceType: text('source_type').notNull().default('none'),
+    sourceUrl: text('source_url').notNull().default(''),
+    allowGuestControl: boolean('allow_guest_control').notNull().default(true),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('idx_cinema_rooms_host').on(table.hostUserId, table.isActive, table.updatedAt),
+  ],
+);
+

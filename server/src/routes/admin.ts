@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { db } from '../db/index.js';
 import {
   authLoginLogs,
+  cinemaRooms,
   focusSessions,
   habits,
   kanbanBoards,
@@ -341,6 +342,7 @@ adminRouter.get('/users/:id/module-counts', async (c) => {
     [notesCnt],
     [langsCnt],
     [roadmapsCnt],
+    [cinemaCnt],
   ] = await Promise.all([
     db.select({ value: count() }).from(kanbanBoards).where(eq(kanbanBoards.userId, targetId)),
     db.select({ value: count() }).from(todos).where(eq(todos.userId, targetId)),
@@ -349,6 +351,7 @@ adminRouter.get('/users/:id/module-counts', async (c) => {
     db.select({ value: count() }).from(notePages).where(eq(notePages.userId, targetId)),
     db.select({ value: count() }).from(languages).where(eq(languages.userId, targetId)),
     db.select({ value: count() }).from(roadmaps).where(eq(roadmaps.userId, targetId)),
+    db.select({ value: count() }).from(cinemaRooms).where(eq(cinemaRooms.hostUserId, targetId)),
   ]);
 
   return c.json({
@@ -361,6 +364,7 @@ adminRouter.get('/users/:id/module-counts', async (c) => {
       notes: { count: Number(notesCnt?.value ?? 0), label: 'страниц' },
       language: { count: Number(langsCnt?.value ?? 0), label: 'языков' },
       roadmap: { count: Number(roadmapsCnt?.value ?? 0), label: 'карт' },
+      cinema: { count: Number(cinemaCnt?.value ?? 0), label: 'залов' },
     },
   });
 });

@@ -111,6 +111,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
       notes: toOverrideState(initial.notes),
       language: toOverrideState(initial.language),
       roadmap: toOverrideState(initial.roadmap),
+      cinema: toOverrideState(initial.cinema),
     };
   });
 

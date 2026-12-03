@@ -84,6 +84,11 @@ const EN: Record<string, string> = {
   'Добавьте OpenAI API-ключ в Настройках.': 'Add an OpenAI API key in Settings.',
   'Не удалось сгенерировать дорожную карту.': 'Could not generate the roadmap.',
   'Не удалось получить подсказки от ИИ.': 'Could not get suggestions from the AI.',
+  'Кинозал не найден или уже закрыт': 'Cinema room not found or closed',
+  'Неверная ссылка-приглашение в кинозал': 'Invalid cinema invite link',
+  'Для входа гостем нужна актуальная ссылка-приглашение': 'A valid invite link is required for guest access',
+  'Введите ваше имя для входа в кинозал': 'Enter your name to join the cinema room',
+  'Кинозал не найден': 'Cinema room not found',
 };
 
 const TR: Record<string, string> = {
@@ -167,6 +172,11 @@ const TR: Record<string, string> = {
   'Добавьте OpenAI API-ключ в Настройках.': 'Ayarlara bir OpenAI API anahtarı ekleyin.',
   'Не удалось сгенерировать дорожную карту.': 'Yol haritası oluşturulamadı.',
   'Не удалось получить подсказки от ИИ.': 'Yapay zekadan öneri alınamadı.',
+  'Кинозал не найден или уже закрыт': 'Sinema odası bulunamadı veya kapatıldı',
+  'Неверная ссылка-приглашение в кинозал': 'Geçersiz sinema davet bağlantısı',
+  'Для входа гостем нужна актуальная ссылка-приглашение': 'Misafir girişi için geçerli bir davet bağlantısı gerekli',
+  'Введите ваше имя для входа в кинозал': 'Sinema odasına girmek için adınızı yazın',
+  'Кинозал не найден': 'Sinema odası bulunamadı',
 };
 
 export function resolveLocale(header: string | undefined): AppLocale {

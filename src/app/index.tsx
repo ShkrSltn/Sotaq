@@ -1,6 +1,7 @@
 import { type Href, router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import {
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,6 +18,10 @@ import {
 import { useDatabase } from "@/db/provider";
 import { useAuth } from "@/features/auth/auth-context";
 import type { ControllableFeatureKey } from "@/features/auth/types";
+import {
+  type ActiveCinemaBannerState,
+  readActiveCinemaBanner,
+} from "@/features/cinema/cinema-api";
 import { useFocus } from "@/features/focus/focus-context";
 import { formatDurationCompact } from "@/features/focus/types";
 import { StatHexTile } from "@/features/home/components/stat-hex-tile";
@@ -26,7 +31,7 @@ import {
 } from "@/features/home/home-repository";
 import { FEATURES } from "@/features/registry";
 import { t, tStored, useLocale } from "@/i18n";
-import { useThemeColors } from "@/theme/colors";
+import { useThemeColors, withAlpha } from "@/theme/colors";
 import { formatDateKeyRu, todayKey } from "@/utils/date-key";
 
 function getGreetingByHour(hour: number): string {
@@ -230,6 +235,8 @@ export default function HomeScreen() {
   const [data, setData] = useState<HomeDashboardData>(EMPTY_DASHBOARD);
   const [homeReady, setHomeReady] = useState(false);
   const [containerWidth, setContainerWidth] = useState(0);
+  const [activeCinema, setActiveCinema] =
+    useState<ActiveCinemaBannerState | null>(() => readActiveCinemaBanner());
 
   const canTodos = canAccess("todos");
   const canKanban = canAccess("kanban");
@@ -273,6 +280,7 @@ export default function HomeScreen() {
     useCallback(() => {
       void refreshHome();
       focus.refreshStats();
+      setActiveCinema(readActiveCinemaBanner());
     }, [refreshHome, focus]),
   );
 
@@ -615,6 +623,40 @@ export default function HomeScreen() {
             </Text>
           </View>
 
+          {activeCinema && canAccess("cinema") ? (
+            <Pressable
+              onPress={() => {
+                const qs = activeCinema.inviteKey
+                  ? `?k=${encodeURIComponent(activeCinema.inviteKey)}`
+                  : "";
+                router.push(
+                  `/watch/${encodeURIComponent(activeCinema.code)}${qs}` as Href,
+                );
+              }}
+              style={[
+                styles.cinemaLivePill,
+                {
+                  backgroundColor: withAlpha(colors.modules.cinema, 0.12),
+                  borderColor: withAlpha(colors.modules.cinema, 0.35),
+                },
+              ]}
+            >
+              <AppIcon
+                name="cinema"
+                size={15}
+                color={colors.modules.cinema}
+              />
+              <Text
+                style={[styles.cinemaLiveText, { color: colors.text }]}
+                numberOfLines={1}
+              >
+                {t("Кинозал активен: «{title}» → Вернуться", {
+                  title: activeCinema.title,
+                })}
+              </Text>
+            </Pressable>
+          ) : null}
+
           {/* Pure Designer Honeycomb Navigation Cluster */}
           <View style={[styles.stage, { width: stageW, height: stageH }]}>
             {slots.map((slot, idx) => {
@@ -751,5 +793,21 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
+  },
+  cinemaLivePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginBottom: 8,
+    maxWidth: 420,
+  },
+  cinemaLiveText: {
+    fontSize: 12.5,
+    fontWeight: "600",
+    flexShrink: 1,
   },
 });

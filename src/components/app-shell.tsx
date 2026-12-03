@@ -64,7 +64,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     });
   }
 
-  if (status !== 'authenticated' || !user) {
+  const isFullBleedWatchRoom = pathname === '/watch' || pathname.startsWith('/watch/');
+
+  if (status !== 'authenticated' || !user || isFullBleedWatchRoom) {
     return (
       <KeyboardAvoidingScreen
         style={[styles.authContainer, { backgroundColor: colors.background }]}>

@@ -1,0 +1,783 @@
+import { router, type Href } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+
+import { AppIcon } from '@/components/app-icon';
+import { useToast } from '@/components/toast-context';
+import { useAuth } from '@/features/auth/auth-context';
+import {
+  buildCinemaInviteUrl,
+  fetchCinemaRoomPreview,
+  joinCinemaRoom,
+  readStoredGuestProfile,
+  saveActiveCinemaBanner,
+  saveStoredGuestProfile,
+  updateCinemaRoom,
+} from '@/features/cinema/cinema-api';
+import { CinemaChatDrawer } from '@/features/cinema/components/cinema-chat-drawer';
+import { CinemaStage } from '@/features/cinema/components/cinema-stage';
+import { CouplePipOverlay } from '@/features/cinema/components/couple-pip-overlay';
+import {
+  FloatingReactions,
+  QUICK_CINEMA_REACTIONS,
+} from '@/features/cinema/components/floating-reactions';
+import { SourcePickerModal } from '@/features/cinema/components/source-picker-modal';
+import { useCinemaRoom } from '@/features/cinema/hooks/use-cinema-room';
+import { useCinemaWebRtc } from '@/features/cinema/hooks/use-cinema-webrtc';
+import type { CinemaJoinResult, CinemaRoomPreview } from '@/features/cinema/types';
+import { t, useLocale } from '@/i18n';
+import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
+
+type Props = {
+  code: string;
+  inviteKey?: string;
+};
+
+export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
+  useLocale();
+
+  const colors = useThemeColors();
+  const accentColor = colors.modules.cinema;
+  const { isDesktop } = useViewport();
+  const { status: authStatus, user } = useAuth();
+  const { show: showToastObj } = useToast();
+
+  const showToast = useCallback(
+    (title: string) => {
+      showToastObj({ title, tone: 'info' });
+    },
+    [showToastObj],
+  );
+
+  const [phase, setPhase] = useState<'loading' | 'guest_prompt' | 'joined' | 'error'>('loading');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [preview, setPreview] = useState<CinemaRoomPreview | null>(null);
+  const [guestNameInput, setGuestNameInput] = useState(() => readStoredGuestProfile().displayName);
+  const [joining, setJoining] = useState(false);
+  const [session, setSession] = useState<CinemaJoinResult | null>(null);
+
+  const [chatOpen, setChatOpen] = useState(false);
+  const [sourceModalOpen, setSourceModalOpen] = useState(false);
+  const [partnerVolume, setPartnerVolume] = useState(1);
+  const [movieVolume, setMovieVolume] = useState(0.85);
+  const [chromeVisible, setChromeVisible] = useState(true);
+
+  const [localFileUrl, setLocalFileUrl] = useState<string | null>(null);
+  const [localFileName, setLocalFileName] = useState('');
+
+  const hideChromeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (localFileUrl) {
+        URL.revokeObjectURL(localFileUrl);
+      }
+      if (hideChromeTimerRef.current) {
+        clearTimeout(hideChromeTimerRef.current);
+      }
+    };
+  }, [localFileUrl]);
+
+  // Initial room preview & automatic join for authenticated user or returning guest
+  useEffect(() => {
+    if (authStatus === 'loading') return;
+    let cancelled = false;
+
+    async function bootstrap() {
+      try {
+        const roomPreview = await fetchCinemaRoomPreview(code, inviteKey);
+        if (cancelled) return;
+        setPreview(roomPreview);
+
+        if (authStatus === 'authenticated' && user) {
+          const joined = await joinCinemaRoom({
+            code,
+            inviteKey,
+          });
+          if (cancelled) return;
+          setSession(joined);
+          saveActiveCinemaBanner({
+            code: joined.room.code,
+            inviteKey: joined.room.inviteKey || inviteKey,
+            title: joined.room.title,
+          });
+          setPhase('joined');
+          return;
+        }
+
+        // Unauthenticated guest: if they already entered a name earlier in this browser, ask or prefill
+        setPhase('guest_prompt');
+      } catch (err) {
+        if (cancelled) return;
+        setErrorMsg(err instanceof Error ? err.message : t('Кинозал не найден'));
+        setPhase('error');
+      }
+    }
+
+    void bootstrap();
+    return () => {
+      cancelled = true;
+    };
+  }, [authStatus, code, inviteKey, user]);
+
+  async function handleGuestJoin() {
+    const cleanName = guestNameInput.trim();
+    if (!cleanName || joining) return;
+    setJoining(true);
+    try {
+      const stored = readStoredGuestProfile();
+      const nextProfile = {
+        participantId: stored.participantId,
+        displayName: cleanName,
+      };
+      saveStoredGuestProfile(nextProfile);
+
+      const joined = await joinCinemaRoom({
+        code,
+        inviteKey,
+        displayName: cleanName,
+        participantId: nextProfile.participantId,
+      });
+      setSession(joined);
+      setPhase('joined');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('Не удалось войти в кинозал'));
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  const room = useCinemaRoom({
+    cinemaToken: session?.cinemaToken ?? null,
+    initialTitle: session?.room.title ?? preview?.title ?? t('Кинозал'),
+    initialAllowGuestControl: session?.room.allowGuestControl ?? true,
+    isChatOpen: chatOpen,
+  });
+
+  const handleNotice = useCallback(
+    (msg: string) => {
+      showToast(msg);
+    },
+    [showToast],
+  );
+
+  const webrtc = useCinemaWebRtc({
+    selfConnId: room.selfConnId,
+    participants: room.participants,
+    iceServers: session?.iceServers ?? [],
+    streamerConnId: room.playback.streamerConnId,
+    sendSignal: room.sendSignal,
+    setSignalHandler: room.setSignalHandler,
+    sendMediaFlags: room.sendMediaFlags,
+    changeSource: room.changeSource,
+    onNotice: handleNotice,
+  });
+
+  const isHost = session?.participant.role === 'host';
+  const canControl = Boolean(isHost || room.allowGuestControl);
+
+  const bumpChromeActivity = useCallback(() => {
+    setChromeVisible(true);
+    if (hideChromeTimerRef.current) {
+      clearTimeout(hideChromeTimerRef.current);
+    }
+    if (room.playback.sourceType !== 'none') {
+      hideChromeTimerRef.current = setTimeout(() => {
+        setChromeVisible(false);
+      }, 3600);
+    }
+  }, [room.playback.sourceType]);
+
+  // Auto-hide top bar on mouse idle during active playback on Web
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onMove = () => bumpChromeActivity();
+    window.addEventListener('mousemove', onMove, { passive: true });
+    window.addEventListener('touchstart', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('touchstart', onMove);
+    };
+  }, [bumpChromeActivity]);
+
+  const handleCopyInvite = useCallback(async () => {
+    const key = session?.room.inviteKey || inviteKey;
+    const url = buildCinemaInviteUrl(code, key);
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast(t('Ссылка в Кинозал скопирована! Отправь её девушке'));
+        return;
+      } catch {
+        // Fallback below
+      }
+    }
+    showToast(url);
+  }, [code, inviteKey, session?.room.inviteKey, showToast]);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    } else {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  const handlePickLocalFile = useCallback(
+    (file: File, mode: 'local_stream' | 'local_sync') => {
+      if (webrtc.localMovieStream) {
+        webrtc.stopMovieStream(false);
+      }
+      const nextUrl = URL.createObjectURL(file);
+      setLocalFileUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return nextUrl;
+      });
+      setLocalFileName(file.name);
+
+      if (mode === 'local_sync') {
+        room.changeSource('local_sync', '', file.name);
+      } else {
+        // local_stream: CinemaStage mounts <video src={localFileUrl}> and invokes attachStreamFromVideoElement on metadata load
+        room.changeSource('local_stream', '', file.name);
+      }
+    },
+    [room, webrtc],
+  );
+
+  const handlePickMatchingLocalFile = useCallback((file: File) => {
+    const nextUrl = URL.createObjectURL(file);
+    setLocalFileUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return nextUrl;
+    });
+    setLocalFileName(file.name);
+  }, []);
+
+  const handleToggleGuestControl = useCallback(async () => {
+    if (!isHost) return;
+    const next = !room.allowGuestControl;
+    try {
+      await updateCinemaRoom(code, { allowGuestControl: next });
+      showToast(
+        next
+          ? t('Совместный пульт включён: паузу могут нажимать оба')
+          : t('Управлять плеером теперь может только хост'),
+      );
+    } catch {
+      // Ignore
+    }
+  }, [code, isHost, room.allowGuestControl, showToast]);
+
+  function handleExitRoom() {
+    webrtc.stopMovieStream(false);
+    if (authStatus === 'authenticated') {
+      router.replace('/cinema' as Href);
+    } else {
+      router.replace('/login' as Href);
+    }
+  }
+
+  // ============================================================================
+  // LOADING / ERROR / 1-CLICK GUEST ENTRY STATES
+  // ============================================================================
+
+  if (phase === 'loading') {
+    return (
+      <View style={styles.centerScreen}>
+        <ActivityIndicator size="large" color={accentColor} />
+        <Text style={styles.loadingText}>{t('Открываем двери кинозала...')}</Text>
+      </View>
+    );
+  }
+
+  if (phase === 'error' || room.roomClosed) {
+    return (
+      <View style={styles.centerScreen}>
+        <View style={styles.gateCard}>
+          <AppIcon name="cinema" size={34} color={accentColor} />
+          <Text style={styles.gateTitle}>
+            {room.roomClosed ? t('Сеанс завершён') : t('Не удалось открыть зал')}
+          </Text>
+          <Text style={styles.gateSub}>
+            {room.roomClosed
+              ? t('Хост закрыл эту комнату просмотра.')
+              : errorMsg || t('Проверьте ссылку-приглашение и попробуйте снова.')}
+          </Text>
+          {authStatus === 'authenticated' ? (
+            <Pressable
+              onPress={() => router.replace('/cinema' as Href)}
+              style={[styles.gatePrimaryBtn, { backgroundColor: accentColor }]}>
+              <Text style={styles.gatePrimaryBtnText}>{t('Вернуться в Кинозал')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    );
+  }
+
+  if (phase === 'guest_prompt') {
+    return (
+      <View style={styles.centerScreen}>
+        <View style={styles.gateCard}>
+          <View style={[styles.gateIconBadge, { backgroundColor: withAlpha(accentColor, 0.18) }]}>
+            <AppIcon name="cinema" size={28} color={accentColor} />
+          </View>
+          <Text style={styles.gateEyebrow}>SOTAQ · WATCH TOGETHER</Text>
+          <Text style={styles.gateTitle}>{preview?.title || t('Вечер кино вдвоём')}</Text>
+          <Text style={styles.gateSub}>
+            {t('{host} приглашает вас на совместный просмотр. Регистрация не нужна — просто укажите имя.', {
+              host: preview?.hostName || t('Партнёр'),
+            })}
+          </Text>
+
+          <TextInput
+            value={guestNameInput}
+            onChangeText={setGuestNameInput}
+            placeholder={t('Ваше имя (например, Алина)')}
+            placeholderTextColor="#6B7280"
+            autoFocus
+            style={styles.gateInput}
+            onSubmitEditing={handleGuestJoin}
+          />
+
+          {errorMsg ? <Text style={styles.gateError}>{errorMsg}</Text> : null}
+
+          <Pressable
+            onPress={handleGuestJoin}
+            disabled={!guestNameInput.trim() || joining}
+            style={[
+              styles.gatePrimaryBtn,
+              {
+                backgroundColor: guestNameInput.trim()
+                  ? accentColor
+                  : 'rgba(255,255,255,0.1)',
+              },
+            ]}>
+            <AppIcon name="play" size={16} color="#FFFFFF" />
+            <Text style={styles.gatePrimaryBtnText}>
+              {joining ? t('Входим...') : t('Войти в кинозал')}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  // ============================================================================
+  // LIVE CINEMA THEATER VIEW
+  // ============================================================================
+  const showTopBar = chromeVisible || room.playback.sourceType === 'none' || chatOpen;
+
+  return (
+    <View style={styles.theaterRoot}>
+      <View style={styles.mainStageColumn}>
+        {/* Auto-hiding Floating Top Bar */}
+        {showTopBar ? (
+          <View style={styles.topBar}>
+            <View style={styles.topLeft}>
+              <Pressable onPress={handleExitRoom} style={styles.topIconBtn}>
+                <AppIcon name="arrowLeft" size={16} color="#E5E7EB" />
+              </Pressable>
+
+              <View style={styles.titleBlock}>
+                <View style={styles.titleRow}>
+                  <Text style={styles.roomTitleText} numberOfLines={1}>
+                    {room.roomTitle}
+                  </Text>
+                  <View
+                    style={[
+                      styles.connDot,
+                      { backgroundColor: room.connected ? '#34D399' : '#F59E0B' },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.roomSubText} numberOfLines={1}>
+                  {room.playback.sourceTitle
+                    ? `${room.playback.sourceTitle} · ${t('В зале: {n}', { n: room.participants.length })}`
+                    : `${t('Код')}: ${code.toUpperCase()} · ${t('В зале: {n}', { n: room.participants.length })}`}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.topRight}>
+              {canControl ? (
+                <Pressable
+                  onPress={() => setSourceModalOpen(true)}
+                  style={[styles.topPillBtn, { backgroundColor: withAlpha(accentColor, 0.22), borderColor: withAlpha(accentColor, 0.45) }]}>
+                  <AppIcon name="cinema" size={14} color={accentColor} />
+                  {isDesktop ? (
+                    <Text style={styles.topPillText}>{t('Источник')}</Text>
+                  ) : null}
+                </Pressable>
+              ) : null}
+
+              {isHost && isDesktop ? (
+                <Pressable
+                  onPress={handleToggleGuestControl}
+                  style={styles.topPillBtnNeutral}>
+                  <AppIcon
+                    name="users"
+                    size={14}
+                    color={room.allowGuestControl ? '#34D399' : '#9CA3AF'}
+                  />
+                  <Text style={styles.topPillText}>
+                    {room.allowGuestControl ? t('Общий пульт') : t('Только хост')}
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              <Pressable onPress={handleCopyInvite} style={styles.topPillBtnNeutral}>
+                <AppIcon name="link" size={14} color="#34D399" />
+                {isDesktop ? (
+                  <Text style={styles.topPillText}>{t('Пригласить')}</Text>
+                ) : null}
+              </Pressable>
+
+              {/* Silent Quick Heart Reaction */}
+              {isDesktop ? (
+                <View style={styles.quickReactionsInline}>
+                  {QUICK_CINEMA_REACTIONS.slice(0, 3).map((emoji) => (
+                    <Pressable
+                      key={emoji}
+                      onPress={() => room.sendReaction(emoji)}
+                      style={styles.topEmojiBtn}>
+                      <Text style={styles.topEmojiText}>{emoji}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+
+              <Pressable
+                onPress={() => {
+                  setChatOpen((prev) => {
+                    const next = !prev;
+                    if (next) room.clearUnreadChat();
+                    return next;
+                  });
+                }}
+                style={[
+                  styles.topIconBtn,
+                  chatOpen ? { backgroundColor: withAlpha(accentColor, 0.28) } : null,
+                ]}>
+                <AppIcon name="chat" size={16} color="#F3F4F6" />
+                {room.unreadChatCount > 0 && !chatOpen ? (
+                  <View style={[styles.unreadBadge, { backgroundColor: accentColor }]}>
+                    <Text style={styles.unreadBadgeText}>
+                      {room.unreadChatCount > 9 ? '9+' : room.unreadChatCount}
+                    </Text>
+                  </View>
+                ) : null}
+              </Pressable>
+
+              <Pressable onPress={handleToggleFullscreen} style={styles.topIconBtn}>
+                <AppIcon name="maximize" size={15} color="#E5E7EB" />
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
+        {/* Video / Stream Stage */}
+        <CinemaStage
+          selfConnId={room.selfConnId}
+          canControl={canControl}
+          playback={room.playback}
+          syncMeta={room.syncMeta}
+          localMovieStream={webrtc.localMovieStream}
+          remoteMovieStream={webrtc.remoteMovieStream}
+          screenAudioMissing={webrtc.screenAudioMissing}
+          localFileUrl={localFileUrl}
+          localFileName={localFileName}
+          movieVolume={movieVolume}
+          accentColor={accentColor}
+          computeTargetPositionSec={room.computeTargetPositionSec}
+          onSendMediaState={room.sendMediaState}
+          onOpenSourcePicker={() => setSourceModalOpen(true)}
+          onStartScreenShare={() => {
+            void webrtc.startScreenShare();
+          }}
+          onStopMovieStream={() => webrtc.stopMovieStream(true)}
+          onAttachVideoElementStream={webrtc.attachStreamFromVideoElement}
+          onPickMatchingLocalFile={handlePickMatchingLocalFile}
+          onCopyInvite={() => {
+            void handleCopyInvite();
+          }}
+          onToggleFullscreen={handleToggleFullscreen}
+        />
+
+        {/* Floating Couple PiP Webcam + Independent Audio Mixer */}
+        <CouplePipOverlay
+          selfConnId={room.selfConnId}
+          participants={room.participants}
+          isMicOn={webrtc.isMicOn}
+          isCamOn={webrtc.isCamOn}
+          localCallStream={webrtc.localCallStream}
+          remoteCallStreams={webrtc.remoteCallStreams}
+          partnerVolume={partnerVolume}
+          movieVolume={movieVolume}
+          accentColor={accentColor}
+          onToggleMic={() => {
+            void webrtc.toggleMic();
+          }}
+          onToggleCam={() => {
+            void webrtc.toggleCam();
+          }}
+          onChangePartnerVolume={setPartnerVolume}
+          onChangeMovieVolume={setMovieVolume}
+          onCopyInvite={() => {
+            void handleCopyInvite();
+          }}
+        />
+
+        {/* Quiet Floating Reactions */}
+        <FloatingReactions reactions={room.reactions} />
+      </View>
+
+      {/* Collapsible Side Chat */}
+      <CinemaChatDrawer
+        visible={chatOpen}
+        selfConnId={room.selfConnId}
+        messages={room.chatMessages}
+        accentColor={accentColor}
+        onSendChat={room.sendChat}
+        onSendReaction={room.sendReaction}
+        onClose={() => setChatOpen(false)}
+      />
+
+      {/* Source Picker Modal */}
+      <SourcePickerModal
+        visible={sourceModalOpen}
+        accentColor={accentColor}
+        onClose={() => setSourceModalOpen(false)}
+        onStartScreenShare={() => {
+          void webrtc.startScreenShare();
+        }}
+        onSelectUrl={(sourceType, normalizedUrl, title) => {
+          if (webrtc.localMovieStream) {
+            webrtc.stopMovieStream(false);
+          }
+          room.changeSource(sourceType, normalizedUrl, title);
+        }}
+        onPickLocalFile={handlePickLocalFile}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  theaterRoot: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: '#050608',
+  },
+  mainStageColumn: {
+    flex: 1,
+    position: 'relative',
+    backgroundColor: '#000000',
+  },
+  topBar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 54,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(10, 11, 16, 0.82)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.07)',
+    zIndex: 30,
+  },
+  topLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    marginRight: 10,
+  },
+  titleBlock: {
+    flex: 1,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  roomTitleText: {
+    color: '#F9FAFB',
+    fontSize: 14,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  connDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 999,
+  },
+  roomSubText: {
+    color: '#9CA3AF',
+    fontSize: 11.5,
+  },
+  topRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  topIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    position: 'relative',
+  },
+  topPillBtn: {
+    height: 34,
+    paddingHorizontal: 11,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  topPillBtnNeutral: {
+    height: 34,
+    paddingHorizontal: 11,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  topPillText: {
+    color: '#F3F4F6',
+    fontSize: 12.5,
+    fontWeight: '600',
+  },
+  quickReactionsInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  topEmojiBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+  },
+  topEmojiText: {
+    fontSize: 15,
+  },
+  unreadBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9.5,
+    fontWeight: '800',
+  },
+  centerScreen: {
+    flex: 1,
+    backgroundColor: '#090A0F',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    gap: 14,
+  },
+  loadingText: {
+    color: '#9CA3AF',
+    fontSize: 14,
+  },
+  gateCard: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: 22,
+    padding: 26,
+    gap: 12,
+    alignItems: 'center',
+    backgroundColor: '#14161F',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  gateIconBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gateEyebrow: {
+    color: '#6B7280',
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  gateTitle: {
+    color: '#F9FAFB',
+    fontSize: 21,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  gateSub: {
+    color: '#9CA3AF',
+    fontSize: 13.5,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+  gateInput: {
+    width: '100%',
+    height: 44,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    marginTop: 4,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    color: '#F9FAFB',
+    fontSize: 14.5,
+  },
+  gateError: {
+    color: '#F87171',
+    fontSize: 12.5,
+    textAlign: 'center',
+  },
+  gatePrimaryBtn: {
+    width: '100%',
+    height: 44,
+    borderRadius: 12,
+    marginTop: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  gatePrimaryBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+});

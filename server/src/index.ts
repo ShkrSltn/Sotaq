@@ -18,6 +18,7 @@ import { adminRouter } from './routes/admin.js';
 import { aiRouter } from './routes/ai.js';
 import { authRouter } from './routes/auth.js';
 import { calendarRouter } from './routes/calendar.js';
+import { cinemaRouter } from './routes/cinema.js';
 import { focusRouter } from './routes/focus.js';
 import { habitsRouter } from './routes/habits.js';
 import { homeRouter } from './routes/home.js';
@@ -27,6 +28,7 @@ import { notesRouter } from './routes/notes.js';
 import { roadmapsRouter } from './routes/roadmaps.js';
 import { todosRouter } from './routes/todos.js';
 import { apiError } from './i18n/index.js';
+import { attachCinemaWebSocket } from './ws/cinema-hub.js';
 
 const app = new Hono();
 
@@ -71,6 +73,7 @@ app.route('/api/v1/focus', focusRouter);
 app.route('/api/v1/notes', notesRouter);
 app.route('/api/v1/language', languageRouter);
 app.route('/api/v1/roadmaps', roadmapsRouter);
+app.route('/api/v1/cinema', cinemaRouter);
 
 app.onError((err, c) => {
   console.error('[Sotaq API Error]', err);
@@ -92,9 +95,10 @@ async function main() {
   }
   await migrate(db, { migrationsFolder });
   await ensureInitialAdmin();
-  serve({ fetch: app.fetch, port }, (info) => {
+  const server = serve({ fetch: app.fetch, port }, (info) => {
     console.log(`Sotaq API listening on http://localhost:${info.port}`);
   });
+  attachCinemaWebSocket(server);
 }
 
 main().catch((error) => {

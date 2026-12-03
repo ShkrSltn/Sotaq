@@ -89,6 +89,8 @@ function ProtectedNavigator() {
           animation: 'fade',
           contentStyle: { backgroundColor: colors.background },
         }}>
+        <Stack.Screen name="watch/[code]" />
+
         <Stack.Protected guard={status === 'unauthenticated'}>
           <Stack.Screen name="login" />
         </Stack.Protected>
@@ -118,6 +120,9 @@ function ProtectedNavigator() {
           </Stack.Protected>
           <Stack.Protected guard={canAccess('roadmap')}>
             <Stack.Screen name="roadmap" />
+          </Stack.Protected>
+          <Stack.Protected guard={canAccess('cinema')}>
+            <Stack.Screen name="cinema" />
           </Stack.Protected>
           <Stack.Protected guard={canAccess('admin')}>
             <Stack.Screen name="admin" />

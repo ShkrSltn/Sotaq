@@ -57,6 +57,13 @@
       "when": 1796170000000,
       "tag": "0007_quick_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796230000000,
+      "tag": "0008_cinema_rooms",
+      "breakpoints": true
     }
   ]
 }

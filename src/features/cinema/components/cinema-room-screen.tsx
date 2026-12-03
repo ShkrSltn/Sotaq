@@ -485,6 +485,20 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
               <Pressable onPress={handleToggleFullscreen} style={styles.topIconBtn}>
                 <AppIcon name="maximize" size={15} color="#E5E7EB" />
               </Pressable>
+
+              <View style={styles.topDivider} />
+
+              <Pressable
+                onPress={() => setLeaveConfirmOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t('Выйти из комнаты')}
+                style={({ hovered }: { hovered?: boolean }) => [
+                  styles.exitBtn,
+                  hovered ? styles.exitBtnHover : null,
+                ]}>
+                <AppIcon name="logout" size={15} color="#FFFFFF" />
+                <Text style={styles.exitBtnText}>{t('Выйти')}</Text>
+              </Pressable>
             </View>
           </View>
         ) : null}
@@ -578,6 +592,21 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
           onPickLocalFile={handlePickLocalFile}
         />
       ) : null}
+
+      <ConfirmDialog
+        visible={leaveConfirmOpen}
+        title={t('Выйти из комнаты?')}
+        message={
+          isHost
+            ? t('Комната останется открытой — партнёр сможет дождаться вас или вы вернётесь по ссылке. Трансляция, камера и микрофон будут остановлены.')
+            : t('Вы покинете сеанс. Вернуться можно в любой момент по той же ссылке.')
+        }
+        confirmLabel={t('Да, выйти')}
+        cancelLabel={t('Остаться')}
+        destructive
+        onConfirm={handleExitRoom}
+        onCancel={() => setLeaveConfirmOpen(false)}
+      />
 
       {/* Optional lightweight rename modal for guest */}
       <Modal
@@ -692,6 +721,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  topDivider: {
+    width: 1,
+    height: 22,
+    marginHorizontal: 2,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  exitBtn: {
+    height: 34,
+    paddingHorizontal: 13,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    backgroundColor: '#DC2626',
+  },
+  exitBtnHover: {
+    backgroundColor: '#B91C1C',
+  },
+  exitBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  gateSecondaryBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  gateSecondaryBtnText: {
+    color: '#9CA3AF',
+    fontSize: 13,
+    fontWeight: '600',
   },
   topPillBtnNeutral: {
     height: 34,

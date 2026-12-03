@@ -1512,4 +1512,13 @@ export const tr: Record<string, string> = {
   "Хост": "Oda sahibi",
   "Ваше имя в зале": "Odadaki adınız",
   "Ожидание хоста в зале...": "Oda sahibi bekleniyor...",
+  "Выйти из комнаты": "Odadan çık",
+  "Выйти из комнаты?": "Odadan çıkılsın mı?",
+  "Комната останется открытой — партнёр сможет дождаться вас или вы вернётесь по ссылке. Трансляция, камера и микрофон будут остановлены.": "Oda açık kalır — partneriniz bekleyebilir veya bağlantıyla geri dönebilirsiniz. Yayın, kamera ve mikrofon durdurulur.",
+  "Вы покинете сеанс. Вернуться можно в любой момент по той же ссылке.": "Seanstan ayrılacaksınız. Aynı bağlantıyla istediğiniz zaman dönebilirsiniz.",
+  "Да, выйти": "Evet, çık",
+  "Вы вышли из кинозала": "Sinema odasından çıktınız",
+  "Камера и микрофон выключены. Если вышли случайно — можно вернуться по той же ссылке.": "Kamera ve mikrofon kapalı. Yanlışlıkla çıktıysanız aynı bağlantıyla dönebilirsiniz.",
+  "Вернуться в зал": "Odaya geri dön",
+  "На главную Sotaq": "Sotaq ana sayfasına git",
 };

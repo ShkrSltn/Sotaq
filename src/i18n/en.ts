@@ -1413,4 +1413,13 @@ export const en: Record<string, string> = {
   "Хост": "Host",
   "Ваше имя в зале": "Your display name",
   "Ожидание хоста в зале...": "Waiting for host...",
+  "Выйти из комнаты": "Leave room",
+  "Выйти из комнаты?": "Leave the room?",
+  "Комната останется открытой — партнёр сможет дождаться вас или вы вернётесь по ссылке. Трансляция, камера и микрофон будут остановлены.": "The room stays open — your partner can wait or you can return via the link. Your stream, camera, and mic will be stopped.",
+  "Вы покинете сеанс. Вернуться можно в любой момент по той же ссылке.": "You will leave the session. You can come back anytime using the same link.",
+  "Да, выйти": "Yes, leave",
+  "Вы вышли из кинозала": "You left the cinema room",
+  "Камера и микрофон выключены. Если вышли случайно — можно вернуться по той же ссылке.": "Camera and mic are off. If you left by accident, you can rejoin with the same link.",
+  "Вернуться в зал": "Rejoin room",
+  "На главную Sotaq": "Go to Sotaq home",
 };

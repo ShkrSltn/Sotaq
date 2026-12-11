@@ -40,6 +40,7 @@ type Props = {
   onAddTokenToVocab: (sentenceId: string, token: SentenceToken) => void;
   onAddAllTokensToVocab: (sentenceId: string, tokens: SentenceToken[]) => void;
   onChangeWordStatus?: (word: VocabWordRecord, status: VocabStatus) => void;
+  onOpenGrammarRule?: (ruleKey: string) => void;
   onMoveByOffset: (sentenceId: string, delta: -1 | 1) => void;
   onDelete: (sentenceId: string) => void;
   onCopyText: (text: string) => void;
@@ -77,6 +78,7 @@ export function SentencesPanel({
   onAddTokenToVocab,
   onAddAllTokensToVocab,
   onChangeWordStatus,
+  onOpenGrammarRule,
   onMoveByOffset,
   onDelete,
   onCopyText,
@@ -217,6 +219,7 @@ export function SentencesPanel({
           onSpeak={onSpeak}
           onAddTokenToVocab={onAddTokenToVocab}
           onChangeWordStatus={onChangeWordStatus}
+          onOpenGrammarRule={onOpenGrammarRule}
           onDeleteSentence={onDelete}
         />
       ) : (
@@ -284,6 +287,7 @@ export function SentencesPanel({
                   onSpeak={onSpeak}
                   onAddTokenToVocab={onAddTokenToVocab}
                   onAddAllTokensToVocab={onAddAllTokensToVocab}
+                  onOpenGrammarRule={onOpenGrammarRule}
                   onMoveByOffset={onMoveByOffset}
                   onDelete={onDelete}
                   onCopyText={onCopyText}

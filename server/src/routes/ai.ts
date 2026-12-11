@@ -1,10 +1,10 @@
 import { zValidator } from '@hono/zod-validator';
-import { eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { db } from '../db/index.js';
-import { userAiSettings } from '../db/schema.js';
+import { languageGrammarRules, userAiSettings } from '../db/schema.js';
 import { decryptSecret, encryptSecret, maskApiKey } from '../lib/crypto.js';
 import { nowIso } from '../lib/id.js';
 import {
@@ -328,6 +328,7 @@ aiRouter.post(
       targetLangCode: z.string().trim().min(1).max(20),
       targetLangName: z.string().trim().min(1).max(60),
       nativeLangCode: z.string().trim().min(1).max(20),
+      languageId: z.string().trim().min(1).max(80).optional(),
     }),
   ),
   async (c) => {
@@ -341,6 +342,30 @@ aiRouter.post(
     }
 
     const input = c.req.valid('json');
+    const existingRules = input.languageId
+      ? await db
+          .select({
+            ruleKey: languageGrammarRules.ruleKey,
+            level: languageGrammarRules.level,
+            title: languageGrammarRules.title,
+          })
+          .from(languageGrammarRules)
+          .where(
+            and(
+              eq(languageGrammarRules.userId, user.id),
+              eq(languageGrammarRules.languageId, input.languageId),
+            ),
+          )
+          .orderBy(desc(languageGrammarRules.updatedAt))
+          .limit(120)
+      : [];
+
+    const existingRulesMap = new Map(existingRules.map((r) => [r.ruleKey, r]));
+    const existingRulesBlock =
+      existingRules.length > 0
+        ? existingRules.map((r) => `- ${r.ruleKey} [${r.level}]: ${r.title}`).join('\n')
+        : '(none yet — knowledge base is empty)';
+
     try {
       const data = await callOpenAiJson<{
         originalText?: string;
@@ -354,7 +379,15 @@ aiRouter.post(
           translation?: string;
           role?: string;
         }[];
-        rules?: { title?: string; explanation?: string }[];
+        rules?: {
+          ruleKey?: string;
+          level?: string;
+          title?: string;
+          summary?: string;
+          explanation?: string;
+          formula?: string;
+          isExisting?: boolean;
+        }[];
       }>({
         apiKey: cfg.apiKey,
         model: cfg.model,
@@ -371,15 +404,31 @@ CRITICAL RULES:
    - Keep it in "originalText", set "wasTranslatedFromInput" to false, and translate it into ${input.nativeLangCode} in "translation".
 4. "originalText" MUST ALWAYS be in ${input.targetLangName}.
 5. "tokens" MUST tokenize the ${input.targetLangName} "originalText" (NOT the source language!). Each token's "surface" and "lemma" MUST be in ${input.targetLangName}, while "partOfSpeech", "translation", and "role" MUST be in ${input.nativeLangCode}.
-6. "grammarSummary" and every item in "rules" ("title", "explanation") MUST explain the grammar of the ${input.targetLangName} "originalText", written in ${input.nativeLangCode}.
+6. "grammarSummary" MUST be STRICTLY ONE short, friendly paragraph (2-3 simple sentences in ${input.nativeLangCode}) summarizing how THIS specific sentence is built — plain human language, NO dry academic jargon, NO repeating textbook lectures.
+7. KNOWLEDGE BASE DEDUPLICATION FOR "rules":
+   The learner already has a personal Grammar Knowledge Base with these existing rules:
+${existingRulesBlock}
+
+   For the 1-4 most important grammar rules demonstrated in "originalText":
+   - If a rule ALREADY EXISTS in the list above (same grammar concept, even if worded differently):
+     * Reuse its EXACT "ruleKey", "level", and "title" from the list!
+     * Set "isExisting": true.
+     * Leave "summary", "explanation", and "formula" as empty strings "" (do NOT repeat explanations we already stored!).
+   - If a rule is NEW (not covered by the list above):
+     * Create a clean, stable ASCII snake_case "ruleKey" prefixed with "${input.targetLangCode.toLowerCase()}_" (e.g. "de_v2_word_order", "de_prep_mit_dativ", "en_present_perfect").
+     * Assign CEFR "level": strictly one of "A1", "A2", "B1", "B2", "C1".
+     * Set "isExisting": false.
+     * Write "title" (clear short rule name in ${input.nativeLangCode}), "summary" (1 short line), "explanation" (clear, friendly, plain-language explanation with **bold** highlights where helpful), and "formula" (concise visual pattern, e.g. "1. Время → 2. Глагол → 3. Кто").
 
 Return ONLY a JSON object with keys:
-"originalText" (string in ${input.targetLangName}), "wasTranslatedFromInput" (boolean), "translation" (natural translation in ${input.nativeLangCode}), "grammarSummary" (concise summary of the ${input.targetLangName} sentence structure in ${input.nativeLangCode}), "tokens" (array of words/phrases from "originalText", each with "surface", "lemma", "partOfSpeech", "translation", "role"), "rules" (array of 2-4 grammar rules observed in "originalText", each with "title" and "explanation" in ${input.nativeLangCode}).`,
+"originalText", "wasTranslatedFromInput", "translation", "grammarSummary", "tokens", "rules".`,
         userPrompt: `Learner's target language: ${input.targetLangName} (${input.targetLangCode}).
 Learner's native/explanation language: ${input.nativeLangCode}.
 Learner's input (may be in ${input.targetLangName} or any other language): "${input.sentence}"`,
         maxCompletionTokens: 1800,
       });
+
+      const validLevels = new Set(['A1', 'A2', 'B1', 'B2', 'C1']);
 
       return c.json({
         originalText: data.originalText?.trim() || input.sentence,
@@ -400,10 +449,31 @@ Learner's input (may be in ${input.targetLangName} or any other language): "${in
         rules: Array.isArray(data.rules)
           ? data.rules
               .filter((r) => r && typeof r.title === 'string' && r.title.trim().length > 0)
-              .map((r) => ({
-                title: r.title!.trim(),
-                explanation: r.explanation?.trim() ?? '',
-              }))
+              .map((r) => {
+                const rawKey = (r.ruleKey ?? '')
+                  .trim()
+                  .toLowerCase()
+                  .replace(/[^a-z0-9_]+/g, '_')
+                  .replace(/^_+|_+$/g, '');
+                const matched = rawKey ? existingRulesMap.get(rawKey) : undefined;
+                const level =
+                  matched?.level ??
+                  (r.level && validLevels.has(r.level.toUpperCase())
+                    ? r.level.toUpperCase()
+                    : 'A1');
+                return {
+                  ruleKey:
+                    matched?.ruleKey ||
+                    rawKey ||
+                    `${input.targetLangCode.toLowerCase()}_rule_${Math.random().toString(36).slice(2, 7)}`,
+                  level: level as 'A1' | 'A2' | 'B1' | 'B2' | 'C1',
+                  title: matched?.title || r.title!.trim(),
+                  summary: r.summary?.trim() ?? '',
+                  explanation: r.explanation?.trim() ?? '',
+                  formula: r.formula?.trim() ?? '',
+                  isExisting: Boolean(matched || r.isExisting),
+                };
+              })
           : [],
       });
     } catch (err) {

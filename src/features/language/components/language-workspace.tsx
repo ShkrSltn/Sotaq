@@ -42,6 +42,7 @@ import {
   createLanguage,
   createVocabWord,
   deleteAnalyzedSentence,
+  deleteGrammarRule,
   deleteLanguage,
   deleteVocabExample,
   deleteVocabWord,
@@ -51,8 +52,10 @@ import {
   type LanguageTabKey,
   linkWordToSentence,
   listAnalyzedSentences,
+  listGrammarRules,
   listLanguages,
   listVocabWords,
+  mergeGrammarRulesFromSentence,
   recordWordReview,
   reorderAnalyzedSentences,
   reorderVocabExamples,
@@ -66,6 +69,7 @@ import {
 } from '@/features/language/language-repository';
 import {
   type AnalyzedSentenceRecord,
+  type GrammarKnowledgeRuleRecord,
   isWordDueForReview,
   type LanguageRecord,
   type LanguageSnapshot,
@@ -168,10 +172,12 @@ export function LanguageWorkspace() {
   const [studyOpen, setStudyOpen] = useState(false);
   const [hideTranslations, setHideTranslations] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{
-    kind: 'word' | 'sentence' | 'language';
+    kind: 'word' | 'sentence' | 'language' | 'grammarRule';
     id: string;
     label: string;
   } | null>(null);
+  const [grammarRules, setGrammarRules] = useState<GrammarKnowledgeRuleRecord[]>([]);
+  const [grammarFocusRuleKey, setGrammarFocusRuleKey] = useState<string | null>(null);
   const { speakingId, speak } = useSpeech();
   const [langDialog, setLangDialog] = useState<{
     open: boolean;
@@ -246,16 +252,18 @@ export function LanguageWorkspace() {
       if (!userId) {
         return;
       }
-      const [nextLangs, nextStats, nextWords, nextSentences] = await Promise.all([
+      const [nextLangs, nextStats, nextWords, nextSentences, nextGrammarRules] = await Promise.all([
         listLanguages(db, userId),
         getLanguageStats(db, userId),
         listVocabWords(db, userId, langId),
         listAnalyzedSentences(db, userId, langId),
+        listGrammarRules(langId).catch(() => [] as GrammarKnowledgeRuleRecord[]),
       ]);
       setLanguages(nextLangs);
       setLangStats(nextStats);
       setWords(nextWords);
       setSentences(nextSentences);
+      setGrammarRules(nextGrammarRules);
     },
     [db, userId],
   );
@@ -923,13 +931,63 @@ export function LanguageWorkspace() {
         targetLangCode: activeLanguage.code,
         targetLangName: activeLanguage.name,
         nativeLangCode: activeLanguage.nativeLang,
+        languageId: activeLanguage.id,
       });
-      await saveAnalyzedSentence(db, userId, activeLanguage.id, result);
+      const savedSentence = await saveAnalyzedSentence(db, userId, activeLanguage.id, result);
+      let mergeStats = { addedCount: 0, updatedCount: 0 };
+      if (result.rules.length > 0) {
+        try {
+          mergeStats = await mergeGrammarRulesFromSentence(activeLanguage.id, {
+            sentenceId: savedSentence.id,
+            sentenceText: result.originalText,
+            sentenceTranslation: result.translation,
+            rules: result.rules,
+          });
+        } catch {
+          // Sentence is saved even if grammar merge fails
+        }
+      }
       setSentenceDraft('');
       await refreshLanguageData(activeLanguage.id);
+      if (mergeStats.addedCount > 0 && mergeStats.updatedCount > 0) {
+        showToast(
+          t('В базу грамматики: +{added} новых, {updated} дополнено', {
+            added: mergeStats.addedCount,
+            updated: mergeStats.updatedCount,
+          }),
+        );
+      } else if (mergeStats.addedCount > 0) {
+        showToast(
+          t('В базу грамматики добавлено правил: {count}', {
+            count: mergeStats.addedCount,
+          }),
+        );
+      } else if (mergeStats.updatedCount > 0) {
+        showToast(
+          t('Обновлено правил в базе грамматики: {count}', {
+            count: mergeStats.updatedCount,
+          }),
+        );
+      }
     } finally {
       setAiBusy(null);
     }
+  }
+
+  function handleOpenGrammarRule(ruleKey: string) {
+    setGrammarFocusRuleKey(ruleKey);
+    if (isDesktop) {
+      setViewMode('cheatsheet');
+    } else {
+      setMobileTab('cheatsheet');
+    }
+  }
+
+  async function handleDeleteGrammarRule(ruleId: string) {
+    if (!activeLangId) return;
+    await deleteGrammarRule(ruleId);
+    await refreshLanguageData(activeLangId);
+    showToast(t('Правило удалено из базы'));
   }
 
   async function handleAddTokenToVocab(sentenceId: string, token: SentenceToken) {
@@ -1201,6 +1259,7 @@ export function LanguageWorkspace() {
       onAddTokenToVocab={handleAddTokenToVocab}
       onAddAllTokensToVocab={handleAddAllTokensToVocab}
       onChangeWordStatus={handleChangeWordStatus}
+      onOpenGrammarRule={handleOpenGrammarRule}
       onMoveByOffset={handleMoveSentenceByOffset}
       onDelete={(sentenceId) => {
         const s = sentences.find((item) => item.id === sentenceId);
@@ -1293,7 +1352,12 @@ export function LanguageWorkspace() {
                   {(
                     [
                       { key: 'studio', label: t('Студия'), icon: 'sidebar', count: null },
-                      { key: 'cheatsheet', label: t('Шпаргалка'), icon: 'bookOpen', count: null },
+                      {
+                        key: 'cheatsheet',
+                        label: t('Грамматика'),
+                        icon: 'bookOpen',
+                        count: grammarRules.length > 0 ? grammarRules.length : null,
+                      },
                       { key: 'board', label: t('Слова'), icon: 'kanban', count: words.length },
                       {
                         key: 'sentences',
@@ -1651,7 +1715,7 @@ export function LanguageWorkspace() {
                   ? [
                       {
                         key: 'cheatsheet' as const,
-                        label: t('Шпаргалка'),
+                        label: t('Грамматика'),
                         count: null,
                         dotColor: '#F59E0B',
                       },
@@ -1715,6 +1779,16 @@ export function LanguageWorkspace() {
               isDesktop={isDesktop}
               colors={colors}
               speakingId={speakingId}
+              personalRules={grammarRules}
+              focusRuleKey={grammarFocusRuleKey}
+              onClearFocusRuleKey={() => setGrammarFocusRuleKey(null)}
+              onDeletePersonalRule={(rule) =>
+                setConfirmDelete({
+                  kind: 'grammarRule',
+                  id: rule.id,
+                  label: rule.title,
+                })
+              }
               onSpeak={speak}
             />
           ) : viewMode === 'studio' ? (
@@ -1733,6 +1807,16 @@ export function LanguageWorkspace() {
             isDesktop={isDesktop}
             colors={colors}
             speakingId={speakingId}
+            personalRules={grammarRules}
+            focusRuleKey={grammarFocusRuleKey}
+            onClearFocusRuleKey={() => setGrammarFocusRuleKey(null)}
+            onDeletePersonalRule={(rule) =>
+              setConfirmDelete({
+                kind: 'grammarRule',
+                id: rule.id,
+                label: rule.title,
+              })
+            }
             onSpeak={speak}
           />
         ) : mobileTab === 'sentences' ? (
@@ -1839,7 +1923,7 @@ export function LanguageWorkspace() {
           {(
             [
               { key: 'studio', label: t('Студия'), desc: t('Словарь и читатель') },
-              { key: 'cheatsheet', label: t('Шпаргалка'), desc: t('Все правила A1–C1') },
+              { key: 'cheatsheet', label: t('Грамматика'), desc: t('База знаний и справочник A1–C1') },
               { key: 'board', label: t('Слова'), desc: t('Канбан словаря') },
               { key: 'sentences', label: t('Предложения'), desc: t('Разбор текстов') },
             ] as const
@@ -1960,7 +2044,9 @@ export function LanguageWorkspace() {
             ? t('Удалить слово?')
             : confirmDelete?.kind === 'sentence'
               ? t('Удалить предложение?')
-              : t('Удалить язык?')
+              : confirmDelete?.kind === 'grammarRule'
+                ? t('Удалить правило из базы?')
+                : t('Удалить язык?')
         }
         message={confirmDelete?.label || undefined}
         onCancel={() => setConfirmDelete(null)}
@@ -1972,6 +2058,8 @@ export function LanguageWorkspace() {
             await handleDeleteWord(target.id);
           } else if (target.kind === 'sentence') {
             await handleDeleteSentence(target.id);
+          } else if (target.kind === 'grammarRule') {
+            await handleDeleteGrammarRule(target.id);
           } else {
             await handleDeleteLanguage(target.id);
           }

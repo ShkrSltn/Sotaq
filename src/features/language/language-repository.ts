@@ -406,3 +406,52 @@ export async function saveLanguagePrefs(enabledTabs: LanguageTabKey[]): Promise<
   });
   return res.enabledTabs;
 }
+
+export async function listGrammarRules(
+  languageId: string,
+): Promise<import('@/features/language/types').GrammarKnowledgeRuleRecord[]> {
+  const res = await apiClient.get<{
+    rules: import('@/features/language/types').GrammarKnowledgeRuleRecord[];
+  }>(`/language/languages/${encodeURIComponent(languageId)}/grammar-rules`);
+  return res.rules;
+}
+
+export async function mergeGrammarRulesFromSentence(
+  languageId: string,
+  payload: {
+    sentenceId?: string;
+    sentenceText: string;
+    sentenceTranslation?: string;
+    rules: import('@/services/ai/language-ai').SentenceGrammarRule[];
+  },
+): Promise<{ addedCount: number; updatedCount: number }> {
+  const validRules = payload.rules
+    .filter((r) => r.title.trim().length > 0)
+    .map((r) => ({
+      ruleKey: r.ruleKey || r.title.toLowerCase().replace(/[^a-z0-9_]+/g, '_'),
+      level: r.level ?? 'A1',
+      title: r.title,
+      summary: r.summary ?? '',
+      explanation: r.explanation ?? '',
+      formula: r.formula ?? '',
+      isExisting: Boolean(r.isExisting),
+    }));
+
+  if (validRules.length === 0) {
+    return { addedCount: 0, updatedCount: 0 };
+  }
+
+  return apiClient.post<{ addedCount: number; updatedCount: number }>(
+    `/language/languages/${encodeURIComponent(languageId)}/grammar-rules/merge`,
+    {
+      sentenceId: payload.sentenceId,
+      sentenceText: payload.sentenceText,
+      sentenceTranslation: payload.sentenceTranslation ?? '',
+      rules: validRules,
+    },
+  );
+}
+
+export async function deleteGrammarRule(ruleId: string): Promise<void> {
+  await apiClient.delete(`/language/grammar-rules/${encodeURIComponent(ruleId)}`);
+}

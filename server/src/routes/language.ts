@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { db } from '../db/index.js';
 import {
   analyzedSentences,
+  languageGrammarRules,
   languageLessonProgress,
   languages,
   languageUserPrefs,
@@ -939,5 +940,211 @@ languageRouter.put(
     return c.json({ enabledTabs: unique });
   },
 );
+
+// --- Personal Grammar Knowledge Base (A1-C1, deduplicated per language) ---
+const CEFR_LEVEL_RANK: Record<string, number> = {
+  A1: 1,
+  A2: 2,
+  B1: 3,
+  B2: 4,
+  C1: 5,
+};
+
+type StoredGrammarExample = {
+  sentence: string;
+  translation: string;
+  sentenceId?: string;
+};
+
+function parseGrammarExamples(raw: string | undefined | null): StoredGrammarExample[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item): item is StoredGrammarExample =>
+          Boolean(item) && typeof item.sentence === 'string' && item.sentence.trim().length > 0,
+      );
+    }
+  } catch {
+    // ignore malformed json
+  }
+  return [];
+}
+
+function normalizeRuleKey(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned.slice(0, 80) || 'rule_general';
+}
+
+languageRouter.get('/languages/:languageId/grammar-rules', async (c) => {
+  const user = c.get('user');
+  const languageId = c.req.param('languageId');
+  if (!(await assertLanguageOwner(languageId, user.id))) {
+    return apiError(c, 'Язык не найден', 404);
+  }
+  const rows = await db
+    .select()
+    .from(languageGrammarRules)
+    .where(
+      and(
+        eq(languageGrammarRules.userId, user.id),
+        eq(languageGrammarRules.languageId, languageId),
+      ),
+    )
+    .orderBy(desc(languageGrammarRules.updatedAt));
+
+  rows.sort((a, b) => {
+    const ra = CEFR_LEVEL_RANK[a.level] ?? 9;
+    const rb = CEFR_LEVEL_RANK[b.level] ?? 9;
+    if (ra !== rb) return ra - rb;
+    return b.updatedAt.localeCompare(a.updatedAt);
+  });
+
+  return c.json({
+    rules: rows.map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      languageId: row.languageId,
+      ruleKey: row.ruleKey,
+      level: row.level,
+      title: row.title,
+      summary: row.summary,
+      explanation: row.explanation,
+      formula: row.formula,
+      examples: parseGrammarExamples(row.examplesJson),
+      occurrences: row.occurrences,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    })),
+  });
+});
+
+languageRouter.post(
+  '/languages/:languageId/grammar-rules/merge',
+  zValidator(
+    'json',
+    z.object({
+      sentenceId: z.string().optional(),
+      sentenceText: z.string().min(1),
+      sentenceTranslation: z.string().optional(),
+      rules: z.array(
+        z.object({
+          ruleKey: z.string().min(1).max(100),
+          level: z.enum(['A1', 'A2', 'B1', 'B2', 'C1']).optional(),
+          title: z.string().min(1).max(200),
+          summary: z.string().max(400).optional(),
+          explanation: z.string().max(4000).optional(),
+          formula: z.string().max(400).optional(),
+          isExisting: z.boolean().optional(),
+        }),
+      ),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const languageId = c.req.param('languageId');
+    if (!(await assertLanguageOwner(languageId, user.id))) {
+      return apiError(c, 'Язык не найден', 404);
+    }
+    const body = c.req.valid('json');
+    const ts = nowIso();
+    let addedCount = 0;
+    let updatedCount = 0;
+
+    const newExample: StoredGrammarExample = {
+      sentence: body.sentenceText.trim(),
+      translation: (body.sentenceTranslation ?? '').trim(),
+      ...(body.sentenceId ? { sentenceId: body.sentenceId } : {}),
+    };
+
+    const seenKeys = new Set<string>();
+    for (const incoming of body.rules) {
+      const ruleKey = normalizeRuleKey(incoming.ruleKey);
+      if (seenKeys.has(ruleKey)) continue;
+      seenKeys.add(ruleKey);
+
+      const [existing] = await db
+        .select()
+        .from(languageGrammarRules)
+        .where(
+          and(
+            eq(languageGrammarRules.userId, user.id),
+            eq(languageGrammarRules.languageId, languageId),
+            eq(languageGrammarRules.ruleKey, ruleKey),
+          ),
+        )
+        .limit(1);
+
+      if (existing) {
+        const prevExamples = parseGrammarExamples(existing.examplesJson);
+        const alreadyHas = prevExamples.some(
+          (ex) => ex.sentence.trim().toLowerCase() === newExample.sentence.toLowerCase(),
+        );
+        const nextExamples = alreadyHas
+          ? prevExamples
+          : [newExample, ...prevExamples].slice(0, 8);
+
+        await db
+          .update(languageGrammarRules)
+          .set({
+            occurrences: existing.occurrences + 1,
+            examplesJson: JSON.stringify(nextExamples),
+            explanation:
+              existing.explanation.trim().length > 0
+                ? existing.explanation
+                : (incoming.explanation?.trim() ?? ''),
+            summary:
+              existing.summary.trim().length > 0
+                ? existing.summary
+                : (incoming.summary?.trim() ?? ''),
+            formula:
+              existing.formula.trim().length > 0
+                ? existing.formula
+                : (incoming.formula?.trim() ?? ''),
+            updatedAt: ts,
+          })
+          .where(eq(languageGrammarRules.id, existing.id));
+        updatedCount += 1;
+      } else {
+        await db.insert(languageGrammarRules).values({
+          id: createId(),
+          userId: user.id,
+          languageId,
+          ruleKey,
+          level: incoming.level ?? 'A1',
+          title: incoming.title.trim(),
+          summary: (incoming.summary ?? '').trim(),
+          explanation: (incoming.explanation ?? '').trim(),
+          formula: (incoming.formula ?? '').trim(),
+          examplesJson: JSON.stringify([newExample]),
+          occurrences: 1,
+          createdAt: ts,
+          updatedAt: ts,
+        });
+        addedCount += 1;
+      }
+    }
+
+    return c.json({ addedCount, updatedCount });
+  },
+);
+
+languageRouter.delete('/grammar-rules/:id', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  const [deleted] = await db
+    .delete(languageGrammarRules)
+    .where(and(eq(languageGrammarRules.id, id), eq(languageGrammarRules.userId, user.id)))
+    .returning();
+  if (!deleted) {
+    return apiError(c, 'Правило не найдено', 404);
+  }
+  return c.json({ ok: true });
+});
 
 export { languageRouter };

@@ -16,6 +16,7 @@ import {
 } from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { CHEATSHEET_LEVEL_META } from '@/features/language/cheatsheet';
 import {
   type AnalyzedSentenceRecord,
   VOCAB_STATUS_META,
@@ -41,6 +42,7 @@ type Props = {
   onSpeak: (id: string, text: string, langCode: string, rate?: number) => void;
   onAddTokenToVocab: (sentenceId: string, token: SentenceToken) => void;
   onChangeWordStatus?: (word: VocabWordRecord, nextStatus: VocabStatus) => void;
+  onOpenGrammarRule?: (ruleKey: string) => void;
   onDeleteSentence: (sentenceId: string) => void;
 };
 
@@ -54,6 +56,7 @@ export function InteractiveReaderView({
   onSpeak,
   onAddTokenToVocab,
   onChangeWordStatus,
+  onOpenGrammarRule,
   onDeleteSentence,
 }: Props) {
   useLocale();
@@ -516,12 +519,50 @@ export function InteractiveReaderView({
                 {activeSentence.grammarSummary}
               </Text>
             ) : null}
-            {activeSentence.rules.map((r, i) => (
-              <View key={i} style={styles.ruleItem}>
-                <Text style={[styles.ruleTitle, { color: colors.text }]}>{r.title}</Text>
-                <Text style={[styles.ruleDesc, { color: colors.muted }]}>{r.explanation}</Text>
+            {activeSentence.rules.length > 0 ? (
+              <View style={styles.ruleLinksWrap}>
+                <Text style={[styles.ruleLinksHint, { color: colors.muted }]}>
+                  {t('Правила в базе знаний:')}
+                </Text>
+                {activeSentence.rules.map((r, i) => {
+                  const lvlColor = r.level
+                    ? CHEATSHEET_LEVEL_META[r.level]?.color ?? colors.modules.language
+                    : colors.modules.language;
+                  const canJump = Boolean(r.ruleKey && onOpenGrammarRule);
+                  return (
+                    <Pressable
+                      key={`${r.ruleKey ?? r.title}-${i}`}
+                      disabled={!canJump}
+                      onPress={() => {
+                        if (r.ruleKey && onOpenGrammarRule) {
+                          onOpenGrammarRule(r.ruleKey);
+                        }
+                      }}
+                      style={({ hovered }: { hovered?: boolean }) => [
+                        styles.ruleLinkRow,
+                        {
+                          backgroundColor:
+                            canJump && hovered ? colors.surfaceActive : colors.surfaceSubtle,
+                        },
+                      ]}>
+                      {r.level ? (
+                        <Text style={[styles.ruleLinkLevel, { color: lvlColor }]}>
+                          {r.level}
+                        </Text>
+                      ) : null}
+                      <Text
+                        style={[styles.ruleLinkTitle, { color: colors.text }]}
+                        numberOfLines={1}>
+                        {r.title}
+                      </Text>
+                      {canJump ? (
+                        <AppIcon name="chevronRight" size={13} color={colors.muted} />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
               </View>
-            ))}
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -891,24 +932,39 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   extraLabel: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 12.5,
+    fontWeight: '600',
   },
   extraBody: {
     fontSize: 14.5,
-    lineHeight: 21,
+    lineHeight: 22,
   },
-  ruleItem: {
-    marginTop: 4,
-    gap: 2,
+  ruleLinksWrap: {
+    marginTop: 6,
+    gap: 6,
   },
-  ruleTitle: {
-    fontSize: 13,
+  ruleLinksHint: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  ruleLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 9,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  ruleLinkLevel: {
+    fontSize: 12,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
-  ruleDesc: {
-    fontSize: 12.5,
-    lineHeight: 18,
+  ruleLinkTitle: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '600',
   },
   popoverBody: {
     padding: 14,

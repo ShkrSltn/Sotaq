@@ -1,4 +1,30 @@
-import type { SentenceGrammarRule, SentenceToken } from '@/services/ai/language-ai';
+import type {
+  GrammarCefrLevel,
+  SentenceGrammarRule,
+  SentenceToken,
+} from '@/services/ai/language-ai';
+
+export type GrammarKnowledgeExample = {
+  sentence: string;
+  translation: string;
+  sentenceId?: string;
+};
+
+export type GrammarKnowledgeRuleRecord = {
+  id: string;
+  userId: string;
+  languageId: string;
+  ruleKey: string;
+  level: GrammarCefrLevel;
+  title: string;
+  summary: string;
+  explanation: string;
+  formula: string;
+  examples: GrammarKnowledgeExample[];
+  occurrences: number;
+  createdAt: string;
+  updatedAt: string;
+};
 
 export type VocabStatus = 'new' | 'learning' | 'known';
 export type VocabSortMode = 'manual' | 'recent' | 'alpha';

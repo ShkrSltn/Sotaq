@@ -10,6 +10,7 @@ import {
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
+import { CHEATSHEET_LEVEL_META } from '@/features/language/cheatsheet';
 import {
   type AnalyzedSentenceRecord,
   VOCAB_STATUS_META,
@@ -38,6 +39,7 @@ type Props = {
   onSpeak: (id: string, text: string, langCode: string, rate?: number) => void;
   onAddTokenToVocab: (sentenceId: string, token: SentenceToken) => void;
   onAddAllTokensToVocab: (sentenceId: string, tokens: SentenceToken[]) => void;
+  onOpenGrammarRule?: (ruleKey: string) => void;
   onMoveByOffset: (sentenceId: string, delta: -1 | 1) => void;
   onDelete: (sentenceId: string) => void;
   onCopyText: (text: string) => void;
@@ -67,6 +69,7 @@ export function SentenceCardItem({
   onSpeak,
   onAddTokenToVocab,
   onAddAllTokensToVocab,
+  onOpenGrammarRule,
   onMoveByOffset,
   onDelete,
   onCopyText,
@@ -346,34 +349,60 @@ export function SentenceCardItem({
               </View>
             ) : null}
 
-            {/* Grammar rules */}
-            {sentence.rules.length > 0 ? (
-              <View style={styles.subBlock}>
-                <Text style={[styles.subBlockLabel, { color: colors.muted }]}>{t('Правила и грамматика')}</Text>
-                <View style={styles.rulesList}>
-                  {sentence.rules.map((rule, idx) => (
-                    <View
-                      key={`${sentence.id}-rule-${idx}`}
-                      style={[
-                        styles.ruleBox,
-                        { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                      ]}>
-                      <Text style={[styles.ruleTitle, { color: colors.text }]}>{rule.title}</Text>
-                      <Text style={[styles.ruleDesc, { color: colors.muted }]}>
-                        {rule.explanation}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
+            {/* Short 1-paragraph summary */}
+            {sentence.grammarSummary ? (
+              <View style={[styles.summaryBox, { backgroundColor: colors.surfaceSubtle }]}>
+                <Text style={[styles.summaryText, { color: colors.text }]}>
+                  {sentence.grammarSummary}
+                </Text>
               </View>
             ) : null}
 
-            {/* Summary */}
-            {sentence.grammarSummary ? (
-              <View style={[styles.summaryBox, { backgroundColor: colors.surfaceSubtle }]}>
-                <Text style={[styles.summaryText, { color: colors.muted }]}>
-                  {sentence.grammarSummary}
+            {/* Compact links to Grammar Knowledge Base */}
+            {sentence.rules.length > 0 ? (
+              <View style={styles.subBlock}>
+                <Text style={[styles.subBlockLabel, { color: colors.muted }]}>
+                  {t('Правила в базе знаний:')}
                 </Text>
+                <View style={styles.rulesList}>
+                  {sentence.rules.map((rule, idx) => {
+                    const lvlColor = rule.level
+                      ? CHEATSHEET_LEVEL_META[rule.level]?.color ?? colors.modules.language
+                      : colors.modules.language;
+                    const canJump = Boolean(rule.ruleKey && onOpenGrammarRule);
+                    return (
+                      <Pressable
+                        key={`${sentence.id}-rule-${idx}`}
+                        disabled={!canJump}
+                        onPress={() => {
+                          if (rule.ruleKey && onOpenGrammarRule) {
+                            onOpenGrammarRule(rule.ruleKey);
+                          }
+                        }}
+                        style={({ hovered: rowHover }: { hovered?: boolean }) => [
+                          styles.ruleLinkRow,
+                          {
+                            backgroundColor:
+                              canJump && rowHover ? colors.surfaceActive : colors.surfaceSubtle,
+                          },
+                        ]}>
+                        {rule.level ? (
+                          <Text style={[styles.ruleLinkLevel, { color: lvlColor }]}>
+                            {rule.level}
+                          </Text>
+                        ) : null}
+                        <Text
+                          style={[styles.ruleTitle, { color: colors.text }]}
+                          numberOfLines={1}>
+                          {rule.title}
+                        </Text>
+                        {canJump ? (
+                          <AppIcon name="chevronRight" size={13} color={colors.muted} />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
             ) : null}
           </>
@@ -671,19 +700,24 @@ const styles = StyleSheet.create({
   rulesList: {
     gap: 8,
   },
-  ruleBox: {
-    borderRadius: 11,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 11,
-    gap: 4,
+  ruleLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  ruleLinkLevel: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   ruleTitle: {
+    flex: 1,
     fontSize: 13,
-    fontWeight: '700',
-  },
-  ruleDesc: {
-    fontSize: 13,
-    lineHeight: 19,
+    fontWeight: '600',
   },
   summaryBox: {
     borderRadius: 10,

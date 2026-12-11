@@ -20,7 +20,10 @@ import {
   type CheatSheetTopic,
   getCheatSheetForLanguage,
 } from '@/features/language/cheatsheet';
-import type { LanguageRecord } from '@/features/language/types';
+import type {
+  GrammarKnowledgeRuleRecord,
+  LanguageRecord,
+} from '@/features/language/types';
 import { t, useLocale } from '@/i18n';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
 
@@ -58,11 +61,17 @@ function RichText({
   );
 }
 
+type SourceMode = 'personal' | 'reference';
+
 type Props = {
   language: LanguageRecord;
   isDesktop: boolean;
   colors: ThemeColors;
   speakingId: string | null;
+  personalRules?: GrammarKnowledgeRuleRecord[];
+  focusRuleKey?: string | null;
+  onClearFocusRuleKey?: () => void;
+  onDeletePersonalRule?: (rule: GrammarKnowledgeRuleRecord) => void;
   onSpeak: (id: string, text: string, langCode: string, rate?: number) => void;
 };
 
@@ -71,14 +80,51 @@ export function GrammarCheatSheetView({
   isDesktop,
   colors,
   speakingId,
+  personalRules = [],
+  focusRuleKey = null,
+  onClearFocusRuleKey,
+  onDeletePersonalRule,
   onSpeak,
 }: Props) {
   useLocale();
 
-  const topics = useMemo(
+  const referenceTopics = useMemo(
     () => getCheatSheetForLanguage(language.code),
     [language.code],
   );
+
+  const personalTopics = useMemo<CheatSheetTopic[]>(
+    () =>
+      personalRules.map((rule, idx) => ({
+        id: rule.ruleKey,
+        level: rule.level,
+        order: idx + 1,
+        title: rule.title,
+        summary: rule.summary || t('Из ваших разобранных предложений'),
+        formula: rule.formula || undefined,
+        explanation: rule.explanation,
+        examples: rule.examples.map((ex) => ({
+          text: ex.sentence,
+          translation: ex.translation,
+        })),
+      })),
+    [personalRules],
+  );
+
+  const personalRuleByKey = useMemo(() => {
+    const map = new Map<string, GrammarKnowledgeRuleRecord>();
+    for (const rule of personalRules) {
+      map.set(rule.ruleKey, rule);
+    }
+    return map;
+  }, [personalRules]);
+
+  const [sourceMode, setSourceMode] = useState<SourceMode>(() =>
+    personalRules.length > 0 || referenceTopics.length === 0 ? 'personal' : 'reference',
+  );
+  const [prevFocusKey, setPrevFocusKey] = useState<string | null>(focusRuleKey);
+
+  const topics = sourceMode === 'personal' ? personalTopics : referenceTopics;
 
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('ALL');
   const [query, setQuery] = useState('');
@@ -86,6 +132,16 @@ export function GrammarCheatSheetView({
     topics[0]?.id ?? null,
   );
   const [prevLangCode, setPrevLangCode] = useState(language.code);
+
+  if (focusRuleKey && focusRuleKey !== prevFocusKey) {
+    setPrevFocusKey(focusRuleKey);
+    setSourceMode('personal');
+    setLevelFilter('ALL');
+    setQuery('');
+    setActiveTopicId(focusRuleKey);
+  } else if (!focusRuleKey && prevFocusKey !== null) {
+    setPrevFocusKey(null);
+  }
 
   const contentScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const tocScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
@@ -198,6 +254,15 @@ export function GrammarCheatSheetView({
     }
   }, []);
 
+  useEffect(() => {
+    if (!focusRuleKey) return;
+    const timer = setTimeout(() => {
+      jumpToTopic(focusRuleKey);
+      onClearFocusRuleKey?.();
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [focusRuleKey, jumpToTopic, onClearFocusRuleKey]);
+
   const handleContentScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (isProgrammaticScrollRef.current) return;
@@ -235,34 +300,57 @@ export function GrammarCheatSheetView({
     [filteredTopics],
   );
 
-  if (topics.length === 0) {
-    return (
-      <View
-        style={[
-          styles.emptyCard,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}>
-        <AppIcon name="bookOpen" size={28} color={colors.modules.language} />
-        <Text style={[styles.emptyTitle, { color: colors.text }]}>
-          {t('Полная шпаргалка A1–C1 сейчас доступна для Немецкого и Английского')}
-        </Text>
-        <Text style={[styles.emptySub, { color: colors.muted }]}>
-          {t(
-            'Переключитесь на Немецкий (DE) или Английский (EN), чтобы открыть справочник всех правил от A1 до C1.',
-          )}
-        </Text>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.root}>
-      {/* Top Filter Bar: Search + CEFR Level Pills */}
+      {/* Top Filter Bar: Source Mode + Search + CEFR Level Pills */}
       <View
         style={[
           styles.topFilterBar,
           { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
+        <View
+          style={[
+            styles.modeSwitchTrack,
+            { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+          ]}>
+          <Pressable
+            onPress={() => {
+              setSourceMode('personal');
+              setLevelFilter('ALL');
+              setQuery('');
+            }}
+            style={[
+              styles.modeSwitchBtn,
+              sourceMode === 'personal' ? { backgroundColor: colors.surfaceActive } : null,
+            ]}>
+            <Text
+              style={[
+                styles.modeSwitchText,
+                { color: sourceMode === 'personal' ? colors.text : colors.muted },
+              ]}>
+              {t('Моя база')} · {personalRules.length}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setSourceMode('reference');
+              setLevelFilter('ALL');
+              setQuery('');
+            }}
+            style={[
+              styles.modeSwitchBtn,
+              sourceMode === 'reference' ? { backgroundColor: colors.surfaceActive } : null,
+            ]}>
+            <Text
+              style={[
+                styles.modeSwitchText,
+                { color: sourceMode === 'reference' ? colors.text : colors.muted },
+              ]}>
+              {t('Справочник A1–C1')}
+            </Text>
+          </Pressable>
+        </View>
+
         <View
           style={[
             styles.searchWrap,
@@ -444,7 +532,25 @@ export function GrammarCheatSheetView({
           ]}
           contentContainerStyle={styles.cardsContent}
           showsVerticalScrollIndicator={false}>
-          {filteredTopics.length === 0 ? (
+          {topics.length === 0 ? (
+            <View style={styles.emptyCardInner}>
+              <AppIcon name="bookOpen" size={28} color={colors.modules.language} />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                {sourceMode === 'personal'
+                  ? t('Ваша база грамматики пока пуста')
+                  : t('Полная шпаргалка A1–C1 сейчас доступна для Немецкого и Английского')}
+              </Text>
+              <Text style={[styles.emptySub, { color: colors.muted }]}>
+                {sourceMode === 'personal'
+                  ? t(
+                      'Разбирайте предложения в Студии — новые правила будут автоматически собираться сюда по уровням A1–C1 без повторов.',
+                    )
+                  : t(
+                      'Переключитесь на Немецкий (DE) или Английский (EN), чтобы открыть справочник всех правил от A1 до C1.',
+                    )}
+              </Text>
+            </View>
+          ) : filteredTopics.length === 0 ? (
             <View style={styles.noResults}>
               <Text style={[styles.noResultsText, { color: colors.muted }]}>
                 {t('По запросу ничего не найдено')}
@@ -454,6 +560,8 @@ export function GrammarCheatSheetView({
             filteredTopics.map((topic, tIdx) => {
               const lvlMeta = CHEATSHEET_LEVEL_META[topic.level];
               const isLast = tIdx === filteredTopics.length - 1;
+              const personalMeta =
+                sourceMode === 'personal' ? personalRuleByKey.get(topic.id) : undefined;
               return (
                 <View
                   key={topic.id}
@@ -471,13 +579,35 @@ export function GrammarCheatSheetView({
                   ]}>
                   {/* 1. HEADER */}
                   <View style={styles.topicHeaderBlock}>
-                    <View style={styles.topicHeadRow}>
-                      <Text style={[styles.levelTag, { color: lvlMeta.color }]}>
-                        {topic.level} · {topic.order}
-                      </Text>
-                      <Text style={[styles.topicTitle, { color: colors.text }]}>
-                        {topic.title}
-                      </Text>
+                    <View style={styles.topicHeadTopRow}>
+                      <View style={styles.topicHeadRow}>
+                        <Text style={[styles.levelTag, { color: lvlMeta.color }]}>
+                          {topic.level} · {topic.order}
+                        </Text>
+                        <Text style={[styles.topicTitle, { color: colors.text }]}>
+                          {topic.title}
+                        </Text>
+                      </View>
+                      {personalMeta ? (
+                        <View style={styles.personalMetaRight}>
+                          <Text style={[styles.occurrencesText, { color: colors.muted }]}>
+                            {t('{count}×', { count: personalMeta.occurrences })}
+                          </Text>
+                          {onDeletePersonalRule ? (
+                            <Pressable
+                              accessibilityLabel={t('Удалить')}
+                              onPress={() => onDeletePersonalRule(personalMeta)}
+                              style={({ hovered }: { hovered?: boolean }) => [
+                                styles.deleteRuleBtn,
+                                hovered
+                                  ? { backgroundColor: withAlpha(colors.danger, 0.14) }
+                                  : null,
+                              ]}>
+                              <AppIcon name="trash" size={13} color={colors.muted} />
+                            </Pressable>
+                          ) : null}
+                        </View>
+                      ) : null}
                     </View>
                     <Text style={[styles.topicSummary, { color: colors.muted }]}>
                       {topic.summary}
@@ -792,6 +922,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  modeSwitchTrack: {
+    flexDirection: 'row',
+    padding: 3,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 2,
+  },
+  modeSwitchBtn: {
+    paddingHorizontal: 11,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  modeSwitchText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
   searchWrap: {
     flex: 1,
     minWidth: 220,
@@ -902,11 +1052,36 @@ const styles = StyleSheet.create({
   topicHeaderBlock: {
     gap: 6,
   },
+  topicHeadTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
   topicHeadRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'baseline',
     flexWrap: 'wrap',
     gap: 10,
+  },
+  personalMetaRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  occurrencesText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  deleteRuleBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   levelTag: {
     fontSize: 13,
@@ -1111,6 +1286,13 @@ const styles = StyleSheet.create({
   },
   noResultsText: {
     fontSize: 14,
+  },
+  emptyCardInner: {
+    paddingVertical: 56,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
   },
   emptyCard: {
     flex: 1,

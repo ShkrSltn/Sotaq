@@ -523,9 +523,36 @@ export const languageUserPrefs = pgTable('language_user_prefs', {
     .references(() => users.id, { onDelete: 'cascade' }),
   enabledTabsJson: text('enabled_tabs_json')
     .notNull()
-    .default('["studio","curriculum","cheatsheet","board","sentences"]'),
+    .default('["studio","cheatsheet","board","sentences"]'),
   updatedAt: text('updated_at').notNull(),
 });
+
+export const languageGrammarRules = pgTable(
+  'language_grammar_rules',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    languageId: text('language_id')
+      .notNull()
+      .references(() => languages.id, { onDelete: 'cascade' }),
+    ruleKey: text('rule_key').notNull(),
+    level: text('level').notNull().default('A1'),
+    title: text('title').notNull(),
+    summary: text('summary').notNull().default(''),
+    explanation: text('explanation').notNull().default(''),
+    formula: text('formula').notNull().default(''),
+    examplesJson: text('examples_json').notNull().default('[]'),
+    occurrences: integer('occurrences').notNull().default(1),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_language_grammar_rule').on(table.userId, table.languageId, table.ruleKey),
+    index('idx_language_grammar_rules_lang').on(table.userId, table.languageId, table.level),
+  ],
+);
 
 // ============================================================================
 // 8. DYNAMIC ROADMAPS (GOAL TREE)

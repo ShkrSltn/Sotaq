@@ -35,6 +35,7 @@ export type AnalyzeSentenceInput = {
   targetLangCode: string;
   targetLangName: string;
   nativeLangCode: string;
+  languageId?: string;
 };
 
 export type SentenceToken = {
@@ -45,9 +46,16 @@ export type SentenceToken = {
   role: string;
 };
 
+export type GrammarCefrLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
+
 export type SentenceGrammarRule = {
+  ruleKey?: string;
+  level?: GrammarCefrLevel;
   title: string;
+  summary?: string;
   explanation: string;
+  formula?: string;
+  isExisting?: boolean;
 };
 
 export type SentenceAnalysisResult = {

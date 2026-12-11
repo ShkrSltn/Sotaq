@@ -1,31 +1,24 @@
 import { type Href, router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import {
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    useWindowDimensions,
-    View,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
-import Svg, { Circle } from "react-native-svg";
 
 import { AppIcon, type IconName } from "@/components/app-icon";
 import { FadeIn as ContentFade } from "@/components/screen-loader";
-import { useDatabase } from "@/db/provider";
 import { useAuth } from "@/features/auth/auth-context";
 import type { ControllableFeatureKey } from "@/features/auth/types";
 import {
-    type ActiveCinemaBannerState,
-    readActiveCinemaBanner,
+  type ActiveCinemaBannerState,
+  readActiveCinemaBanner,
 } from "@/features/cinema/cinema-api";
-import { useFocus } from "@/features/focus/focus-context";
 import { StatHexTile } from "@/features/home/components/stat-hex-tile";
-import {
-    type HomeDashboardData,
-    loadHomeDashboard,
-} from "@/features/home/home-repository";
 import { FEATURES } from "@/features/registry";
 import { t, useLocale } from "@/i18n";
 import { useThemeColors, withAlpha } from "@/theme/colors";
@@ -37,24 +30,6 @@ function getGreetingByHour(hour: number): string {
   if (hour >= 18 && hour < 23) return t("Добрый вечер");
   return t("Доброй ночи");
 }
-
-const EMPTY_DASHBOARD: HomeDashboardData = {
-  planItems: [],
-  completedTodayItems: [],
-  overdueCount: 0,
-  todayCompletedTasks: 0,
-  todayTotalTasks: 0,
-  defaultTodoListId: null,
-  totalActiveTodos: 0,
-  nextTodoItem: null,
-  kanbanSummary: null,
-  calendarSummary: null,
-  habits: [],
-  recentNotes: [],
-  totalNotesCount: 0,
-  languageSummary: null,
-  roadmapSummary: null,
-};
 
 const DISPLAY_FONT = Platform.select({
   web: '"Unbounded", "Onest", -apple-system, BlinkMacSystemFont, sans-serif',
@@ -81,104 +56,6 @@ const HEX_MODULE_ORDER: readonly ControllableFeatureKey[] = [
   "cinema",
 ];
 
-function CenterRings({
-  size,
-  tasksPct,
-  habitsPct,
-  focusPct,
-  overallPct,
-  tasksColor,
-  habitsColor,
-  focusColor,
-  trackColor,
-  textColor,
-  mutedColor,
-}: {
-  size: number;
-  tasksPct: number;
-  habitsPct: number;
-  focusPct: number;
-  overallPct: number;
-  tasksColor: string;
-  habitsColor: string;
-  focusColor: string;
-  trackColor: string;
-  textColor: string;
-  mutedColor: string;
-}) {
-  const cx = size / 2;
-  const cy = size / 2;
-  const strokeW = size < 110 ? 4.5 : 5.5;
-  const gap = strokeW + 3.5;
-  const outerR = size / 2 - strokeW;
-
-  const rings = [
-    { r: outerR, pct: tasksPct, color: tasksColor },
-    { r: outerR - gap, pct: habitsPct, color: habitsColor },
-    { r: outerR - gap * 2, pct: focusPct, color: focusColor },
-  ];
-
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Svg width={size} height={size}>
-        {rings.map((ring) => (
-          <Circle
-            key={`bg-${ring.r}`}
-            cx={cx}
-            cy={cy}
-            r={ring.r}
-            stroke={trackColor}
-            strokeWidth={strokeW}
-            fill="none"
-          />
-        ))}
-        {rings.map((ring) => {
-          const c = 2 * Math.PI * ring.r;
-          const clamped = Math.max(0, Math.min(100, ring.pct));
-          if (clamped <= 0) return null;
-          return (
-            <Circle
-              key={`fg-${ring.r}`}
-              cx={cx}
-              cy={cy}
-              r={ring.r}
-              stroke={ring.color}
-              strokeWidth={strokeW}
-              strokeLinecap="round"
-              strokeDasharray={`${c} ${c}`}
-              strokeDashoffset={c * (1 - clamped / 100)}
-              fill="none"
-              transform={`rotate(-90 ${cx} ${cy})`}
-            />
-          );
-        })}
-      </Svg>
-      <View style={styles.ringsCenter} pointerEvents="none">
-        <Text
-          style={[
-            styles.ringsPct,
-            { color: textColor, fontSize: size < 110 ? 17 : 22 },
-          ]}
-        >
-          {overallPct}%
-        </Text>
-        <Text style={[styles.ringsSub, { color: mutedColor }]}>
-          {t("день")}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-const cachedHomeByUser = new Map<string, HomeDashboardData>();
-
 type HexSlot = {
   key: string;
   render: (w: number, h: number) => ReactNode;
@@ -187,17 +64,10 @@ type HexSlot = {
 export default function HomeScreen() {
   useLocale();
 
-  const db = useDatabase();
   const colors = useThemeColors();
   const { width: windowWidth } = useWindowDimensions();
   const { user, canAccess } = useAuth();
-  const focus = useFocus();
 
-  const userId = user?.id ?? "";
-  const [data, setData] = useState<HomeDashboardData>(
-    () =>
-      (userId ? cachedHomeByUser.get(userId) : undefined) ?? EMPTY_DASHBOARD,
-  );
   const [containerWidth, setContainerWidth] = useState(0);
   const [activeCinema, setActiveCinema] =
     useState<ActiveCinemaBannerState | null>(() => readActiveCinemaBanner());
@@ -213,36 +83,10 @@ export default function HomeScreen() {
   const canGoals = canAccess("goals");
   const canCinema = canAccess("cinema");
 
-  const refreshHome = useCallback(async () => {
-    if (!userId) {
-      setData(EMPTY_DASHBOARD);
-      return;
-    }
-    try {
-      const next = await loadHomeDashboard(db, userId, {
-        todos: false,
-        kanban: canKanban,
-        habits: canHabits,
-        notes: false,
-        language: false,
-        calendar: false,
-        roadmap: false,
-      });
-      cachedHomeByUser.set(userId, next);
-      setData(next);
-    } catch {
-      // Keep cached/fallback ring state without blocking navigation
-    }
-  }, [db, userId, canKanban, canHabits]);
-
-  const refreshFocusStats = focus.refreshStats;
-
   useFocusEffect(
     useCallback(() => {
-      void refreshHome();
-      refreshFocusStats();
       setActiveCinema(readActiveCinemaBanner());
-    }, [refreshHome, refreshFocusStats]),
+    }, []),
   );
 
   const todayDate = useMemo(() => new Date(), []);
@@ -253,31 +97,6 @@ export default function HomeScreen() {
     () => new Map(FEATURES.map((f) => [f.key, f])),
     [],
   );
-
-  const doneHabits = data.habits.filter((h) => h.completedToday).length;
-  const totalHabits = data.habits.length;
-
-  const tasksPct =
-    data.todayTotalTasks > 0
-      ? Math.round((data.todayCompletedTasks / data.todayTotalTasks) * 100)
-      : 0;
-  const habitsPct =
-    totalHabits > 0 ? Math.round((doneHabits / totalHabits) * 100) : 0;
-  const focusGoalMin = Math.max(1, focus.settings.dailyGoalMinutes || 100);
-  const focusPct = Math.min(
-    100,
-    Math.round((focus.stats.todayMinutes / focusGoalMin) * 100),
-  );
-
-  const ringInputs = [
-    canKanban && data.todayTotalTasks > 0 ? tasksPct : null,
-    canHabits && totalHabits > 0 ? habitsPct : null,
-    canFocus ? focusPct : null,
-  ].filter((v): v is number => v !== null);
-  const overallPct =
-    ringInputs.length > 0
-      ? Math.round(ringInputs.reduce((a, b) => a + b, 0) / ringInputs.length)
-      : 0;
 
   const effectiveW = containerWidth > 0 ? containerWidth : windowWidth;
   const isCompact = effectiveW < 640;
@@ -342,10 +161,10 @@ export default function HomeScreen() {
       };
     });
 
-    const centerRingsSlot: HexSlot = {
-      key: "__center_pulse__",
+    const centerBrandSlot: HexSlot = {
+      key: "__center_brand__",
       render: (w, h) => {
-        const ringSize = Math.round(Math.min(w, h) * 0.56);
+        const brandSize = w >= 195 ? 21 : w >= 162 ? 18 : 16;
         return (
           <StatHexTile
             width={w}
@@ -354,54 +173,29 @@ export default function HomeScreen() {
             colors={colors}
             isCenter
           >
-            <Text style={[styles.centerLabel, { color: colors.muted }]}>
-              SOTAQ
-            </Text>
-            <CenterRings
-              size={ringSize}
-              tasksPct={tasksPct}
-              habitsPct={habitsPct}
-              focusPct={focusPct}
-              overallPct={overallPct}
-              tasksColor={colors.modules.todos}
-              habitsColor={colors.modules.habits}
-              focusColor={colors.modules.focus}
-              trackColor={colors.surface}
-              textColor={colors.text}
-              mutedColor={colors.muted}
-            />
-            <View style={styles.centerLegendDots}>
-              <View
+            <View style={styles.brandCenter}>
+              <Text
                 style={[
-                  styles.tinyDot,
-                  { backgroundColor: colors.modules.todos },
+                  styles.brandWordmark,
+                  { color: colors.text, fontSize: brandSize },
                 ]}
-              />
-              <View
-                style={[
-                  styles.tinyDot,
-                  { backgroundColor: colors.modules.habits },
-                ]}
-              />
-              <View
-                style={[
-                  styles.tinyDot,
-                  { backgroundColor: colors.modules.focus },
-                ]}
-              />
+                numberOfLines={1}
+              >
+                SOTAQ
+              </Text>
             </View>
           </StatHexTile>
         );
       },
     };
 
-    if (isCompact) {
-      return [centerRingsSlot, ...moduleSlots];
-    }
-    const centerIdx = Math.min(4, Math.floor(moduleSlots.length / 2));
+    const centerIdx = isCompact
+      ? Math.floor(moduleSlots.length / 2)
+      : Math.min(4, Math.floor(moduleSlots.length / 2));
+
     return [
       ...moduleSlots.slice(0, centerIdx),
-      centerRingsSlot,
+      centerBrandSlot,
       ...moduleSlots.slice(centerIdx),
     ];
   }, [
@@ -417,14 +211,10 @@ export default function HomeScreen() {
     canCinema,
     featureMap,
     colors,
-    habitsPct,
-    tasksPct,
-    focusPct,
-    overallPct,
     isCompact,
   ]);
 
-  // Exact symmetric honeycomb geometry (3x3 staggered on desktop, 2-col on mobile)
+  // Symmetric honeycomb geometry (3-col staggered on desktop, 2-col on mobile)
   const cols = isCompact ? 2 : 3;
   const gap = isCompact ? 10 : 14;
   const usableW = Math.max(300, effectiveW - (isCompact ? 24 : 56));
@@ -527,7 +317,7 @@ export default function HomeScreen() {
             </Pressable>
           ) : null}
 
-          {/* Pure Designer Honeycomb Navigation Cluster */}
+          {/* Pure Honeycomb Navigation Cluster */}
           <View style={[styles.stage, { width: stageW, height: stageH }]}>
             {slots.map((slot, idx) => {
               const row = Math.floor(idx / cols);
@@ -604,39 +394,17 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     textAlign: "center",
   },
-  centerLabel: {
-    fontFamily: DISPLAY_FONT,
-    fontSize: 10.5,
-    fontWeight: "700",
-    letterSpacing: 2.2,
-  },
-  ringsCenter: {
-    position: "absolute",
+  brandCenter: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    width: "100%",
   },
-  ringsPct: {
-    fontFamily: UI_FONT,
-    fontWeight: "800",
-    letterSpacing: -0.6,
-    fontVariant: ["tabular-nums"],
-  },
-  ringsSub: {
-    fontFamily: UI_FONT,
-    fontSize: 9.5,
+  brandWordmark: {
+    fontFamily: DISPLAY_FONT,
     fontWeight: "700",
-    textTransform: "uppercase",
-    letterSpacing: 0.9,
-  },
-  centerLegendDots: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  tinyDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    letterSpacing: 3.2,
+    textAlign: "center",
   },
   cinemaLivePill: {
     flexDirection: "row",

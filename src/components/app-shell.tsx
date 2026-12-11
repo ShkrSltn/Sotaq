@@ -555,9 +555,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   brandTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    letterSpacing: -0.4,
+    fontSize: 19,
+    fontWeight: '800',
+    letterSpacing: -0.5,
   },
   collapseBtn: {
     width: 30,
@@ -596,10 +596,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   sectionCaption: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },

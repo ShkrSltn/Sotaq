@@ -240,8 +240,6 @@ const styles = StyleSheet.create({
   groupCaption: {
     fontSize: 10,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
     paddingHorizontal: 12,
     paddingTop: 6,
     paddingBottom: 4,

@@ -934,8 +934,6 @@ const styles = StyleSheet.create({
   sparkTitle: {
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   sparkScoreNow: {
     fontSize: 13,

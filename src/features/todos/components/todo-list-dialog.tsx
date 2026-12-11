@@ -223,8 +223,6 @@ const styles = StyleSheet.create({
   iconLabel: {
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   iconGrid: {
     flexDirection: 'row',

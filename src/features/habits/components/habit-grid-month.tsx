@@ -567,8 +567,6 @@ const styles = StyleSheet.create({
   monthTitle: {
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
   },
   monthTitleLarge: {
     fontSize: 12,
@@ -607,8 +605,6 @@ const styles = StyleSheet.create({
   },
   weekdayText: {
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   weekdayTextLarge: {
     fontSize: 10,

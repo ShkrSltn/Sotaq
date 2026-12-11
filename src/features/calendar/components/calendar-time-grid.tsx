@@ -909,8 +909,6 @@ const styles = StyleSheet.create({
   weekdayText: {
     fontSize: 10.5,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   dayNumBadge: {
     width: 26,

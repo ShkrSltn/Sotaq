@@ -1810,8 +1810,6 @@ const styles = StyleSheet.create({
   stylePopoverCaption: {
     fontSize: 10,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
     paddingHorizontal: 8,
     paddingTop: 2,
     paddingBottom: 4,

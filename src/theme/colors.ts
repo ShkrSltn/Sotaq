@@ -16,7 +16,7 @@ export const themePalette = {
     surfaceSubtle: '#F6F7F8',
     surfaceActive: '#E7E8EC',
     text: '#16181D',
-    muted: '#7B818C',
+    muted: '#626873',
     line: '#E4E7EC',
     accent: '#16181D',
     accentText: '#F8F9FA',

@@ -612,14 +612,13 @@ export default function HomeScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Minimal Swiss Eyebrow Header */}
           <View style={styles.topHeader}>
-            <Text style={[styles.eyebrow, { color: colors.muted }]}>
-              {dateLabel.toUpperCase()}
-            </Text>
             <Text style={[styles.greeting, { color: colors.text }]}>
               {greeting}
               {user?.displayName ? `, ${user.displayName}` : ""}
+            </Text>
+            <Text style={[styles.dateSubtitle, { color: colors.muted }]}>
+              {dateLabel}
             </Text>
           </View>
 
@@ -699,17 +698,17 @@ const styles = StyleSheet.create({
   },
   topHeader: {
     alignItems: "center",
-    gap: 4,
+    gap: 5,
   },
-  eyebrow: {
-    fontSize: 10.5,
-    fontWeight: "700",
-    letterSpacing: 2,
+  dateSubtitle: {
+    fontSize: 13.5,
+    fontWeight: "500",
+    textAlign: "center",
   },
   greeting: {
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: "700",
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
     textAlign: "center",
   },
   stage: {

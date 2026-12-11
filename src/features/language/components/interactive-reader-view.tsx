@@ -588,8 +588,6 @@ const styles = StyleSheet.create({
   extraLabel: {
     fontSize: 10.5,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
   },
   extraBody: {
     fontSize: 14.5,

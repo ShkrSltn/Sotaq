@@ -380,8 +380,6 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 11.5,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   headerActions: {
     flexDirection: 'row',

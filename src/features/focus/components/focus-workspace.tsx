@@ -1057,8 +1057,6 @@ const styles = StyleSheet.create({
   statsSummaryLabel: {
     fontSize: 11,
     fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   statsSummaryVal: {
     fontSize: 18,
@@ -1114,8 +1112,6 @@ const styles = StyleSheet.create({
   settingLabel: {
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   chipRow: {
     flexDirection: 'row',
@@ -1322,7 +1318,6 @@ const styles = StyleSheet.create({
   gaugeCaption: {
     fontSize: 9,
     fontWeight: '700',
-    textTransform: 'uppercase',
   },
   disciplineInfo: {
     flex: 1,

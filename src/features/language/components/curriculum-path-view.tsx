@@ -1254,8 +1254,6 @@ const styles = StyleSheet.create({
   levelSubtitle: {
     fontSize: 11.5,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
     marginBottom: 10,
     paddingHorizontal: 4,
   },
@@ -1443,7 +1441,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
   },
   tableCell: {
     flex: 1,

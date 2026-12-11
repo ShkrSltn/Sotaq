@@ -1834,7 +1834,7 @@ export function LanguageWorkspace() {
         onClose={() => setTabPrefsOpen(false)}>
         <View style={styles.popoverBody}>
           <Text style={[styles.prefsPopoverTitle, { color: colors.muted }]}>
-            {t('ВКЛАДКИ РАЗДЕЛА')}
+            {t('Вкладки раздела')}
           </Text>
           {(
             [

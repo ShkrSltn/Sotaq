@@ -1484,6 +1484,7 @@ export const en: Record<string, string> = {
   "Не удалось сохранить настройки вкладок": "Could not save tab preferences",
   "Настройки вкладок": "Tab settings",
   "ВКЛАДКИ РАЗДЕЛА": "VISIBLE TABS",
+  "Вкладки раздела": "Visible tabs",
   "Словарь и читатель": "Vocabulary & reader",
   "Цепочка уроков A1–B2": "Step-by-step A1–B2 path",
   "Все правила A1–C1": "All A1–C1 grammar rules",
@@ -1498,4 +1499,10 @@ export const en: Record<string, string> = {
   "Правильно": "Right",
   "ЖИВЫЕ ПРИМЕРЫ": "LIVE EXAMPLES",
   "НА ЧТО ОБРАТИТЬ ВНИМАНИЕ": "WATCH OUT FOR",
+  "Схема": "Pattern",
+  "Главное по пунктам": "Key points",
+  "Таблица": "Table",
+  "Как не ошибиться": "Avoid this mistake",
+  "Примеры": "Examples",
+  "На что обратить внимание": "Watch out for",
 };

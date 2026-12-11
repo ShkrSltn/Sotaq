@@ -1087,16 +1087,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   colHeaderRole: {
     width: 66,
     textAlign: 'center',
     fontSize: 11,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
   },
   matrixRow: {
     flexDirection: 'row',

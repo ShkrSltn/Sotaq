@@ -1583,6 +1583,7 @@ export const tr: Record<string, string> = {
   "Не удалось сохранить настройки вкладок": "Sekme ayarları kaydedilemedi",
   "Настройки вкладок": "Sekme ayarları",
   "ВКЛАДКИ РАЗДЕЛА": "GÖRÜNÜR SEKMELER",
+  "Вкладки раздела": "Görünür sekmeler",
   "Словарь и читатель": "Sözlük ve okuyucu",
   "Цепочка уроков A1–B2": "Adım adım A1–B2 programı",
   "Все правила A1–C1": "Tüm A1–C1 dilbilgisi kuralları",
@@ -1597,4 +1598,10 @@ export const tr: Record<string, string> = {
   "Правильно": "Doğru",
   "ЖИВЫЕ ПРИМЕРЫ": "CANLI ÖRNEKLER",
   "НА ЧТО ОБРАТИТЬ ВНИМАНИЕ": "DİKKAT EDİLECEKLER",
+  "Схема": "Şema",
+  "Главное по пунктам": "Önemli noktalar",
+  "Таблица": "Tablo",
+  "Как не ошибиться": "Hata yapma",
+  "Примеры": "Örnekler",
+  "На что обратить внимание": "Dikkat edilecekler",
 };

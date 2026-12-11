@@ -1422,4 +1422,8 @@ export const en: Record<string, string> = {
   "Камера и микрофон выключены. Если вышли случайно — можно вернуться по той же ссылке.": "Camera and mic are off. If you left by accident, you can rejoin with the same link.",
   "Вернуться в зал": "Rejoin room",
   "На главную Sotaq": "Go to Sotaq home",
+  "Слово или фраза на «{name}» или любом языке — ИИ переведёт и разберёт…": "Type a word or sentence in “{name}” or any language — AI will translate & analyze…",
+  "Уже есть в словаре: {word}": "Already in vocabulary: {word}",
+  "Переведено и добавлено: {word}": "Translated and added: {word}",
+  "Переведено на «{lang}» и разобрано": "Translated to “{lang}” and analyzed",
 };

@@ -48,9 +48,14 @@ export function InteractiveReaderView({
 }: Props) {
   useLocale();
 
-  const [selectedSentenceId, setSelectedSentenceId] = useState<string | null>(
-    sentences[0]?.id ?? null,
-  );
+  const topSentenceId = sentences[0]?.id ?? null;
+  const [prevTopSentenceId, setPrevTopSentenceId] = useState<string | null>(topSentenceId);
+  const [selectedSentenceId, setSelectedSentenceId] = useState<string | null>(topSentenceId);
+
+  if (topSentenceId !== prevTopSentenceId) {
+    setPrevTopSentenceId(topSentenceId);
+    setSelectedSentenceId(topSentenceId);
+  }
   const [showTranslation, setShowTranslation] = useState(false);
   const [showGrammar, setShowGrammar] = useState(false);
 

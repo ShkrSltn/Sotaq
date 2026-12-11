@@ -205,6 +205,7 @@ aiRouter.post(
     try {
       const data = await callOpenAiJson<{
         term?: string;
+        wasTranslatedFromInput?: boolean;
         reading?: string;
         partOfSpeech?: string;
         translation?: string;
@@ -213,13 +214,28 @@ aiRouter.post(
       }>({
         apiKey: cfg.apiKey,
         model: cfg.model,
-        systemPrompt: `You are a concise, expert language tutor. Return ONLY a JSON object with keys:
-"term" (string), "reading" (phonetic/pronunciation string, or empty), "partOfSpeech" (string in ${input.nativeLangCode}), "translation" (natural translation in ${input.nativeLangCode}), "explanation" (clear usage nuances in ${input.nativeLangCode}, 1-3 sentences), "examples" (array of 2-3 objects each with "sentence" in ${input.targetLangName}, "translation" in ${input.nativeLangCode}, "note" short context note in ${input.nativeLangCode}).`,
-        userPrompt: `Analyze the word or phrase "${input.term}" in ${input.targetLangName} (${input.targetLangCode}) for a learner whose native language is ${input.nativeLangCode}.`,
+        systemPrompt: `You are a concise, expert language tutor helping a learner study ${input.targetLangName} (${input.targetLangCode}).
+The learner may type a word or short phrase EITHER in ${input.targetLangName} OR in ANY other language they prefer (for example ${input.nativeLangCode}, Russian, English, Turkish, etc.) when they do not yet know how to say it in ${input.targetLangName}.
+
+CRITICAL RULES:
+1. Detect whether the input is already in ${input.targetLangName} (${input.targetLangCode}).
+2. If the input is NOT in ${input.targetLangName}: translate it into the most natural, standard word or expression in ${input.targetLangName} (include the definite article for nouns in languages with grammatical gender like German, e.g. "die Aufgabe"), set "term" to that ${input.targetLangName} word/expression, and set "wasTranslatedFromInput" to true.
+3. If the input IS already in ${input.targetLangName}: keep it in ${input.targetLangName} (cleanly formatted) in "term" and set "wasTranslatedFromInput" to false.
+4. "term" MUST ALWAYS be in ${input.targetLangName}.
+5. "reading" MUST be the phonetic/pronunciation guide (e.g. IPA or reading) of that ${input.targetLangName} "term" (or empty string if not applicable).
+6. "partOfSpeech", "translation", "explanation", and example "translation"/"note" MUST be in ${input.nativeLangCode}.
+7. Every example "sentence" MUST be in ${input.targetLangName} and naturally use the ${input.targetLangName} "term".
+
+Return ONLY a JSON object with keys:
+"term" (string in ${input.targetLangName}), "wasTranslatedFromInput" (boolean), "reading" (string), "partOfSpeech" (string in ${input.nativeLangCode}), "translation" (natural translation in ${input.nativeLangCode}), "explanation" (clear usage nuances in ${input.nativeLangCode}, 1-3 sentences), "examples" (array of 2-3 objects each with "sentence" in ${input.targetLangName}, "translation" in ${input.nativeLangCode}, "note" short context note in ${input.nativeLangCode}).`,
+        userPrompt: `Learner's target language: ${input.targetLangName} (${input.targetLangCode}).
+Learner's native/explanation language: ${input.nativeLangCode}.
+Learner's input (may be in ${input.targetLangName} or any other language): "${input.term}"`,
       });
 
       return c.json({
         term: data.term?.trim() || input.term,
+        wasTranslatedFromInput: Boolean(data.wasTranslatedFromInput),
         reading: data.reading?.trim() ?? '',
         partOfSpeech: data.partOfSpeech?.trim() ?? '',
         translation: data.translation?.trim() ?? '',
@@ -328,6 +344,7 @@ aiRouter.post(
     try {
       const data = await callOpenAiJson<{
         originalText?: string;
+        wasTranslatedFromInput?: boolean;
         translation?: string;
         grammarSummary?: string;
         tokens?: {
@@ -341,14 +358,32 @@ aiRouter.post(
       }>({
         apiKey: cfg.apiKey,
         model: cfg.model,
-        systemPrompt: `You are an expert grammar tutor. Return ONLY a JSON object with keys:
-"originalText" (string), "translation" (natural translation in ${input.nativeLangCode}), "grammarSummary" (concise summary of sentence structure in ${input.nativeLangCode}), "tokens" (array of key words/phrases each with "surface", "lemma", "partOfSpeech", "translation", "role" — all explanations in ${input.nativeLangCode}), "rules" (array of 2-4 grammar rules observed, each with "title" and "explanation" in ${input.nativeLangCode}).`,
-        userPrompt: `Analyze this ${input.targetLangName} sentence for a ${input.nativeLangCode} speaker: "${input.sentence}"`,
+        systemPrompt: `You are an expert language and grammar tutor helping a learner study ${input.targetLangName} (${input.targetLangCode}).
+The learner may type a sentence or short text EITHER in ${input.targetLangName} OR in ANY other language they prefer (for example ${input.nativeLangCode}, Russian, English, Turkish, etc.) because they want to learn how to say it naturally in ${input.targetLangName} and understand its grammar and vocabulary.
+
+CRITICAL RULES:
+1. Detect whether the learner's input is already in ${input.targetLangName} (${input.targetLangCode}).
+2. If the input is NOT in ${input.targetLangName}:
+   - First translate it into natural, idiomatic ${input.targetLangName} and put THAT ${input.targetLangName} sentence in "originalText".
+   - Set "wasTranslatedFromInput" to true.
+   - Put the natural meaning in ${input.nativeLangCode} in "translation".
+3. If the input IS already in ${input.targetLangName}:
+   - Keep it in "originalText", set "wasTranslatedFromInput" to false, and translate it into ${input.nativeLangCode} in "translation".
+4. "originalText" MUST ALWAYS be in ${input.targetLangName}.
+5. "tokens" MUST tokenize the ${input.targetLangName} "originalText" (NOT the source language!). Each token's "surface" and "lemma" MUST be in ${input.targetLangName}, while "partOfSpeech", "translation", and "role" MUST be in ${input.nativeLangCode}.
+6. "grammarSummary" and every item in "rules" ("title", "explanation") MUST explain the grammar of the ${input.targetLangName} "originalText", written in ${input.nativeLangCode}.
+
+Return ONLY a JSON object with keys:
+"originalText" (string in ${input.targetLangName}), "wasTranslatedFromInput" (boolean), "translation" (natural translation in ${input.nativeLangCode}), "grammarSummary" (concise summary of the ${input.targetLangName} sentence structure in ${input.nativeLangCode}), "tokens" (array of words/phrases from "originalText", each with "surface", "lemma", "partOfSpeech", "translation", "role"), "rules" (array of 2-4 grammar rules observed in "originalText", each with "title" and "explanation" in ${input.nativeLangCode}).`,
+        userPrompt: `Learner's target language: ${input.targetLangName} (${input.targetLangCode}).
+Learner's native/explanation language: ${input.nativeLangCode}.
+Learner's input (may be in ${input.targetLangName} or any other language): "${input.sentence}"`,
         maxCompletionTokens: 1800,
       });
 
       return c.json({
         originalText: data.originalText?.trim() || input.sentence,
+        wasTranslatedFromInput: Boolean(data.wasTranslatedFromInput),
         translation: data.translation?.trim() ?? '',
         grammarSummary: data.grammarSummary?.trim() ?? '',
         tokens: Array.isArray(data.tokens)

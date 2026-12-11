@@ -13,6 +13,7 @@ export type GeneratedExample = {
 
 export type WordAnalysisResult = {
   term: string;
+  wasTranslatedFromInput?: boolean;
   reading: string;
   partOfSpeech: string;
   translation: string;
@@ -51,6 +52,7 @@ export type SentenceGrammarRule = {
 
 export type SentenceAnalysisResult = {
   originalText: string;
+  wasTranslatedFromInput?: boolean;
   translation: string;
   grammarSummary: string;
   tokens: SentenceToken[];

@@ -88,7 +88,7 @@ export function SmartLanguageOmnibox({
           if (!next.trim()) setManualOverride(null);
         }}
         onSubmitEditing={handleSubmit}
-        placeholder={t('Введите слово или вставьте предложение на языке «{name}»…', {
+        placeholder={t('Слово или фраза на «{name}» или любом языке — ИИ переведёт и разберёт…', {
           name: languageName,
         })}
         placeholderTextColor={colors.muted}

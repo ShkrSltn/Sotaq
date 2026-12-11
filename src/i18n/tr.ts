@@ -1521,4 +1521,8 @@ export const tr: Record<string, string> = {
   "Камера и микрофон выключены. Если вышли случайно — можно вернуться по той же ссылке.": "Kamera ve mikrofon kapalı. Yanlışlıkla çıktıysanız aynı bağlantıyla dönebilirsiniz.",
   "Вернуться в зал": "Odaya geri dön",
   "На главную Sotaq": "Sotaq ana sayfasına git",
+  "Слово или фраза на «{name}» или любом языке — ИИ переведёт и разберёт…": "“{name}” veya istediğiniz dilde kelime ya da cümle yazın — yapay zeka çevirip çözümler…",
+  "Уже есть в словаре: {word}": "Sözlükte zaten var: {word}",
+  "Переведено и добавлено: {word}": "Çevrildi ve eklendi: {word}",
+  "Переведено на «{lang}» и разобрано": "“{lang}” diline çevrildi ve çözümlendi",
 };

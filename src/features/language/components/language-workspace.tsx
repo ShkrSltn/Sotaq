@@ -531,13 +531,19 @@ export function LanguageWorkspace() {
     }
     setAiBusy('word');
     try {
-      await pushUndoSnapshot(activeLanguage.id);
       const analysis = await aiProvider.analyzeWord({
         term,
         targetLangCode: activeLanguage.code,
         targetLangName: activeLanguage.name,
         nativeLangCode: activeLanguage.nativeLang,
       });
+      const existingTranslated = vocabByNormalizedTerm.get(analysis.term.trim().toLowerCase());
+      if (existingTranslated) {
+        setSelectedWordId(existingTranslated.id);
+        showToast(t('Уже есть в словаре: {word}', { word: existingTranslated.term }));
+        return;
+      }
+      await pushUndoSnapshot(activeLanguage.id);
       await createVocabWord(db, userId, activeLanguage.id, {
         term: analysis.term,
         reading: analysis.reading,
@@ -550,7 +556,11 @@ export function LanguageWorkspace() {
         source: 'ai',
       });
       await refreshLanguageData(activeLanguage.id);
-      showToast(t('Добавлено: {word}', { word: analysis.term }));
+      showToast(
+        analysis.wasTranslatedFromInput
+          ? t('Переведено и добавлено: {word}', { word: analysis.term })
+          : t('Добавлено: {word}', { word: analysis.term }),
+      );
     } finally {
       setAiBusy(null);
     }
@@ -576,7 +586,11 @@ export function LanguageWorkspace() {
       } else if (viewMode === 'board') {
         setViewMode('studio');
       }
-      showToast(t('Предложение разобрано'));
+      showToast(
+        analysis.wasTranslatedFromInput
+          ? t('Переведено на «{lang}» и разобрано', { lang: activeLanguage.name })
+          : t('Предложение разобрано'),
+      );
     } finally {
       setAiBusy(null);
     }

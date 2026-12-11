@@ -492,6 +492,31 @@ export const sentenceWordLinks = pgTable(
   (table) => [index('idx_sentence_word_links_sentence').on(table.sentenceId)],
 );
 
+export const languageLessonProgress = pgTable(
+  'language_lesson_progress',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    languageId: text('language_id')
+      .notNull()
+      .references(() => languages.id, { onDelete: 'cascade' }),
+    lessonKey: text('lesson_key').notNull(),
+    status: text('status').notNull().default('not_started'),
+    practiceScore: integer('practice_score').notNull().default(0),
+    completedAt: text('completed_at'),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_language_lesson_progress').on(
+      table.userId,
+      table.languageId,
+      table.lessonKey,
+    ),
+  ],
+);
+
 // ============================================================================
 // 8. DYNAMIC ROADMAPS (GOAL TREE)
 // ============================================================================

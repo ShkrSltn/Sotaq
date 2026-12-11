@@ -415,6 +415,152 @@ Learner's input (may be in ${input.targetLangName} or any other language): "${in
   },
 );
 
+aiRouter.post(
+  '/language/lesson-practice',
+  requireFeature('language'),
+  aiCallRateLimit,
+  zValidator(
+    'json',
+    z.object({
+      targetLangCode: z.string().trim().min(1).max(20),
+      targetLangName: z.string().trim().min(1).max(60),
+      nativeLangCode: z.string().trim().min(1).max(20),
+      cefrLevel: z.string().trim().min(2).max(4),
+      lessonTitle: z.string().trim().min(1).max(160),
+      grammarFocus: z.string().trim().min(1).max(600),
+      count: z.number().int().min(3).max(6).default(4),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const cfg = await resolveUserAiConfig(user.id);
+    if (!cfg) {
+      return c.json(
+        { error: 'Добавьте OpenAI API-ключ в Настройках, чтобы запускать практику с ИИ.' },
+        400,
+      );
+    }
+
+    const input = c.req.valid('json');
+    try {
+      const data = await callOpenAiJson<{
+        exercises?: {
+          type?: string;
+          prompt?: string;
+          hint?: string;
+          options?: string[];
+          correctAnswer?: string;
+          explanation?: string;
+        }[];
+      }>({
+        apiKey: cfg.apiKey,
+        model: cfg.model,
+        systemPrompt: `You are an expert CEFR ${input.cefrLevel} language tutor for ${input.targetLangName} (${input.targetLangCode}), teaching a learner whose native language is ${input.nativeLangCode}.
+Create ${input.count} crisp, practical exercises strictly focused on the lesson topic "${input.lessonTitle}" (${input.grammarFocus}).
+Mix types:
+- 2 items of type "choice": a ${input.targetLangName} sentence with a "___" gap (and brief ${input.nativeLangCode} translation in "hint"), "options" (array of 4 short choices in ${input.targetLangName}, exactly one matches "correctAnswer"), "explanation" in ${input.nativeLangCode}.
+- ${Math.max(1, input.count - 2)} items of type "translate": a natural everyday sentence in ${input.nativeLangCode} in "prompt" that tests this exact grammar rule, "hint" (1-2 key ${input.targetLangName} words or grammar hint), "options" ([]), "correctAnswer" (the ideal natural ${input.targetLangName} sentence), "explanation" in ${input.nativeLangCode}.
+
+Return ONLY a JSON object with key "exercises": array of objects with keys "type" ("choice" | "translate"), "prompt", "hint", "options" (string[]), "correctAnswer", "explanation".`,
+        userPrompt: `Generate ${input.count} CEFR ${input.cefrLevel} practice exercises for "${input.lessonTitle}" in ${input.targetLangName}.`,
+        maxCompletionTokens: 1600,
+      });
+
+      const exercises = Array.isArray(data.exercises)
+        ? data.exercises
+            .filter(
+              (ex) =>
+                ex &&
+                typeof ex.prompt === 'string' &&
+                ex.prompt.trim().length > 0 &&
+                typeof ex.correctAnswer === 'string' &&
+                ex.correctAnswer.trim().length > 0,
+            )
+            .slice(0, input.count)
+            .map((ex, idx) => ({
+              id: `ex_${idx}_${Date.now()}`,
+              type: ex.type === 'choice' && Array.isArray(ex.options) && ex.options.length >= 2
+                ? ('choice' as const)
+                : ('translate' as const),
+              prompt: ex.prompt!.trim(),
+              hint: ex.hint?.trim() ?? '',
+              options: Array.isArray(ex.options)
+                ? ex.options.filter((o) => typeof o === 'string' && o.trim().length > 0).slice(0, 4)
+                : [],
+              correctAnswer: ex.correctAnswer!.trim(),
+              explanation: ex.explanation?.trim() ?? '',
+            }))
+        : [];
+
+      return c.json({ exercises });
+    } catch (err) {
+      if (err instanceof OpenAiRequestError) {
+        return c.json({ error: err.message }, err.status as 400 | 401 | 429 | 502 | 504);
+      }
+      return c.json({ error: 'Не удалось сгенерировать практику по уроку.' }, 502);
+    }
+  },
+);
+
+aiRouter.post(
+  '/language/check-answer',
+  requireFeature('language'),
+  aiCallRateLimit,
+  zValidator(
+    'json',
+    z.object({
+      targetLangCode: z.string().trim().min(1).max(20),
+      targetLangName: z.string().trim().min(1).max(60),
+      nativeLangCode: z.string().trim().min(1).max(20),
+      lessonTitle: z.string().trim().min(1).max(160),
+      prompt: z.string().trim().min(1).max(500),
+      expectedAnswer: z.string().trim().min(1).max(500),
+      userAnswer: z.string().trim().min(1).max(500),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const cfg = await resolveUserAiConfig(user.id);
+    if (!cfg) {
+      return c.json(
+        { error: 'Добавьте OpenAI API-ключ в Настройках, чтобы проверять ответы с ИИ.' },
+        400,
+      );
+    }
+
+    const input = c.req.valid('json');
+    try {
+      const data = await callOpenAiJson<{
+        isCorrect?: boolean;
+        feedback?: string;
+        idealAnswer?: string;
+      }>({
+        apiKey: cfg.apiKey,
+        model: cfg.model,
+        systemPrompt: `You are a supportive, accurate ${input.targetLangName} tutor checking a learner's answer for lesson "${input.lessonTitle}".
+Accept natural synonyms, valid word-order alternatives, and minor punctuation differences as correct ("isCorrect": true) as long as the grammar rule of the lesson is respected.
+Return ONLY a JSON object with keys:
+"isCorrect" (boolean), "feedback" (concise 1-2 sentence explanation in ${input.nativeLangCode}: praise or clearly explain the exact mistake), "idealAnswer" (the best natural ${input.targetLangName} phrasing).`,
+        userPrompt: `Task (${input.nativeLangCode}): "${input.prompt}"
+Reference answer (${input.targetLangName}): "${input.expectedAnswer}"
+Learner's answer: "${input.userAnswer}"`,
+        maxCompletionTokens: 450,
+      });
+
+      return c.json({
+        isCorrect: Boolean(data.isCorrect),
+        feedback: data.feedback?.trim() ?? '',
+        idealAnswer: data.idealAnswer?.trim() || input.expectedAnswer,
+      });
+    } catch (err) {
+      if (err instanceof OpenAiRequestError) {
+        return c.json({ error: err.message }, err.status as 400 | 401 | 429 | 502 | 504);
+      }
+      return c.json({ error: 'Не удалось проверить ответ.' }, 502);
+    }
+  },
+);
+
 const aiTtsRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 120,

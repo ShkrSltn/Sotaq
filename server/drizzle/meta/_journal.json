@@ -64,6 +64,13 @@
       "when": 1796230000000,
       "tag": "0008_cinema_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797010000000,
+      "tag": "0009_language_curriculum",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { db } from '../db/index.js';
 import {
   analyzedSentences,
+  languageLessonProgress,
   languages,
   sentenceWordLinks,
   vocabExamples,
@@ -775,6 +776,96 @@ languageRouter.post(
     });
 
     return c.json({ ok: true });
+  },
+);
+
+// --- Curriculum Lesson Progress ---
+languageRouter.get('/languages/:languageId/progress', async (c) => {
+  const user = c.get('user');
+  const languageId = c.req.param('languageId');
+  if (!(await assertLanguageOwner(languageId, user.id))) {
+    return apiError(c, 'Язык не найден', 404);
+  }
+  const rows = await db
+    .select()
+    .from(languageLessonProgress)
+    .where(
+      and(
+        eq(languageLessonProgress.userId, user.id),
+        eq(languageLessonProgress.languageId, languageId),
+      ),
+    );
+  return c.json({ progress: rows });
+});
+
+languageRouter.put(
+  '/languages/:languageId/progress/:lessonKey',
+  zValidator(
+    'json',
+    z.object({
+      status: z.enum(['not_started', 'in_progress', 'completed']),
+      practiceScore: z.number().int().min(0).max(100).optional(),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const languageId = c.req.param('languageId');
+    const lessonKey = c.req.param('lessonKey').trim().slice(0, 80);
+    if (!lessonKey) {
+      return apiError(c, 'Укажите ключ урока', 400);
+    }
+    if (!(await assertLanguageOwner(languageId, user.id))) {
+      return apiError(c, 'Язык не найден', 404);
+    }
+    const body = c.req.valid('json');
+    const ts = nowIso();
+    const completedAt = body.status === 'completed' ? ts : null;
+
+    const [existing] = await db
+      .select()
+      .from(languageLessonProgress)
+      .where(
+        and(
+          eq(languageLessonProgress.userId, user.id),
+          eq(languageLessonProgress.languageId, languageId),
+          eq(languageLessonProgress.lessonKey, lessonKey),
+        ),
+      )
+      .limit(1);
+
+    const nextScore =
+      body.practiceScore !== undefined
+        ? Math.max(existing?.practiceScore ?? 0, body.practiceScore)
+        : (existing?.practiceScore ?? 0);
+
+    const [saved] = await db
+      .insert(languageLessonProgress)
+      .values({
+        id: existing?.id ?? createId(),
+        userId: user.id,
+        languageId,
+        lessonKey,
+        status: body.status,
+        practiceScore: nextScore,
+        completedAt: body.status === 'completed' ? (existing?.completedAt ?? completedAt) : null,
+        updatedAt: ts,
+      })
+      .onConflictDoUpdate({
+        target: [
+          languageLessonProgress.userId,
+          languageLessonProgress.languageId,
+          languageLessonProgress.lessonKey,
+        ],
+        set: {
+          status: body.status,
+          practiceScore: nextScore,
+          completedAt: body.status === 'completed' ? (existing?.completedAt ?? completedAt) : null,
+          updatedAt: ts,
+        },
+      })
+      .returning();
+
+    return c.json({ progress: saved });
   },
 );
 

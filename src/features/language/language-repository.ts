@@ -366,3 +366,29 @@ export async function restoreLanguageSnapshot(
     snapshot,
   );
 }
+
+export async function listLessonProgress(
+  languageId: string,
+): Promise<import('@/features/language/curriculum').LessonProgressRecord[]> {
+  const res = await apiClient.get<{
+    progress: import('@/features/language/curriculum').LessonProgressRecord[];
+  }>(`/language/languages/${encodeURIComponent(languageId)}/progress`);
+  return res.progress;
+}
+
+export async function saveLessonProgress(
+  languageId: string,
+  lessonKey: string,
+  patch: {
+    status: import('@/features/language/curriculum').LessonProgressStatus;
+    practiceScore?: number;
+  },
+): Promise<import('@/features/language/curriculum').LessonProgressRecord> {
+  const res = await apiClient.put<{
+    progress: import('@/features/language/curriculum').LessonProgressRecord;
+  }>(
+    `/language/languages/${encodeURIComponent(languageId)}/progress/${encodeURIComponent(lessonKey)}`,
+    patch,
+  );
+  return res.progress;
+}

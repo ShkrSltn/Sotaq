@@ -46,7 +46,6 @@ import {
     createNotePage,
     deleteNotePage,
     duplicateNotePage,
-    ensureDemoNotePages,
     ensureInitialNotes,
     listNotePages,
     loadPageBlocks,
@@ -250,6 +249,8 @@ export function NotesWorkspace() {
   const inputRefs = useRef<Map<string, ComponentRef<typeof TextInput>>>(
     new Map(),
   );
+  const blocksCacheRef = useRef<Map<string, NoteBlockRecord[]>>(new Map());
+  const loadRequestIdRef = useRef(0);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSaveRef = useRef<{
     pageId: string;
@@ -290,8 +291,9 @@ export function NotesWorkspace() {
 
   const scheduleBlocksSave = useCallback(
     (pageId: string, nextBlocks: NoteBlockRecord[], immediate = false) => {
+      blocksCacheRef.current.set(pageId, nextBlocks);
       pendingSaveRef.current = { pageId, blocks: nextBlocks };
-      setSaveState("saving");
+      setSaveState((prev) => (prev === "saving" ? prev : "saving"));
 
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
@@ -299,13 +301,13 @@ export function NotesWorkspace() {
       }
 
       if (immediate) {
-        flushPendingSave();
+        void flushPendingSave();
         return;
       }
 
       saveTimerRef.current = setTimeout(() => {
-        flushPendingSave();
-      }, 280);
+        void flushPendingSave();
+      }, 800);
     },
     [flushPendingSave],
   );
@@ -338,8 +340,7 @@ export function NotesWorkspace() {
     let cancelled = false;
 
     async function init() {
-      await ensureInitialNotes(db, userId);
-      const initialPages = await ensureDemoNotePages(db, userId);
+      const initialPages = await ensureInitialNotes(db, userId);
       if (cancelled) {
         return;
       }
@@ -351,6 +352,7 @@ export function NotesWorkspace() {
       if (firstId) {
         const initialBlocks = await loadPageBlocks(db, firstId);
         if (!cancelled) {
+          blocksCacheRef.current.set(firstId, initialBlocks);
           setActivePageId(firstId);
           setBlocks(initialBlocks);
         }
@@ -412,10 +414,16 @@ export function NotesWorkspace() {
   }
 
   async function selectPage(pageId: string) {
-    await flushPendingSave();
-    const nextBlocks = await loadPageBlocks(db, pageId);
-    setActivePageId(pageId);
-    setBlocks(nextBlocks);
+    if (pageId === activePageId) {
+      setMobileMode("editor");
+      closeAllMenus();
+      return;
+    }
+
+    const reqId = ++loadRequestIdRef.current;
+    const flushPromise = flushPendingSave();
+
+    const cached = blocksCacheRef.current.get(pageId);
     typingBurstRef.current = null;
     syncHistoryMeta(pageId);
     setFocusedBlockId(null);
@@ -425,6 +433,23 @@ export function NotesWorkspace() {
     setCoverPickerOpen(false);
     setConfirmDeletePage(false);
     setMobileMode("editor");
+
+    if (cached) {
+      setActivePageId(pageId);
+      setBlocks(cached);
+    }
+
+    await flushPromise;
+    const nextBlocks = await loadPageBlocks(db, pageId);
+    blocksCacheRef.current.set(pageId, nextBlocks);
+    if (loadRequestIdRef.current !== reqId) {
+      return;
+    }
+    // Only overwrite if user hasn't already started editing this page locally
+    if (pendingSaveRef.current?.pageId !== pageId) {
+      setActivePageId(pageId);
+      setBlocks(nextBlocks);
+    }
   }
 
   async function handleCreatePage(
@@ -439,8 +464,11 @@ export function NotesWorkspace() {
       parentId: parentId ?? null,
       title: initialTitle ?? "",
     });
-    const updatedPages = await listNotePages(db, userId);
-    const createdBlocks = await loadPageBlocks(db, created.id);
+    const [updatedPages, createdBlocks] = await Promise.all([
+      listNotePages(db, userId),
+      loadPageBlocks(db, created.id),
+    ]);
+    blocksCacheRef.current.set(created.id, createdBlocks);
     setPages(updatedPages);
     setActivePageId(created.id);
     setBlocks(createdBlocks);

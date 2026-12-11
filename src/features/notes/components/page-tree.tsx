@@ -1,4 +1,4 @@
-import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, memo, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
@@ -41,7 +41,7 @@ type Props = {
   ) => void;
 };
 
-export function PageTree({
+function PageTreeImpl({
   pages,
   activePageId,
   isDesktop,
@@ -722,6 +722,17 @@ export function PageTree({
     </View>
   );
 }
+
+function arePageTreePropsEqual(prev: Props, next: Props): boolean {
+  return (
+    prev.pages === next.pages &&
+    prev.activePageId === next.activePageId &&
+    prev.isDesktop === next.isDesktop &&
+    prev.colors === next.colors
+  );
+}
+
+export const PageTree = memo(PageTreeImpl, arePageTreePropsEqual);
 
 const styles = StyleSheet.create({
   container: {

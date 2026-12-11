@@ -7,6 +7,7 @@ import { serve } from '@hono/node-server';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
@@ -35,6 +36,7 @@ const app = new Hono();
 const corsOrigin = process.env.CORS_ORIGIN ?? '*';
 
 app.use('*', logger());
+app.use('*', compress());
 app.use('*', secureHeaders());
 app.use(
   '/api/*',
@@ -49,6 +51,7 @@ app.use(
     origin: corsOrigin === '*' ? '*' : corsOrigin.split(',').map((s) => s.trim()),
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization', 'Accept-Language'],
+    maxAge: 86400,
   }),
 );
 

@@ -1,4 +1,4 @@
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -142,7 +142,7 @@ function syncWebTextareaHeight(
   el.style.height = `${measured}px`;
 }
 
-export function BlockRow({
+function BlockRowImpl({
   block,
   index,
   totalBlocks,
@@ -961,6 +961,28 @@ export function BlockRow({
     </WebDragBox>
   );
 }
+
+function areBlockRowPropsEqual(prev: Props, next: Props): boolean {
+  return (
+    prev.block === next.block &&
+    prev.index === next.index &&
+    prev.totalBlocks === next.totalBlocks &&
+    prev.numberedIndex === next.numberedIndex &&
+    prev.canIndent === next.canIndent &&
+    prev.linkedPage === next.linkedPage &&
+    prev.isFocused === next.isFocused &&
+    prev.isContextMenuOpen === next.isContextMenuOpen &&
+    prev.isInsertMenuOpen === next.isInsertMenuOpen &&
+    prev.isDragging === next.isDragging &&
+    prev.isBlockDragActive === next.isBlockDragActive &&
+    prev.dropIndicator === next.dropIndicator &&
+    prev.isDesktop === next.isDesktop &&
+    prev.reorderMode === next.reorderMode &&
+    prev.colors === next.colors
+  );
+}
+
+export const BlockRow = memo(BlockRowImpl, areBlockRowPropsEqual);
 
 const styles = StyleSheet.create({
   outerWrap: {

@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { and, asc, eq, ilike, or } from 'drizzle-orm';
+import { and, asc, eq, ilike, inArray, or } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -89,15 +89,20 @@ notesRouter.get('/search', async (c) => {
   ]);
 
   const idSet = new Set(matchedPages.map((p) => p.id));
-  const userPageIdSet = new Set(userPages.map((p) => p.id));
+  const userPageIds = userPages.map((p) => p.id);
 
-  const matchedBlocks = await db
-    .select({ pageId: noteBlocks.pageId })
-    .from(noteBlocks)
-    .where(or(ilike(noteBlocks.content, pattern), ilike(noteBlocks.toggleBody, pattern)));
+  if (userPageIds.length > 0) {
+    const matchedBlocks = await db
+      .select({ pageId: noteBlocks.pageId })
+      .from(noteBlocks)
+      .where(
+        and(
+          inArray(noteBlocks.pageId, userPageIds),
+          or(ilike(noteBlocks.content, pattern), ilike(noteBlocks.toggleBody, pattern)),
+        ),
+      );
 
-  for (const b of matchedBlocks) {
-    if (userPageIdSet.has(b.pageId)) {
+    for (const b of matchedBlocks) {
       idSet.add(b.pageId);
     }
   }

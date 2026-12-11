@@ -1,5 +1,7 @@
-import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -86,7 +88,25 @@ export function GrammarCheatSheetView({
   const [prevLangCode, setPrevLangCode] = useState(language.code);
 
   const contentScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const tocScrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
   const topicYMapRef = useRef<Record<string, number>>({});
+  const tocGroupYMapRef = useRef<Record<string, number>>({});
+  const tocItemLayoutMapRef = useRef<
+    Record<string, { level: CheatSheetLevel; y: number; height: number }>
+  >({});
+  const tocScrollYRef = useRef(0);
+  const tocViewportHeightRef = useRef(0);
+  const activeTopicIdRef = useRef<string | null>(topics[0]?.id ?? null);
+  const isProgrammaticScrollRef = useRef(false);
+  const programmaticTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (programmaticTimerRef.current) {
+        clearTimeout(programmaticTimerRef.current);
+      }
+    };
+  }, []);
 
   if (language.code !== prevLangCode) {
     setPrevLangCode(language.code);
@@ -131,13 +151,89 @@ export function GrammarCheatSheetView({
     return groups;
   }, [filteredTopics]);
 
-  function jumpToTopic(topicId: string) {
+  const effectiveActiveTopicId = useMemo(() => {
+    if (activeTopicId && filteredTopics.some((item) => item.id === activeTopicId)) {
+      return activeTopicId;
+    }
+    return filteredTopics[0]?.id ?? null;
+  }, [activeTopicId, filteredTopics]);
+
+  useEffect(() => {
+    activeTopicIdRef.current = effectiveActiveTopicId;
+  }, [effectiveActiveTopicId]);
+
+  // Keep the active TOC item visible inside the left navigation rail
+  useEffect(() => {
+    if (!isDesktop || !effectiveActiveTopicId) return;
+    const itemLayout = tocItemLayoutMapRef.current[effectiveActiveTopicId];
+    const viewportH = tocViewportHeightRef.current;
+    if (!itemLayout || viewportH <= 0) return;
+
+    const groupY = tocGroupYMapRef.current[itemLayout.level] ?? 0;
+    const itemTop = groupY + itemLayout.y;
+    const itemBottom = itemTop + itemLayout.height;
+    const viewTop = tocScrollYRef.current;
+    const viewBottom = viewTop + viewportH;
+    const margin = 36;
+
+    if (itemTop - margin < viewTop || itemBottom + margin > viewBottom) {
+      const targetY = Math.max(0, itemTop - viewportH * 0.35);
+      tocScrollRef.current?.scrollTo({ y: targetY, animated: true });
+    }
+  }, [effectiveActiveTopicId, isDesktop]);
+
+  const jumpToTopic = useCallback((topicId: string) => {
+    activeTopicIdRef.current = topicId;
     setActiveTopicId(topicId);
+    isProgrammaticScrollRef.current = true;
+    if (programmaticTimerRef.current) {
+      clearTimeout(programmaticTimerRef.current);
+    }
+    programmaticTimerRef.current = setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 500);
     const y = topicYMapRef.current[topicId];
     if (typeof y === 'number') {
       contentScrollRef.current?.scrollTo({ y: Math.max(0, y - 16), animated: true });
     }
-  }
+  }, []);
+
+  const handleContentScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (isProgrammaticScrollRef.current) return;
+      if (filteredTopics.length === 0) return;
+
+      const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+      const scrollY = contentOffset.y;
+      const viewportH = layoutMeasurement.height;
+      const contentH = contentSize.height;
+
+      // When scrolled to the very bottom, highlight the last visible topic
+      if (contentH > viewportH && scrollY + viewportH >= contentH - 28) {
+        const lastId = filteredTopics[filteredTopics.length - 1]?.id ?? null;
+        if (lastId && lastId !== activeTopicIdRef.current) {
+          activeTopicIdRef.current = lastId;
+          setActiveTopicId(lastId);
+        }
+        return;
+      }
+
+      const probeY = scrollY + 96;
+      let currentId = filteredTopics[0].id;
+      for (const topic of filteredTopics) {
+        const y = topicYMapRef.current[topic.id];
+        if (typeof y === 'number' && y <= probeY) {
+          currentId = topic.id;
+        }
+      }
+
+      if (currentId !== activeTopicIdRef.current) {
+        activeTopicIdRef.current = currentId;
+        setActiveTopicId(currentId);
+      }
+    },
+    [filteredTopics],
+  );
 
   if (topics.length === 0) {
     return (
@@ -261,12 +357,25 @@ export function GrammarCheatSheetView({
               { backgroundColor: colors.surface, borderColor: colors.line },
             ]}>
             <ScrollView
+              ref={tocScrollRef}
+              onLayout={(e) => {
+                tocViewportHeightRef.current = e.nativeEvent.layout.height;
+              }}
+              onScroll={(e) => {
+                tocScrollYRef.current = e.nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={32}
               contentContainerStyle={styles.tocContent}
               showsVerticalScrollIndicator={false}>
               {groupedToc.map((group) => {
                 const meta = CHEATSHEET_LEVEL_META[group.level];
                 return (
-                  <View key={group.level} style={styles.tocGroup}>
+                  <View
+                    key={group.level}
+                    onLayout={(e) => {
+                      tocGroupYMapRef.current[group.level] = e.nativeEvent.layout.y;
+                    }}
+                    style={styles.tocGroup}>
                     <View style={styles.tocGroupHead}>
                       <View
                         style={[styles.tocDot, { backgroundColor: meta.color }]}
@@ -276,24 +385,48 @@ export function GrammarCheatSheetView({
                       </Text>
                     </View>
                     {group.items.map((item) => {
-                      const selected = activeTopicId === item.id;
+                      const selected = effectiveActiveTopicId === item.id;
                       return (
                         <Pressable
                           key={item.id}
+                          onLayout={(e) => {
+                            tocItemLayoutMapRef.current[item.id] = {
+                              level: group.level,
+                              y: e.nativeEvent.layout.y,
+                              height: e.nativeEvent.layout.height,
+                            };
+                          }}
                           onPress={() => jumpToTopic(item.id)}
                           style={({ hovered }: { hovered?: boolean }) => [
                             styles.tocItem,
                             {
                               backgroundColor: selected
-                                ? withAlpha(meta.color, colors.isDark ? 0.16 : 0.1)
+                                ? withAlpha(meta.color, colors.isDark ? 0.14 : 0.09)
                                 : hovered
                                   ? colors.surfaceSubtle
                                   : 'transparent',
+                              borderColor: selected
+                                ? withAlpha(meta.color, colors.isDark ? 0.34 : 0.26)
+                                : 'transparent',
                             },
                           ]}>
-                          <Text style={[styles.tocNum, { color: colors.muted }]}>
-                            {item.order}.
-                          </Text>
+                          <View
+                            style={[
+                              styles.tocNumBadge,
+                              {
+                                backgroundColor: selected
+                                  ? meta.color
+                                  : colors.surfaceSubtle,
+                              },
+                            ]}>
+                            <Text
+                              style={[
+                                styles.tocNum,
+                                { color: selected ? '#FFFFFF' : colors.muted },
+                              ]}>
+                              {item.order}
+                            </Text>
+                          </View>
                           <Text
                             style={[
                               styles.tocItemText,
@@ -315,6 +448,8 @@ export function GrammarCheatSheetView({
 
         <ScrollView
           ref={contentScrollRef}
+          onScroll={handleContentScroll}
+          scrollEventThrottle={32}
           style={[
             styles.cardsPane,
             { backgroundColor: colors.surface, borderColor: colors.line },
@@ -341,7 +476,7 @@ export function GrammarCheatSheetView({
                     {
                       backgroundColor: colors.surfaceSubtle,
                       borderColor:
-                        activeTopicId === topic.id
+                        effectiveActiveTopicId === topic.id
                           ? withAlpha(lvlMeta.color, 0.55)
                           : colors.line,
                     },
@@ -367,19 +502,29 @@ export function GrammarCheatSheetView({
                     </Text>
                   </View>
 
-                  {/* 2. PLAIN HUMAN EXPLANATION (left accent bar) */}
+                  {/* 2. PLAIN HUMAN EXPLANATION */}
                   <View
                     style={[
                       styles.ideaBox,
                       {
-                        backgroundColor: colors.surface,
-                        borderLeftColor: lvlMeta.color,
-                        borderColor: colors.line,
+                        backgroundColor: withAlpha(
+                          lvlMeta.color,
+                          colors.isDark ? 0.07 : 0.045,
+                        ),
+                        borderColor: withAlpha(
+                          lvlMeta.color,
+                          colors.isDark ? 0.24 : 0.18,
+                        ),
                       },
                     ]}>
-                    <Text style={[styles.blockEyebrow, { color: lvlMeta.color }]}>
-                      {t('ПРОСТЫМИ СЛОВАМИ')}
-                    </Text>
+                    <View style={styles.ideaHeader}>
+                      <View
+                        style={[styles.ideaDot, { backgroundColor: lvlMeta.color }]}
+                      />
+                      <Text style={[styles.blockEyebrow, { color: lvlMeta.color }]}>
+                        {t('ПРОСТЫМИ СЛОВАМИ')}
+                      </Text>
+                    </View>
                     <RichText
                       text={topic.explanation}
                       style={[styles.explanationText, { color: colors.text }]}
@@ -776,16 +921,24 @@ const styles = StyleSheet.create({
   },
   tocItem: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 6,
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 8,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  tocNumBadge: {
+    minWidth: 22,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tocNum: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    width: 22,
+    fontSize: 11,
+    fontWeight: '700',
   },
   tocItemText: {
     flex: 1,
@@ -842,10 +995,19 @@ const styles = StyleSheet.create({
   ideaBox: {
     borderRadius: 12,
     borderWidth: 1,
-    borderLeftWidth: 3.5,
     paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 6,
+  },
+  ideaHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  ideaDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 999,
   },
   explanationText: {
     fontSize: 14.5,

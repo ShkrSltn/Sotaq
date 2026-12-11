@@ -3,6 +3,7 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -28,6 +29,7 @@ import { AddLanguageDialog } from '@/features/language/components/add-language-d
 import { CreateWordModal } from '@/features/language/components/create-word-modal';
 import { CurriculumPathView } from '@/features/language/components/curriculum-path-view';
 import { FlashcardStudyModal } from '@/features/language/components/flashcard-study-modal';
+import { GrammarCheatSheetView } from '@/features/language/components/grammar-cheatsheet-view';
 import {
   type LessonProgressRecord,
   type LessonProgressStatus,
@@ -50,7 +52,9 @@ import {
   deleteVocabExample,
   deleteVocabWord,
   ensureDefaultLanguage,
+  getLanguagePrefs,
   getLanguageStats,
+  type LanguageTabKey,
   linkWordToSentence,
   listAnalyzedSentences,
   listLanguages,
@@ -62,6 +66,7 @@ import {
   reorderVocabWords,
   restoreLanguageSnapshot,
   saveAnalyzedSentence,
+  saveLanguagePrefs,
   saveLessonProgress,
   setVocabWordStatus,
   updateLanguage,
@@ -88,12 +93,38 @@ import { useSpeech } from '@/services/speech';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, tStored, useLocale } from '@/i18n';
 
-type LabViewMode = 'studio' | 'curriculum' | 'board' | 'sentences';
-type MobileLabTab = 'new' | 'learning' | 'known' | 'sentences' | 'curriculum';
+type LabViewMode = LanguageTabKey;
+type MobileLabTab = 'new' | 'learning' | 'known' | 'sentences' | 'curriculum' | 'cheatsheet';
+
+const ALL_LANGUAGE_TABS: readonly LanguageTabKey[] = [
+  'studio',
+  'curriculum',
+  'cheatsheet',
+  'board',
+  'sentences',
+] as const;
 
 const SORT_MODES: readonly VocabSortMode[] = ['manual', 'recent', 'alpha'];
 const MAX_HISTORY = 50;
 const DAILY_REVIEW_GOAL = 15;
+
+function readStoredString(key: string): string | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredString(key: string, value: string): void {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function LanguageWorkspace() {
   useLocale();
@@ -120,7 +151,25 @@ export function LanguageWorkspace() {
   }, [lessonProgress]);
   const [loading, setLoading] = useState(true);
 
-  const [viewMode, setViewMode] = useState<LabViewMode>('studio');
+  const [viewMode, setViewModeState] = useState<LabViewMode>(() => {
+    const saved = readStoredString('sotaq_lang_view_mode');
+    if (
+      saved === 'studio' ||
+      saved === 'curriculum' ||
+      saved === 'cheatsheet' ||
+      saved === 'board' ||
+      saved === 'sentences'
+    ) {
+      return saved;
+    }
+    return 'studio';
+  });
+  const [enabledTabs, setEnabledTabs] = useState<LanguageTabKey[]>([...ALL_LANGUAGE_TABS]);
+
+  function setViewMode(next: LabViewMode) {
+    setViewModeState(next);
+    writeStoredString('sotaq_lang_view_mode', next);
+  }
   const [mobileTab, setMobileTab] = useState<MobileLabTab>('new');
   const [studioKnownCollapsed, setStudioKnownCollapsed] = useState(true);
   const [boardKnownCollapsed, setBoardKnownCollapsed] = useState(false);
@@ -153,9 +202,12 @@ export function LanguageWorkspace() {
   const [langMenuAnchor, setLangMenuAnchor] = useState<AnchorRect | null>(null);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [sortMenuAnchor, setSortMenuAnchor] = useState<AnchorRect | null>(null);
+  const [tabPrefsOpen, setTabPrefsOpen] = useState(false);
+  const [tabPrefsAnchor, setTabPrefsAnchor] = useState<AnchorRect | null>(null);
 
   const langMenuBtnRef = useRef<ComponentRef<typeof View>>(null);
   const sortMenuBtnRef = useRef<ComponentRef<typeof View>>(null);
+  const tabPrefsBtnRef = useRef<ComponentRef<typeof View>>(null);
   const sentenceInputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   // Drag-and-drop state
@@ -318,11 +370,24 @@ export function LanguageWorkspace() {
     let cancelled = false;
 
     async function init() {
-      const initialLangs = await ensureDefaultLanguage(db, userId);
+      const [initialLangs, savedTabs] = await Promise.all([
+        ensureDefaultLanguage(db, userId),
+        getLanguagePrefs().catch(() => [...ALL_LANGUAGE_TABS]),
+      ]);
       if (cancelled) {
         return;
       }
-      const firstId = initialLangs[0]?.id ?? null;
+      if (savedTabs.length > 0) {
+        setEnabledTabs(savedTabs);
+        setViewModeState((prev) => (savedTabs.includes(prev) ? prev : savedTabs[0]));
+      }
+      const savedLangId = readStoredString(`sotaq_lang_active_${userId}`);
+      const preferredLang =
+        (savedLangId ? initialLangs.find((l) => l.id === savedLangId) : null) ??
+        initialLangs.find((l) => l.isDefault) ??
+        initialLangs[0] ??
+        null;
+      const firstId = preferredLang?.id ?? null;
       const stats = await getLanguageStats(db, userId);
       if (cancelled) {
         return;
@@ -330,14 +395,16 @@ export function LanguageWorkspace() {
       setLanguages(initialLangs);
       setLangStats(stats);
       if (firstId) {
-        const [initialWords, initialSentences] = await Promise.all([
+        const [initialWords, initialSentences, initialProgress] = await Promise.all([
           listVocabWords(db, userId, firstId),
           listAnalyzedSentences(db, userId, firstId),
+          listLessonProgress(firstId).catch(() => [] as LessonProgressRecord[]),
         ]);
         if (!cancelled) {
           setActiveLangId(firstId);
           setWords(initialWords);
           setSentences(initialSentences);
+          setLessonProgress(initialProgress);
           syncHistoryMeta(firstId);
         }
       }
@@ -467,6 +534,10 @@ export function LanguageWorkspace() {
     setActiveLangId(langId);
     setSelectedWordId(null);
     setSearch('');
+    if (userId) {
+      writeStoredString(`sotaq_lang_active_${userId}`, langId);
+    }
+    void updateLanguage(db, langId, { isDefault: true }).catch(() => {});
     await refreshLanguageData(langId);
     syncHistoryMeta(langId);
   }
@@ -1113,6 +1184,36 @@ export function LanguageWorkspace() {
     }
   }
 
+  async function handleToggleTabPref(tabKey: LanguageTabKey, nextEnabled: boolean) {
+    const currentSet = new Set(enabledTabs);
+    if (nextEnabled) {
+      currentSet.add(tabKey);
+    } else {
+      if (currentSet.size <= 1) {
+        showToast(t('Должна остаться хотя бы одна вкладка'));
+        return;
+      }
+      currentSet.delete(tabKey);
+    }
+    const nextOrdered = ALL_LANGUAGE_TABS.filter((k) => currentSet.has(k));
+    setEnabledTabs(nextOrdered);
+    if (!nextOrdered.includes(viewMode)) {
+      setViewMode(nextOrdered[0]);
+    }
+    if (
+      (mobileTab === 'curriculum' && !currentSet.has('curriculum')) ||
+      (mobileTab === 'cheatsheet' && !currentSet.has('cheatsheet')) ||
+      (mobileTab === 'sentences' && !currentSet.has('sentences'))
+    ) {
+      setMobileTab('new');
+    }
+    try {
+      await saveLanguagePrefs(nextOrdered);
+    } catch {
+      showToast(t('Не удалось сохранить настройки вкладок'));
+    }
+  }
+
   const isSentencesOnly = isDesktop ? viewMode === 'sentences' : mobileTab === 'sentences';
   const knownCollapsed = viewMode === 'studio' ? studioKnownCollapsed : boardKnownCollapsed;
   const toggleKnownCollapsed = () => {
@@ -1134,7 +1235,9 @@ export function LanguageWorkspace() {
       knownCollapsed={knownCollapsed}
       onToggleKnownCollapsed={toggleKnownCollapsed}
       mobileActiveStatus={
-        mobileTab === 'sentences' || mobileTab === 'curriculum' ? 'new' : mobileTab
+        mobileTab === 'sentences' || mobileTab === 'curriculum' || mobileTab === 'cheatsheet'
+          ? 'new'
+          : mobileTab
       }
       quickWordDraft={quickWordDraft}
       onChangeQuickWordDraft={setQuickWordDraft}
@@ -1282,15 +1385,17 @@ export function LanguageWorkspace() {
 
               {/* Desktop View Mode Switcher: Studio | Kanban Words | Sentences */}
               {isDesktop ? (
-                <View
-                  style={[
-                    styles.segmentedWrap,
-                    { backgroundColor: colors.surface, borderColor: colors.line },
-                  ]}>
+                <>
+                  <View
+                    style={[
+                      styles.segmentedWrap,
+                      { backgroundColor: colors.surface, borderColor: colors.line },
+                    ]}>
                   {(
                     [
                       { key: 'studio', label: t('Студия'), icon: 'sidebar', count: null },
                       { key: 'curriculum', label: t('Курс'), icon: 'compass', count: null },
+                      { key: 'cheatsheet', label: t('Шпаргалка'), icon: 'bookOpen', count: null },
                       { key: 'board', label: t('Слова'), icon: 'kanban', count: words.length },
                       {
                         key: 'sentences',
@@ -1299,7 +1404,9 @@ export function LanguageWorkspace() {
                         count: sentences.length,
                       },
                     ] as const
-                  ).map((item) => {
+                  )
+                    .filter((item) => enabledTabs.includes(item.key))
+                    .map((item) => {
                     const active = viewMode === item.key;
                     return (
                       <RipplePressable
@@ -1334,6 +1441,26 @@ export function LanguageWorkspace() {
                     );
                   })}
                 </View>
+                <View ref={tabPrefsBtnRef} collapsable={false}>
+                  <RipplePressable
+                    accessibilityLabel={t('Настройки вкладок')}
+                    onPress={() => {
+                      measureAnchor(tabPrefsBtnRef.current, (rect) => {
+                        setTabPrefsAnchor(rect);
+                        setTabPrefsOpen(true);
+                      });
+                    }}
+                    style={StyleSheet.flatten([
+                      styles.tabPrefsBtn,
+                      {
+                        backgroundColor: tabPrefsOpen ? colors.surfaceActive : colors.surface,
+                        borderColor: colors.line,
+                      },
+                    ])}>
+                    <AppIcon name="admin" size="xs" color={colors.muted} />
+                  </RipplePressable>
+                </View>
+                </>
               ) : null}
             </View>
 
@@ -1612,18 +1739,36 @@ export function LanguageWorkspace() {
                   count: statusCounts.known,
                   dotColor: VOCAB_STATUS_META.known.dotColor,
                 },
-                {
-                  key: 'sentences',
-                  label: t('Предложения'),
-                  count: sentences.length,
-                  dotColor: colors.modules.language,
-                },
-                {
-                  key: 'curriculum',
-                  label: t('Курс'),
-                  count: lessonProgress.filter((p) => p.status === 'completed').length,
-                  dotColor: '#10B981',
-                },
+                ...(enabledTabs.includes('sentences')
+                  ? [
+                      {
+                        key: 'sentences' as const,
+                        label: t('Предложения'),
+                        count: sentences.length,
+                        dotColor: colors.modules.language,
+                      },
+                    ]
+                  : []),
+                ...(enabledTabs.includes('curriculum')
+                  ? [
+                      {
+                        key: 'curriculum' as const,
+                        label: t('Курс'),
+                        count: lessonProgress.filter((p) => p.status === 'completed').length,
+                        dotColor: '#10B981',
+                      },
+                    ]
+                  : []),
+                ...(enabledTabs.includes('cheatsheet')
+                  ? [
+                      {
+                        key: 'cheatsheet' as const,
+                        label: t('Шпаргалка'),
+                        count: null,
+                        dotColor: '#F59E0B',
+                      },
+                    ]
+                  : []),
               ] as const
             ).map((item) => {
               const active = mobileTab === item.key;
@@ -1646,13 +1791,15 @@ export function LanguageWorkspace() {
                     ]}>
                     {item.label}
                   </Text>
-                  <Text
-                    style={[
-                      styles.segmentCount,
-                      { color: active ? colors.text : colors.muted },
-                    ]}>
-                    {item.count}
-                  </Text>
+                  {item.count !== null ? (
+                    <Text
+                      style={[
+                        styles.segmentCount,
+                        { color: active ? colors.text : colors.muted },
+                      ]}>
+                      {item.count}
+                    </Text>
+                  ) : null}
                 </RipplePressable>
               );
             })}
@@ -1689,6 +1836,14 @@ export function LanguageWorkspace() {
               onUpdateProgress={handleUpdateLessonProgress}
               onNotify={showToast}
             />
+          ) : viewMode === 'cheatsheet' && activeLanguage ? (
+            <GrammarCheatSheetView
+              language={activeLanguage}
+              isDesktop={isDesktop}
+              colors={colors}
+              speakingId={speakingId}
+              onSpeak={speak}
+            />
           ) : viewMode === 'studio' ? (
             <View style={styles.studioSplit}>
               <View style={styles.studioLeft}>{kanbanBoardEl}</View>
@@ -1713,6 +1868,14 @@ export function LanguageWorkspace() {
             onAnalyzeSentenceInReader={handleOmniboxSentence}
             onUpdateProgress={handleUpdateLessonProgress}
             onNotify={showToast}
+          />
+        ) : mobileTab === 'cheatsheet' && activeLanguage ? (
+          <GrammarCheatSheetView
+            language={activeLanguage}
+            isDesktop={isDesktop}
+            colors={colors}
+            speakingId={speakingId}
+            onSpeak={speak}
           />
         ) : mobileTab === 'sentences' ? (
           sentencesPanelEl
@@ -1799,6 +1962,48 @@ export function LanguageWorkspace() {
             />
             <Text style={[styles.popoverAiText, { color: colors.muted }]}>{aiProvider.label}</Text>
           </View>
+        </View>
+      </AnchoredPopover>
+
+      {/* Tab Preferences Popover (persisted in DB) */}
+      <AnchoredPopover
+        visible={tabPrefsOpen}
+        anchor={tabPrefsAnchor}
+        width={260}
+        estimatedHeight={260}
+        align="left"
+        colors={colors}
+        onClose={() => setTabPrefsOpen(false)}>
+        <View style={styles.popoverBody}>
+          <Text style={[styles.prefsPopoverTitle, { color: colors.muted }]}>
+            {t('ВКЛАДКИ РАЗДЕЛА')}
+          </Text>
+          {(
+            [
+              { key: 'studio', label: t('Студия'), desc: t('Словарь и читатель') },
+              { key: 'curriculum', label: t('Курс'), desc: t('Цепочка уроков A1–B2') },
+              { key: 'cheatsheet', label: t('Шпаргалка'), desc: t('Все правила A1–C1') },
+              { key: 'board', label: t('Слова'), desc: t('Канбан словаря') },
+              { key: 'sentences', label: t('Предложения'), desc: t('Разбор текстов') },
+            ] as const
+          ).map((tab) => {
+            const on = enabledTabs.includes(tab.key);
+            const isOnlyOne = on && enabledTabs.length <= 1;
+            return (
+              <View key={tab.key} style={styles.prefsRow}>
+                <View style={styles.prefsTexts}>
+                  <Text style={[styles.prefsLabel, { color: colors.text }]}>{tab.label}</Text>
+                  <Text style={[styles.prefsDesc, { color: colors.muted }]}>{tab.desc}</Text>
+                </View>
+                <Switch
+                  value={on}
+                  disabled={isOnlyOne}
+                  onValueChange={(val) => void handleToggleTabPref(tab.key, val)}
+                  trackColor={{ false: colors.line, true: colors.modules.language }}
+                />
+              </View>
+            );
+          })}
         </View>
       </AnchoredPopover>
 
@@ -2395,6 +2600,41 @@ const styles = StyleSheet.create({
   popoverAiText: {
     fontSize: 11,
     fontWeight: '500',
+  },
+  tabPrefsBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  prefsPopoverTitle: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    paddingHorizontal: 8,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  prefsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  prefsTexts: {
+    flex: 1,
+    gap: 1,
+  },
+  prefsLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  prefsDesc: {
+    fontSize: 11,
   },
   disabled: {
     opacity: 0.35,

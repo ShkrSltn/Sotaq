@@ -517,6 +517,16 @@ export const languageLessonProgress = pgTable(
   ],
 );
 
+export const languageUserPrefs = pgTable('language_user_prefs', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  enabledTabsJson: text('enabled_tabs_json')
+    .notNull()
+    .default('["studio","curriculum","cheatsheet","board","sentences"]'),
+  updatedAt: text('updated_at').notNull(),
+});
+
 // ============================================================================
 // 8. DYNAMIC ROADMAPS (GOAL TREE)
 // ============================================================================

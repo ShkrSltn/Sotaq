@@ -8,6 +8,7 @@ import {
   analyzedSentences,
   languageLessonProgress,
   languages,
+  languageUserPrefs,
   sentenceWordLinks,
   vocabExamples,
   vocabWords,
@@ -866,6 +867,76 @@ languageRouter.put(
       .returning();
 
     return c.json({ progress: saved });
+  },
+);
+
+const ALL_LANGUAGE_TABS = ['studio', 'curriculum', 'cheatsheet', 'board', 'sentences'] as const;
+type LanguageTabKey = (typeof ALL_LANGUAGE_TABS)[number];
+
+function parseEnabledTabs(raw: string | undefined | null): LanguageTabKey[] {
+  if (!raw) return [...ALL_LANGUAGE_TABS];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      const valid = parsed.filter((item): item is LanguageTabKey =>
+        ALL_LANGUAGE_TABS.includes(item as LanguageTabKey),
+      );
+      if (valid.length > 0) {
+        return Array.from(new Set(valid));
+      }
+    }
+  } catch {
+    // Fallback to default
+  }
+  return [...ALL_LANGUAGE_TABS];
+}
+
+// --- User Tab Preferences ---
+languageRouter.get('/prefs', async (c) => {
+  const user = c.get('user');
+  const [row] = await db
+    .select()
+    .from(languageUserPrefs)
+    .where(eq(languageUserPrefs.userId, user.id))
+    .limit(1);
+  return c.json({
+    enabledTabs: parseEnabledTabs(row?.enabledTabsJson),
+  });
+});
+
+languageRouter.put(
+  '/prefs',
+  zValidator(
+    'json',
+    z.object({
+      enabledTabs: z
+        .array(z.enum(['studio', 'curriculum', 'cheatsheet', 'board', 'sentences']))
+        .min(1),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const body = c.req.valid('json');
+    const unique = Array.from(new Set(body.enabledTabs));
+    const ts = nowIso();
+    const json = JSON.stringify(unique);
+
+    await db
+      .insert(languageUserPrefs)
+      .values({
+        userId: user.id,
+        enabledTabsJson: json,
+        updatedAt: ts,
+      })
+      .onConflictDoUpdate({
+        target: languageUserPrefs.userId,
+        set: {
+          enabledTabsJson: json,
+          updatedAt: ts,
+        },
+      });
+
+    return c.json({ enabledTabs: unique });
   },
 );
 

@@ -71,6 +71,13 @@
       "when": 1797010000000,
       "tag": "0009_language_curriculum",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797020000000,
+      "tag": "0010_language_prefs",
+      "breakpoints": true
     }
   ]
 }

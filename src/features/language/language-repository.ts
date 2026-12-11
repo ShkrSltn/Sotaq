@@ -103,7 +103,7 @@ export async function createLanguage(
 export async function updateLanguage(
   _db: DbHandle,
   languageId: string,
-  input: { name: string; code: string },
+  input: { name?: string; code?: string; isDefault?: boolean },
 ): Promise<void> {
   await apiClient.patch(`/language/languages/${encodeURIComponent(languageId)}`, input);
 }
@@ -391,4 +391,18 @@ export async function saveLessonProgress(
     patch,
   );
   return res.progress;
+}
+
+export type LanguageTabKey = 'studio' | 'curriculum' | 'cheatsheet' | 'board' | 'sentences';
+
+export async function getLanguagePrefs(): Promise<LanguageTabKey[]> {
+  const res = await apiClient.get<{ enabledTabs: LanguageTabKey[] }>('/language/prefs');
+  return res.enabledTabs;
+}
+
+export async function saveLanguagePrefs(enabledTabs: LanguageTabKey[]): Promise<LanguageTabKey[]> {
+  const res = await apiClient.put<{ enabledTabs: LanguageTabKey[] }>('/language/prefs', {
+    enabledTabs,
+  });
+  return res.enabledTabs;
 }

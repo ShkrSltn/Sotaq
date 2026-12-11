@@ -305,7 +305,11 @@ export default function HomeScreen() {
                 },
               ]}
             >
-              <AppIcon name="cinema" size={15} color={colors.modules.cinema} />
+              <AppIcon
+                name="cinema"
+                size={15}
+                color={colors.modules.cinema}
+              />
               <Text
                 style={[styles.cinemaLiveText, { color: colors.text }]}
                 numberOfLines={1}

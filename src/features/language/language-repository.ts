@@ -393,7 +393,7 @@ export async function saveLessonProgress(
   return res.progress;
 }
 
-export type LanguageTabKey = 'studio' | 'curriculum' | 'cheatsheet' | 'board' | 'sentences';
+export type LanguageTabKey = 'studio' | 'cheatsheet' | 'board' | 'sentences';
 
 export async function getLanguagePrefs(): Promise<LanguageTabKey[]> {
   const res = await apiClient.get<{ enabledTabs: LanguageTabKey[] }>('/language/prefs');

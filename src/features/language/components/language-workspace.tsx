@@ -27,14 +27,8 @@ import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
 import { AddLanguageDialog } from '@/features/language/components/add-language-dialog';
 import { CreateWordModal } from '@/features/language/components/create-word-modal';
-import { CurriculumPathView } from '@/features/language/components/curriculum-path-view';
 import { FlashcardStudyModal } from '@/features/language/components/flashcard-study-modal';
 import { GrammarCheatSheetView } from '@/features/language/components/grammar-cheatsheet-view';
-import {
-  type LessonProgressRecord,
-  type LessonProgressStatus,
-  type LessonVocabItem,
-} from '@/features/language/curriculum';
 import { SENTENCE_DRAG_MIME } from '@/features/language/components/sentence-card-item';
 import { SentencesPanel } from '@/features/language/components/sentences-panel';
 import { SmartLanguageOmnibox } from '@/features/language/components/smart-language-omnibox';
@@ -58,7 +52,6 @@ import {
   linkWordToSentence,
   listAnalyzedSentences,
   listLanguages,
-  listLessonProgress,
   listVocabWords,
   recordWordReview,
   reorderAnalyzedSentences,
@@ -67,7 +60,6 @@ import {
   restoreLanguageSnapshot,
   saveAnalyzedSentence,
   saveLanguagePrefs,
-  saveLessonProgress,
   setVocabWordStatus,
   updateLanguage,
   updateVocabWord,
@@ -94,11 +86,10 @@ import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, tStored, useLocale } from '@/i18n';
 
 type LabViewMode = LanguageTabKey;
-type MobileLabTab = 'new' | 'learning' | 'known' | 'sentences' | 'curriculum' | 'cheatsheet';
+type MobileLabTab = 'new' | 'learning' | 'known' | 'sentences' | 'cheatsheet';
 
 const ALL_LANGUAGE_TABS: readonly LanguageTabKey[] = [
   'studio',
-  'curriculum',
   'cheatsheet',
   'board',
   'sentences',
@@ -141,21 +132,12 @@ export function LanguageWorkspace() {
   const [activeLangId, setActiveLangId] = useState<string | null>(null);
   const [words, setWords] = useState<VocabWordRecord[]>([]);
   const [sentences, setSentences] = useState<AnalyzedSentenceRecord[]>([]);
-  const [lessonProgress, setLessonProgress] = useState<LessonProgressRecord[]>([]);
-  const progressByKey = useMemo(() => {
-    const map = new Map<string, LessonProgressRecord>();
-    for (const row of lessonProgress) {
-      map.set(row.lessonKey, row);
-    }
-    return map;
-  }, [lessonProgress]);
   const [loading, setLoading] = useState(true);
 
   const [viewMode, setViewModeState] = useState<LabViewMode>(() => {
     const saved = readStoredString('sotaq_lang_view_mode');
     if (
       saved === 'studio' ||
-      saved === 'curriculum' ||
       saved === 'cheatsheet' ||
       saved === 'board' ||
       saved === 'sentences'
@@ -264,18 +246,16 @@ export function LanguageWorkspace() {
       if (!userId) {
         return;
       }
-      const [nextLangs, nextStats, nextWords, nextSentences, nextProgress] = await Promise.all([
+      const [nextLangs, nextStats, nextWords, nextSentences] = await Promise.all([
         listLanguages(db, userId),
         getLanguageStats(db, userId),
         listVocabWords(db, userId, langId),
         listAnalyzedSentences(db, userId, langId),
-        listLessonProgress(langId).catch(() => [] as LessonProgressRecord[]),
       ]);
       setLanguages(nextLangs);
       setLangStats(nextStats);
       setWords(nextWords);
       setSentences(nextSentences);
-      setLessonProgress(nextProgress);
     },
     [db, userId],
   );
@@ -395,16 +375,14 @@ export function LanguageWorkspace() {
       setLanguages(initialLangs);
       setLangStats(stats);
       if (firstId) {
-        const [initialWords, initialSentences, initialProgress] = await Promise.all([
+        const [initialWords, initialSentences] = await Promise.all([
           listVocabWords(db, userId, firstId),
           listAnalyzedSentences(db, userId, firstId),
-          listLessonProgress(firstId).catch(() => [] as LessonProgressRecord[]),
         ]);
         if (!cancelled) {
           setActiveLangId(firstId);
           setWords(initialWords);
           setSentences(initialSentences);
-          setLessonProgress(initialProgress);
           syncHistoryMeta(firstId);
         }
       }
@@ -672,7 +650,7 @@ export function LanguageWorkspace() {
       await refreshLanguageData(activeLanguage.id);
       if (!isDesktop) {
         setMobileTab('sentences');
-      } else if (viewMode === 'board' || viewMode === 'curriculum') {
+      } else if (viewMode === 'board') {
         setViewMode('studio');
       }
       showToast(
@@ -1108,82 +1086,6 @@ export function LanguageWorkspace() {
 
   const isDraggingAnything = draggingWordId !== null || draggingSentenceId !== null;
   const trashLabel = draggingSentenceId ? t('Удалить предложение') : t('Удалить слово');
-  async function handleAddCurriculumVocab(item: LessonVocabItem) {
-    if (!activeLanguage || !userId) return;
-    const normalized = item.term.trim().toLowerCase();
-    if (vocabByNormalizedTerm.has(normalized)) {
-      showToast(t('Уже есть в словаре'));
-      return;
-    }
-    await pushUndoSnapshot(activeLanguage.id);
-    await createVocabWord(db, userId, activeLanguage.id, {
-      term: item.term,
-      reading: item.reading ?? '',
-      partOfSpeech: item.partOfSpeech,
-      translation: item.translation,
-      explanation: '',
-      status: 'new',
-      examples: [],
-      source: 'manual',
-    });
-    await refreshLanguageData(activeLanguage.id);
-    showToast(t('Добавлено: {word}', { word: item.term }));
-  }
-
-  async function handleAddAllCurriculumVocab(items: LessonVocabItem[]) {
-    if (!activeLanguage || !userId || items.length === 0) return;
-    const fresh = items.filter(
-      (item) => !vocabByNormalizedTerm.has(item.term.trim().toLowerCase()),
-    );
-    if (fresh.length === 0) {
-      showToast(t('Все слова уже в словаре'));
-      return;
-    }
-    await pushUndoSnapshot(activeLanguage.id);
-    for (const item of fresh) {
-      await createVocabWord(db, userId, activeLanguage.id, {
-        term: item.term,
-        reading: item.reading ?? '',
-        partOfSpeech: item.partOfSpeech,
-        translation: item.translation,
-        explanation: '',
-        status: 'new',
-        examples: [],
-        source: 'manual',
-      });
-    }
-    await refreshLanguageData(activeLanguage.id);
-    showToast(t('Добавлено слов: {n}', { n: fresh.length }));
-  }
-
-  async function handleUpdateLessonProgress(
-    lessonKey: string,
-    status: LessonProgressStatus,
-    practiceScore?: number,
-  ) {
-    if (!activeLanguage) return;
-    try {
-      const saved = await saveLessonProgress(activeLanguage.id, lessonKey, {
-        status,
-        practiceScore,
-      });
-      setLessonProgress((prev) => {
-        const idx = prev.findIndex((p) => p.lessonKey === lessonKey);
-        if (idx >= 0) {
-          const copy = [...prev];
-          copy[idx] = saved;
-          return copy;
-        }
-        return [...prev, saved];
-      });
-      if (status === 'completed') {
-        showToast(t('Урок отмечен пройденным'));
-      }
-    } catch {
-      showToast(t('Не удалось сохранить прогресс'));
-    }
-  }
-
   async function handleToggleTabPref(tabKey: LanguageTabKey, nextEnabled: boolean) {
     const currentSet = new Set(enabledTabs);
     if (nextEnabled) {
@@ -1201,7 +1103,6 @@ export function LanguageWorkspace() {
       setViewMode(nextOrdered[0]);
     }
     if (
-      (mobileTab === 'curriculum' && !currentSet.has('curriculum')) ||
       (mobileTab === 'cheatsheet' && !currentSet.has('cheatsheet')) ||
       (mobileTab === 'sentences' && !currentSet.has('sentences'))
     ) {
@@ -1235,9 +1136,7 @@ export function LanguageWorkspace() {
       knownCollapsed={knownCollapsed}
       onToggleKnownCollapsed={toggleKnownCollapsed}
       mobileActiveStatus={
-        mobileTab === 'sentences' || mobileTab === 'curriculum' || mobileTab === 'cheatsheet'
-          ? 'new'
-          : mobileTab
+        mobileTab === 'sentences' || mobileTab === 'cheatsheet' ? 'new' : mobileTab
       }
       quickWordDraft={quickWordDraft}
       onChangeQuickWordDraft={setQuickWordDraft}
@@ -1394,7 +1293,6 @@ export function LanguageWorkspace() {
                   {(
                     [
                       { key: 'studio', label: t('Студия'), icon: 'sidebar', count: null },
-                      { key: 'curriculum', label: t('Курс'), icon: 'compass', count: null },
                       { key: 'cheatsheet', label: t('Шпаргалка'), icon: 'bookOpen', count: null },
                       { key: 'board', label: t('Слова'), icon: 'kanban', count: words.length },
                       {
@@ -1749,16 +1647,6 @@ export function LanguageWorkspace() {
                       },
                     ]
                   : []),
-                ...(enabledTabs.includes('curriculum')
-                  ? [
-                      {
-                        key: 'curriculum' as const,
-                        label: t('Курс'),
-                        count: lessonProgress.filter((p) => p.status === 'completed').length,
-                        dotColor: '#10B981',
-                      },
-                    ]
-                  : []),
                 ...(enabledTabs.includes('cheatsheet')
                   ? [
                       {
@@ -1821,22 +1709,7 @@ export function LanguageWorkspace() {
       {/* Main Content Area */}
       <View style={styles.workspaceBody}>
         {isDesktop ? (
-          viewMode === 'curriculum' && activeLanguage ? (
-            <CurriculumPathView
-              language={activeLanguage}
-              isDesktop={isDesktop}
-              colors={colors}
-              speakingId={speakingId}
-              vocabByNormalizedTerm={vocabByNormalizedTerm}
-              progressByKey={progressByKey}
-              onSpeak={speak}
-              onAddVocabItem={handleAddCurriculumVocab}
-              onAddAllVocabItems={handleAddAllCurriculumVocab}
-              onAnalyzeSentenceInReader={handleOmniboxSentence}
-              onUpdateProgress={handleUpdateLessonProgress}
-              onNotify={showToast}
-            />
-          ) : viewMode === 'cheatsheet' && activeLanguage ? (
+          viewMode === 'cheatsheet' && activeLanguage ? (
             <GrammarCheatSheetView
               language={activeLanguage}
               isDesktop={isDesktop}
@@ -1854,21 +1727,6 @@ export function LanguageWorkspace() {
           ) : (
             sentencesPanelEl
           )
-        ) : mobileTab === 'curriculum' && activeLanguage ? (
-          <CurriculumPathView
-            language={activeLanguage}
-            isDesktop={isDesktop}
-            colors={colors}
-            speakingId={speakingId}
-            vocabByNormalizedTerm={vocabByNormalizedTerm}
-            progressByKey={progressByKey}
-            onSpeak={speak}
-            onAddVocabItem={handleAddCurriculumVocab}
-            onAddAllVocabItems={handleAddAllCurriculumVocab}
-            onAnalyzeSentenceInReader={handleOmniboxSentence}
-            onUpdateProgress={handleUpdateLessonProgress}
-            onNotify={showToast}
-          />
         ) : mobileTab === 'cheatsheet' && activeLanguage ? (
           <GrammarCheatSheetView
             language={activeLanguage}
@@ -1981,7 +1839,6 @@ export function LanguageWorkspace() {
           {(
             [
               { key: 'studio', label: t('Студия'), desc: t('Словарь и читатель') },
-              { key: 'curriculum', label: t('Курс'), desc: t('Цепочка уроков A1–B2') },
               { key: 'cheatsheet', label: t('Шпаргалка'), desc: t('Все правила A1–C1') },
               { key: 'board', label: t('Слова'), desc: t('Канбан словаря') },
               { key: 'sentences', label: t('Предложения'), desc: t('Разбор текстов') },

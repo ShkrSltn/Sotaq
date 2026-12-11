@@ -30,15 +30,28 @@ export type CheatSheetTable = {
   rows: string[][];
 };
 
+export type CheatSheetComparison = {
+  wrong: string;
+  right: string;
+  why: string;
+};
+
 export type CheatSheetTopic = {
   id: string;
   level: CheatSheetLevel;
   order: number;
   title: string;
   summary: string;
+  /** Visual step-by-step formula blocks, e.g. ['Кто / Когда', '→', 'ГЛАГОЛ', '→', 'Остальное'] */
+  formulaChips?: string[];
   formula?: string;
+  /** Plain, friendly, jargon-free explanation */
   explanation: string;
+  /** Clear numbered bullet rules supporting **bold** highlights */
+  steps?: string[];
   table?: CheatSheetTable;
+  /** Visual ❌ wrong vs ✅ right contrasts */
+  compare?: CheatSheetComparison[];
   examples: CheatSheetExample[];
   pitfalls?: string[];
 };

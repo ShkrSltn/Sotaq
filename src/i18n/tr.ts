@@ -1588,4 +1588,13 @@ export const tr: Record<string, string> = {
   "Все правила A1–C1": "Tüm A1–C1 dilbilgisi kuralları",
   "Канбан словаря": "Sözlük panosu",
   "Разбор текстов": "Cümle çözümleme",
+  "ПРОСТЫМИ СЛОВАМИ": "BASİT ANLATIM",
+  "СХЕМА": "ŞEMA",
+  "ГЛАВНОЕ ПО ПУНКТАМ": "ADIM ADIM ÖNEMLİ NOKTALAR",
+  "ШПАРГАЛКА-ТАБЛИЦА": "HIZLI TABLO",
+  "КАК НЕ ОШИБИТЬСЯ": "HATA YAPMA",
+  "Неверно": "Yanlış",
+  "Правильно": "Doğru",
+  "ЖИВЫЕ ПРИМЕРЫ": "CANLI ÖRNEKLER",
+  "НА ЧТО ОБРАТИТЬ ВНИМАНИЕ": "DİKKAT EDİLECEKLER",
 };

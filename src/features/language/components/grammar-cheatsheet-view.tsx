@@ -4,6 +4,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  type TextStyle,
   Text,
   TextInput,
   View,
@@ -22,6 +23,38 @@ import { t, useLocale } from '@/i18n';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
 
 type LevelFilter = 'ALL' | CheatSheetLevel;
+
+/** Renders plain prose with **bold** inline highlights cleanly */
+function RichText({
+  text,
+  style,
+  highlightColor,
+}: {
+  text: string;
+  style: TextStyle | (TextStyle | null | false)[];
+  highlightColor?: string;
+}) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return (
+    <Text style={style}>
+      {parts.map((part, idx) => {
+        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+          return (
+            <Text
+              key={idx}
+              style={{
+                fontWeight: '700',
+                color: highlightColor,
+              }}>
+              {part.slice(2, -2)}
+            </Text>
+          );
+        }
+        return part;
+      })}
+    </Text>
+  );
+}
 
 type Props = {
   language: LanguageRecord;
@@ -73,9 +106,12 @@ export function GrammarCheatSheetView({
         topic.title,
         topic.summary,
         topic.formula ?? '',
+        ...(topic.formulaChips ?? []),
         topic.explanation,
+        ...(topic.steps ?? []),
+        ...(topic.compare?.map((c) => `${c.wrong} ${c.right} ${c.why}`) ?? []),
         ...(topic.pitfalls ?? []),
-        ...topic.examples.map((e) => `${e.text} ${e.translation}`),
+        ...topic.examples.map((e) => `${e.text} ${e.translation} ${e.note ?? ''}`),
         ...(topic.table ? topic.table.rows.flat() : []),
       ]
         .join(' ')
@@ -99,7 +135,7 @@ export function GrammarCheatSheetView({
     setActiveTopicId(topicId);
     const y = topicYMapRef.current[topicId];
     if (typeof y === 'number') {
-      contentScrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+      contentScrollRef.current?.scrollTo({ y: Math.max(0, y - 16), animated: true });
     }
   }
 
@@ -310,26 +346,84 @@ export function GrammarCheatSheetView({
                           : colors.line,
                     },
                   ]}>
-                  <View style={styles.topicHeadRow}>
-                    <View
-                      style={[
-                        styles.levelBadge,
-                        { backgroundColor: withAlpha(lvlMeta.color, 0.16) },
-                      ]}>
-                      <Text style={[styles.levelBadgeText, { color: lvlMeta.color }]}>
-                        {topic.level} · #{topic.order}
+                  {/* 1. HEADER */}
+                  <View style={styles.topicHeaderBlock}>
+                    <View style={styles.topicHeadRow}>
+                      <View
+                        style={[
+                          styles.levelBadge,
+                          { backgroundColor: withAlpha(lvlMeta.color, 0.18) },
+                        ]}>
+                        <Text style={[styles.levelBadgeText, { color: lvlMeta.color }]}>
+                          {topic.level} · #{topic.order}
+                        </Text>
+                      </View>
+                      <Text style={[styles.topicTitle, { color: colors.text }]}>
+                        {topic.title}
                       </Text>
                     </View>
-                    <Text style={[styles.topicTitle, { color: colors.text }]}>
-                      {topic.title}
+                    <Text style={[styles.topicSummary, { color: colors.muted }]}>
+                      {topic.summary}
                     </Text>
                   </View>
 
-                  <Text style={[styles.topicSummary, { color: colors.muted }]}>
-                    {topic.summary}
-                  </Text>
+                  {/* 2. PLAIN HUMAN EXPLANATION (left accent bar) */}
+                  <View
+                    style={[
+                      styles.ideaBox,
+                      {
+                        backgroundColor: colors.surface,
+                        borderLeftColor: lvlMeta.color,
+                        borderColor: colors.line,
+                      },
+                    ]}>
+                    <Text style={[styles.blockEyebrow, { color: lvlMeta.color }]}>
+                      {t('ПРОСТЫМИ СЛОВАМИ')}
+                    </Text>
+                    <RichText
+                      text={topic.explanation}
+                      style={[styles.explanationText, { color: colors.text }]}
+                      highlightColor={colors.text}
+                    />
+                  </View>
 
-                  {topic.formula ? (
+                  {/* 3. VISUAL FORMULA CHIPS OR FORMULA BOX */}
+                  {topic.formulaChips && topic.formulaChips.length > 0 ? (
+                    <View style={styles.sectionBlock}>
+                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                        {t('СХЕМА')}
+                      </Text>
+                      <View style={styles.chipsWrap}>
+                        {topic.formulaChips.map((chip, cIdx) => {
+                          const isArrow = chip === '→' || chip === '+' || chip === 'или' || chip === '|';
+                          if (isArrow) {
+                            return (
+                              <Text
+                                key={cIdx}
+                                style={[styles.chipConnector, { color: colors.muted }]}>
+                                {chip}
+                              </Text>
+                            );
+                          }
+                          return (
+                            <View
+                              key={cIdx}
+                              style={[
+                                styles.formulaChip,
+                                {
+                                  backgroundColor: withAlpha(lvlMeta.color, colors.isDark ? 0.16 : 0.1),
+                                  borderColor: withAlpha(lvlMeta.color, 0.35),
+                                },
+                              ]}>
+                              <Text style={[styles.formulaChipText, { color: colors.text }]}>
+                                {chip}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  ) : topic.formula ? (
                     <View
                       style={[
                         styles.formulaBox,
@@ -344,105 +438,220 @@ export function GrammarCheatSheetView({
                     </View>
                   ) : null}
 
-                  <Text style={[styles.explanationText, { color: colors.text }]}>
-                    {topic.explanation}
-                  </Text>
-
-                  {topic.table ? (
-                    <View
-                      style={[
-                        styles.tableWrap,
-                        { backgroundColor: colors.surface, borderColor: colors.line },
-                      ]}>
-                      <View
-                        style={[
-                          styles.tableRow,
-                          styles.tableHeadRow,
-                          { borderBottomColor: colors.line },
-                        ]}>
-                        {topic.table.headers.map((h, hIdx) => (
-                          <Text
-                            key={hIdx}
-                            style={[styles.tableHeadCell, { color: colors.muted }]}>
-                            {h}
-                          </Text>
+                  {/* 4. STEP-BY-STEP BULLET RULES */}
+                  {topic.steps && topic.steps.length > 0 ? (
+                    <View style={styles.sectionBlock}>
+                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                        {t('ГЛАВНОЕ ПО ПУНКТАМ')}
+                      </Text>
+                      <View style={styles.stepsList}>
+                        {topic.steps.map((step, sIdx) => (
+                          <View
+                            key={sIdx}
+                            style={[
+                              styles.stepRow,
+                              { backgroundColor: colors.surface, borderColor: colors.line },
+                            ]}>
+                            <View
+                              style={[
+                                styles.stepNumBadge,
+                                { backgroundColor: withAlpha(lvlMeta.color, 0.18) },
+                              ]}>
+                              <Text style={[styles.stepNumText, { color: lvlMeta.color }]}>
+                                {sIdx + 1}
+                              </Text>
+                            </View>
+                            <RichText
+                              text={step}
+                              style={[styles.stepText, { color: colors.text }]}
+                              highlightColor={lvlMeta.color}
+                            />
+                          </View>
                         ))}
                       </View>
-                      {topic.table.rows.map((row, rIdx) => (
+                    </View>
+                  ) : null}
+
+                  {/* 5. SPACIOUS ZEBRA TABLE */}
+                  {topic.table ? (
+                    <View style={styles.sectionBlock}>
+                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                        {t('ШПАРГАЛКА-ТАБЛИЦА')}
+                      </Text>
+                      <View
+                        style={[
+                          styles.tableWrap,
+                          { backgroundColor: colors.surface, borderColor: colors.line },
+                        ]}>
                         <View
-                          key={rIdx}
                           style={[
                             styles.tableRow,
-                            rIdx < topic.table!.rows.length - 1
-                              ? {
-                                  borderBottomWidth: StyleSheet.hairlineWidth,
-                                  borderBottomColor: colors.line,
-                                }
-                              : null,
+                            styles.tableHeadRow,
+                            {
+                              backgroundColor: withAlpha(lvlMeta.color, colors.isDark ? 0.1 : 0.06),
+                              borderBottomColor: colors.line,
+                            },
                           ]}>
-                          {row.map((cell, cIdx) => (
+                          {topic.table.headers.map((h, hIdx) => (
                             <Text
-                              key={cIdx}
-                              style={[
-                                styles.tableCell,
-                                { color: cIdx === 0 ? colors.text : colors.muted },
-                                cIdx === 0 ? { fontWeight: '600' } : null,
-                              ]}>
-                              {cell}
+                              key={hIdx}
+                              style={[styles.tableHeadCell, { color: colors.text }]}>
+                              {h}
                             </Text>
                           ))}
                         </View>
-                      ))}
+                        {topic.table.rows.map((row, rIdx) => (
+                          <View
+                            key={rIdx}
+                            style={[
+                              styles.tableRow,
+                              rIdx % 2 === 1
+                                ? {
+                                    backgroundColor: colors.isDark
+                                      ? 'rgba(255,255,255,0.025)'
+                                      : 'rgba(0,0,0,0.02)',
+                                  }
+                                : null,
+                              rIdx < topic.table!.rows.length - 1
+                                ? {
+                                    borderBottomWidth: StyleSheet.hairlineWidth,
+                                    borderBottomColor: colors.line,
+                                  }
+                                : null,
+                            ]}>
+                            {row.map((cell, cIdx) => (
+                              <Text
+                                key={cIdx}
+                                style={[
+                                  styles.tableCell,
+                                  { color: cIdx === 0 ? colors.text : colors.muted },
+                                  cIdx === 0 ? { fontWeight: '700' } : null,
+                                ]}>
+                                {cell}
+                              </Text>
+                            ))}
+                          </View>
+                        ))}
+                      </View>
                     </View>
                   ) : null}
 
-                  {topic.examples.length > 0 ? (
-                    <View style={styles.examplesList}>
-                      {topic.examples.map((ex, eIdx) => {
-                        const speakKey = `cs-${topic.id}-${eIdx}`;
-                        const isSpeaking = speakingId === speakKey;
-                        return (
+                  {/* 6. VISUAL ❌ WRONG vs ✅ RIGHT CONTRAST */}
+                  {topic.compare && topic.compare.length > 0 ? (
+                    <View style={styles.sectionBlock}>
+                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                        {t('КАК НЕ ОШИБИТЬСЯ')}
+                      </Text>
+                      <View style={styles.compareList}>
+                        {topic.compare.map((cmp, cIdx) => (
                           <View
-                            key={eIdx}
+                            key={cIdx}
                             style={[
-                              styles.exampleRow,
-                              {
-                                backgroundColor: colors.surface,
-                                borderColor: colors.line,
-                              },
+                              styles.compareCard,
+                              { backgroundColor: colors.surface, borderColor: colors.line },
                             ]}>
+                            <View style={styles.comparePairRow}>
+                              <View
+                                style={[
+                                  styles.compareBad,
+                                  {
+                                    backgroundColor: colors.dangerBg,
+                                    borderColor: withAlpha(colors.danger, 0.35),
+                                  },
+                                ]}>
+                                <Text style={[styles.compareBadgeBad, { color: colors.danger }]}>
+                                  ✕ {t('Неверно')}
+                                </Text>
+                                <Text style={[styles.compareSentence, { color: colors.text }]}>
+                                  {cmp.wrong}
+                                </Text>
+                              </View>
+                              <View
+                                style={[
+                                  styles.compareGood,
+                                  {
+                                    backgroundColor: withAlpha('#10B981', colors.isDark ? 0.14 : 0.1),
+                                    borderColor: withAlpha('#10B981', 0.4),
+                                  },
+                                ]}>
+                                <Text style={styles.compareBadgeGood}>✓ {t('Правильно')}</Text>
+                                <Text style={[styles.compareSentence, { color: colors.text }]}>
+                                  {cmp.right}
+                                </Text>
+                              </View>
+                            </View>
+                            <Text style={[styles.compareWhy, { color: colors.muted }]}>
+                              {cmp.why}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {/* 7. EXAMPLES WITH TTS */}
+                  {topic.examples.length > 0 ? (
+                    <View style={styles.sectionBlock}>
+                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                        {t('ЖИВЫЕ ПРИМЕРЫ')}
+                      </Text>
+                      <View style={styles.examplesList}>
+                        {topic.examples.map((ex, eIdx) => {
+                          const speakKey = `cs-${topic.id}-${eIdx}`;
+                          const isSpeaking = speakingId === speakKey;
+                          return (
                             <Pressable
+                              key={eIdx}
                               onPress={() => onSpeak(speakKey, ex.text, language.code)}
-                              style={[
-                                styles.speakBtn,
+                              style={({ hovered }: { hovered?: boolean }) => [
+                                styles.exampleRow,
                                 {
-                                  backgroundColor: isSpeaking
-                                    ? withAlpha(colors.modules.language, 0.2)
-                                    : colors.surfaceSubtle,
+                                  backgroundColor: hovered
+                                    ? colors.surfaceActive
+                                    : colors.surface,
+                                  borderColor: isSpeaking
+                                    ? colors.modules.language
+                                    : colors.line,
                                 },
                               ]}>
-                              <AppIcon
-                                name="volume"
-                                size={13}
-                                color={
-                                  isSpeaking ? colors.modules.language : colors.muted
-                                }
-                              />
+                              <View
+                                style={[
+                                  styles.speakBtn,
+                                  {
+                                    backgroundColor: isSpeaking
+                                      ? withAlpha(colors.modules.language, 0.22)
+                                      : colors.surfaceSubtle,
+                                  },
+                                ]}>
+                                <AppIcon
+                                  name="volume"
+                                  size={14}
+                                  color={
+                                    isSpeaking ? colors.modules.language : colors.muted
+                                  }
+                                />
+                              </View>
+                              <View style={styles.exampleTexts}>
+                                <Text style={[styles.exampleTarget, { color: colors.text }]}>
+                                  {ex.text}
+                                </Text>
+                                <Text style={[styles.exampleTrans, { color: colors.muted }]}>
+                                  {ex.translation}
+                                </Text>
+                                {ex.note ? (
+                                  <Text style={[styles.exampleNote, { color: lvlMeta.color }]}>
+                                    → {ex.note}
+                                  </Text>
+                                ) : null}
+                              </View>
                             </Pressable>
-                            <View style={styles.exampleTexts}>
-                              <Text style={[styles.exampleTarget, { color: colors.text }]}>
-                                {ex.text}
-                              </Text>
-                              <Text style={[styles.exampleTrans, { color: colors.muted }]}>
-                                {ex.translation}
-                              </Text>
-                            </View>
-                          </View>
-                        );
-                      })}
+                          );
+                        })}
+                      </View>
                     </View>
                   ) : null}
 
+                  {/* 8. EXTRA PITFALLS (if no compare or additional notes) */}
                   {topic.pitfalls && topic.pitfalls.length > 0 ? (
                     <View
                       style={[
@@ -452,10 +661,16 @@ export function GrammarCheatSheetView({
                           borderColor: withAlpha(colors.warning, 0.35),
                         },
                       ]}>
+                      <Text style={[styles.blockEyebrow, { color: colors.warning }]}>
+                        {t('НА ЧТО ОБРАТИТЬ ВНИМАНИЕ')}
+                      </Text>
                       {topic.pitfalls.map((p, pIdx) => (
-                        <Text key={pIdx} style={[styles.pitfallText, { color: colors.text }]}>
-                          ⚠ {p}
-                        </Text>
+                        <RichText
+                          key={pIdx}
+                          text={`• ${p}`}
+                          style={[styles.pitfallText, { color: colors.text }]}
+                          highlightColor={colors.warning}
+                        />
                       ))}
                     </View>
                   ) : null}
@@ -583,121 +798,245 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   cardsContent: {
-    padding: 16,
-    gap: 14,
+    padding: 18,
+    gap: 20,
   },
   topicCard: {
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    padding: 16,
-    gap: 10,
+    padding: 20,
+    gap: 16,
+  },
+  topicHeaderBlock: {
+    gap: 5,
   },
   topicHeadRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 10,
   },
   levelBadge: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: 7,
   },
   levelBadgeText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '800',
   },
   topicTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     flexShrink: 1,
   },
   topicSummary: {
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: 13.5,
+    lineHeight: 19,
+  },
+  blockEyebrow: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  ideaBox: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderLeftWidth: 3.5,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 6,
+  },
+  explanationText: {
+    fontSize: 14.5,
+    lineHeight: 22,
+  },
+  sectionBlock: {
+    gap: 8,
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  formulaChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  formulaChipText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  chipConnector: {
+    fontSize: 14,
+    fontWeight: '800',
   },
   formulaBox: {
     borderRadius: 10,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
   },
   formulaText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    lineHeight: 19,
-  },
-  explanationText: {
     fontSize: 13.5,
-    lineHeight: 20,
+    fontWeight: '700',
+    lineHeight: 21,
+  },
+  stepsList: {
+    gap: 8,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    borderRadius: 11,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  stepNumBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  stepNumText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  stepText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 21,
   },
   tableWrap: {
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     overflow: 'hidden',
   },
   tableRow: {
     flexDirection: 'row',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 12,
   },
   tableHeadRow: {
     borderBottomWidth: 1,
   },
   tableHeadCell: {
     flex: 1,
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 11.5,
+    fontWeight: '800',
     textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   tableCell: {
     flex: 1,
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  compareList: {
+    gap: 10,
+  },
+  compareCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+    gap: 8,
+  },
+  comparePairRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  compareBad: {
+    flex: 1,
+    minWidth: 200,
+    borderRadius: 9,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    gap: 3,
+  },
+  compareGood: {
+    flex: 1,
+    minWidth: 200,
+    borderRadius: 9,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    gap: 3,
+  },
+  compareBadgeBad: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  compareBadgeGood: {
+    color: '#10B981',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  compareSentence: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+  compareWhy: {
+    fontSize: 13,
+    lineHeight: 19,
   },
   examplesList: {
-    gap: 6,
+    gap: 8,
   },
   exampleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    borderRadius: 10,
+    gap: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderRadius: 11,
     borderWidth: 1,
   },
   speakBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
   exampleTexts: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   exampleTarget: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    lineHeight: 19,
+    fontSize: 14.5,
+    fontWeight: '700',
+    lineHeight: 21,
   },
   exampleTrans: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  exampleNote: {
     fontSize: 12,
-    lineHeight: 17,
+    fontWeight: '600',
+    marginTop: 2,
   },
   pitfallBox: {
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    gap: 6,
   },
   pitfallText: {
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: 13.5,
+    lineHeight: 20,
   },
   noResults: {
     paddingVertical: 40,

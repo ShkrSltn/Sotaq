@@ -1489,4 +1489,13 @@ export const en: Record<string, string> = {
   "Все правила A1–C1": "All A1–C1 grammar rules",
   "Канбан словаря": "Vocabulary board",
   "Разбор текстов": "Sentence analysis",
+  "ПРОСТЫМИ СЛОВАМИ": "IN PLAIN WORDS",
+  "СХЕМА": "PATTERN",
+  "ГЛАВНОЕ ПО ПУНКТАМ": "KEY POINTS",
+  "ШПАРГАЛКА-ТАБЛИЦА": "QUICK TABLE",
+  "КАК НЕ ОШИБИТЬСЯ": "AVOID THIS MISTAKE",
+  "Неверно": "Wrong",
+  "Правильно": "Right",
+  "ЖИВЫЕ ПРИМЕРЫ": "LIVE EXAMPLES",
+  "НА ЧТО ОБРАТИТЬ ВНИМАНИЕ": "WATCH OUT FOR",
 };

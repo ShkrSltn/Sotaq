@@ -870,7 +870,7 @@ languageRouter.put(
   },
 );
 
-const ALL_LANGUAGE_TABS = ['studio', 'curriculum', 'cheatsheet', 'board', 'sentences'] as const;
+const ALL_LANGUAGE_TABS = ['studio', 'cheatsheet', 'board', 'sentences'] as const;
 type LanguageTabKey = (typeof ALL_LANGUAGE_TABS)[number];
 
 function parseEnabledTabs(raw: string | undefined | null): LanguageTabKey[] {
@@ -910,7 +910,7 @@ languageRouter.put(
     'json',
     z.object({
       enabledTabs: z
-        .array(z.enum(['studio', 'curriculum', 'cheatsheet', 'board', 'sentences']))
+        .array(z.enum(['studio', 'cheatsheet', 'board', 'sentences']))
         .min(1),
     }),
   ),

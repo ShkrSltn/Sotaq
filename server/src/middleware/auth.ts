@@ -14,7 +14,7 @@ export type AuthUser = {
   displayName: string;
   role: 'admin' | 'user';
   isActive: boolean;
-  locale: 'ru' | 'en' | 'tr';
+  locale: 'ru' | 'en';
   sessionId: string;
   createdAt: string;
   updatedAt: string;

@@ -215,7 +215,7 @@ aiRouter.post(
         apiKey: cfg.apiKey,
         model: cfg.model,
         systemPrompt: `You are a concise, expert language tutor helping a learner study ${input.targetLangName} (${input.targetLangCode}).
-The learner may type a word or short phrase EITHER in ${input.targetLangName} OR in ANY other language they prefer (for example ${input.nativeLangCode}, Russian, English, Turkish, etc.) when they do not yet know how to say it in ${input.targetLangName}.
+The learner may type a word or short phrase EITHER in ${input.targetLangName} OR in ANY other language they prefer (for example ${input.nativeLangCode}, Russian, English, etc.) when they do not yet know how to say it in ${input.targetLangName}.
 
 CRITICAL RULES:
 1. Detect whether the input is already in ${input.targetLangName} (${input.targetLangCode}).
@@ -392,7 +392,7 @@ aiRouter.post(
         apiKey: cfg.apiKey,
         model: cfg.model,
         systemPrompt: `You are an expert language and grammar tutor helping a learner study ${input.targetLangName} (${input.targetLangCode}).
-The learner may type a sentence or short text EITHER in ${input.targetLangName} OR in ANY other language they prefer (for example ${input.nativeLangCode}, Russian, English, Turkish, etc.) because they want to learn how to say it naturally in ${input.targetLangName} and understand its grammar and vocabulary.
+The learner may type a sentence or short text EITHER in ${input.targetLangName} OR in ANY other language they prefer (for example ${input.nativeLangCode}, Russian, English, etc.) because they want to learn how to say it naturally in ${input.targetLangName} and understand its grammar and vocabulary.
 
 CRITICAL RULES:
 1. Detect whether the learner's input is already in ${input.targetLangName} (${input.targetLangCode}).

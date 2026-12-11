@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 
-export const APP_LOCALES = ['ru', 'en', 'tr'] as const;
+export const APP_LOCALES = ['ru', 'en'] as const;
 export type AppLocale = (typeof APP_LOCALES)[number];
 
 const EN: Record<string, string> = {
@@ -91,103 +91,14 @@ const EN: Record<string, string> = {
   'Кинозал не найден': 'Cinema room not found',
 };
 
-const TR: Record<string, string> = {
-  'Требуется авторизация': 'Giriş gerekli',
-  'Недействительный или истёкший токен': 'Geçersiz veya süresi dolmuş oturum',
-  'Сессия завершена, войдите заново': 'Oturum sona erdi. Tekrar giriş yapın',
-  'Сессия истекла, войдите заново': 'Oturum süresi doldu. Tekrar giriş yapın',
-  'Аккаунт не найден или отключён': 'Hesap bulunamadı veya kapatıldı',
-  'Аккаунт отключён администратором': 'Hesap yönetici tarafından kapatıldı',
-  'Аккаунт недоступен': 'Hesap kullanılamıyor',
-  'Доступ только для администратора': 'Yalnızca yöneticiler',
-  'Доступ к этому разделу отключён администратором': 'Yönetici bu bölümü kapattı',
-  'Неверный логин или пароль': 'Kullanıcı adı veya parola yanlış',
-  'Пользователь не найден': 'Kullanıcı bulunamadı',
-  'Пользователь с таким логином уже существует': 'Bu kullanıcı adı alınmış',
-  'Этот логин уже занят': 'Bu kullanıcı adı alınmış',
-  'Текущий пароль указан неверно': 'Mevcut parola yanlış',
-  'Нельзя отключить собственный аккаунт': 'Kendi hesabınızı kapatamazsınız',
-  'Нельзя снять роль администратора с самого себя': 'Kendi yönetici rolünüzü kaldıramazsınız',
-  'Нельзя удалить собственный аккаунт': 'Kendi hesabınızı silemezsiniz',
-  'Внутренняя ошибка сервера': 'Sunucu hatası',
-  'Слишком большой размер запроса (максимум 2 МБ)': 'İstek çok büyük (en fazla 2 MB)',
-  'Слишком много попыток. Попробуйте снова через {minutes} мин.':
-    'Çok fazla deneme. {minutes} dk sonra tekrar deneyin.',
-  'Язык не найден': 'Dil bulunamadı',
-  'Слово не найдено': 'Kelime bulunamadı',
-  'Нет доступа': 'Erişim yok',
-  'Предложение не найдено': 'Cümle bulunamadı',
-  'Родительская страница не найдена': 'Üst sayfa bulunamadı',
-  'Страница не найдена': 'Sayfa bulunamadı',
-  'Целевая страница не найдена': 'Hedef sayfa bulunamadı',
-  'Связанная страница не найдена': 'Bağlı sayfa bulunamadı',
-  'Список не найден': 'Liste bulunamadı',
-  'Задача не найдена': 'Görev bulunamadı',
-  'Доска не найдена': 'Pano bulunamadı',
-  'Цвет не найден': 'Renk bulunamadı',
-  'Цвет доски не найден': 'Pano rengi bulunamadı',
-  'Колонка не найдена': 'Sütun bulunamadı',
-  'Карточка не найдена': 'Kart bulunamadı',
-  'Целевая колонка не найдена': 'Hedef sütun bulunamadı',
-  'Подзадача не найдена': 'Alt görev bulunamadı',
-  'Привычка не найдена': 'Alışkanlık bulunamadı',
-  'Регистрация закрыта': 'Kayıt kapalı',
-  'Регистрация временно недоступна (не настроен код приглашения)':
-    'Kayıt kullanılamıyor (davet kodu ayarlı değil)',
-  'Неверный код приглашения': 'Davet kodu yanlış',
-  'Укажите имя': 'Bir ad girin',
-  'Логин должен быть от 3 до 32 символов': 'Kullanıcı adı 3 ile 32 karakter olmalı',
-  'Логин может содержать только латиницу, цифры и _ . -':
-    'Kullanıcı adı yalnızca harf, rakam ve _ . - içerebilir',
-  'Пароль должен быть не короче 8 символов': 'Parola en az 8 karakter olmalı',
-  'Пароль слишком длинный': 'Parola çok uzun',
-  'Слишком много попыток регистрации. Попробуйте позже.':
-    'Çok fazla kayıt denemesi. Daha sonra tekrar deneyin.',
-  'Бэклог': 'Bekleyenler',
-  'В работе': 'İşlemde',
-  'Готово': 'Bitti',
-  'Основная': 'Ana',
-  'Личное': 'Kişisel',
-  'Копия': 'Kopya',
-  '{title} (копия)': '{title} (kopya)',
-  'Добро пожаловать в Заметки': 'Notlara hoş geldiniz',
-  'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.':
-    'Düşünce, not ve plan yazın. Blok eklemek için / yazın.',
-  'Английский': 'İngilizce',
-  'Проект 1': 'Proje 1',
-  'Проект 2': 'Proje 2',
-  'Проект 3': 'Proje 3',
-  'Другое': 'Diğer',
-  'Задачи': 'Görevler',
-  'Задачи · {name}': 'Görevler · {name}',
-  'Доска': 'Pano',
-  '{board} · {column}': '{board} · {column}',
-  'Слишком много AI-запросов для карты пути. Подождите немного.':
-    'Yol haritası için çok fazla yapay zeka isteği. Biraz bekleyin.',
-  'Дорожная карта не найдена': 'Yol haritası bulunamadı',
-  'Узел не найден': 'Düğüm bulunamadı',
-  'Нельзя сделать узел родителем самого себя': 'Bir düğüm kendi üst öğesi olamaz',
-  'Нельзя перенести узел в собственного потомка': 'Bir düğüm kendi alt öğesine taşınamaz',
-  'ИИ-помощник отключён для этой карты': 'Bu harita için yapay zeka yardımcısı kapalı',
-  'Добавьте OpenAI API-ключ в Настройках.': 'Ayarlara bir OpenAI API anahtarı ekleyin.',
-  'Не удалось сгенерировать дорожную карту.': 'Yol haritası oluşturulamadı.',
-  'Не удалось получить подсказки от ИИ.': 'Yapay zekadan öneri alınamadı.',
-  'Кинозал не найден или уже закрыт': 'Sinema odası bulunamadı veya kapatıldı',
-  'Неверная ссылка-приглашение в кинозал': 'Geçersiz sinema davet bağlantısı',
-  'Для входа гостем нужна актуальная ссылка-приглашение': 'Misafir girişi için geçerli bir davet bağlantısı gerekli',
-  'Введите ваше имя для входа в кинозал': 'Sinema odasına girmek için adınızı yazın',
-  'Кинозал не найден': 'Sinema odası bulunamadı',
-};
-
 export function resolveLocale(header: string | undefined): AppLocale {
   const raw = (header ?? '').toLowerCase();
-  if (raw.startsWith('tr')) return 'tr';
   if (raw.startsWith('en')) return 'en';
   return 'ru';
 }
 
 export function normalizeLocale(value: string | null | undefined): AppLocale {
-  if (value === 'en' || value === 'tr' || value === 'ru') return value;
+  if (value === 'en' || value === 'ru') return value;
   return 'ru';
 }
 
@@ -227,7 +138,7 @@ export function t(
   source: string,
   params?: Record<string, string | number>,
 ): string {
-  const catalog = locale === 'en' ? EN : locale === 'tr' ? TR : null;
+  const catalog = locale === 'en' ? EN : null;
   let text = catalog?.[source] ?? source;
   if (params) {
     for (const [key, value] of Object.entries(params)) {

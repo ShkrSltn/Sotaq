@@ -1,20 +1,19 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export const APP_LOCALES = ['ru', 'en', 'tr'] as const;
+export const APP_LOCALES = ['ru', 'en'] as const;
 export type AppLocale = (typeof APP_LOCALES)[number];
 
 export const LOCALE_LABELS: Record<AppLocale, string> = {
   ru: 'Русский',
   en: 'English',
-  tr: 'Türkçe',
 };
 
 const STORAGE_KEY = 'sotaq_locale';
 const CHOSEN_KEY = 'sotaq_locale_chosen';
 
 export function isAppLocale(value: string | null | undefined): value is AppLocale {
-  return value === 'ru' || value === 'en' || value === 'tr';
+  return value === 'ru' || value === 'en';
 }
 
 function readRaw(key: string): string | null {
@@ -81,7 +80,7 @@ export function deviceLocale(): AppLocale {
     tag = navigator.language ?? '';
   }
   const code = tag.toLowerCase().slice(0, 2);
-  if (code === 'en' || code === 'tr' || code === 'ru') {
+  if (code === 'en' || code === 'ru') {
     return code;
   }
   return 'ru';

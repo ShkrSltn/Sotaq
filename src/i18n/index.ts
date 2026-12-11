@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
 import { en } from '@/i18n/en';
-import { tr } from '@/i18n/tr';
 import {
   deviceLocale,
   hasExplicitLocaleChoice,
@@ -13,7 +12,7 @@ import {
 } from '@/i18n/locale';
 import { setApiLocale } from '@/services/api-locale';
 
-const catalogs: Record<Exclude<AppLocale, 'ru'>, Record<string, string>> = { en, tr };
+const catalogs: Record<Exclude<AppLocale, 'ru'>, Record<string, string>> = { en };
 
 let current: AppLocale = readStoredLocale() ?? deviceLocale();
 let explicitChoice = hasExplicitLocaleChoice();

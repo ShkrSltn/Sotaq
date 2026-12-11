@@ -7,7 +7,7 @@ export type UserRecord = {
   username: string;
   displayName: string;
   role: UserRole;
-  locale: 'ru' | 'en' | 'tr';
+  locale: 'ru' | 'en';
   isActive: boolean;
   isPrimaryAdmin?: boolean;
   lastLoginAt?: string | null;

@@ -150,6 +150,17 @@ export default function RootLayout() {
 
   useEffect(() => {
     void hydrateLocale();
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const id = 'sotaq-google-fonts';
+      if (!document.getElementById(id)) {
+        const link = document.createElement('link');
+        link.id = id;
+        link.rel = 'stylesheet';
+        link.href =
+          'https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800&family=Unbounded:wght@600;700&display=swap';
+        document.head.appendChild(link);
+      }
+    }
   }, []);
 
   return (

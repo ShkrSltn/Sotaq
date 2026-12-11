@@ -1,36 +1,33 @@
 import { type Href, router, useFocusEffect } from "expo-router";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    useWindowDimensions,
+    View,
 } from "react-native";
-import Svg, { Circle, Line } from "react-native-svg";
+import Svg, { Circle } from "react-native-svg";
 
 import { AppIcon, type IconName } from "@/components/app-icon";
-import {
-  FadeIn as ContentFade,
-  ScreenLoader,
-} from "@/components/screen-loader";
+import { FadeIn as ContentFade } from "@/components/screen-loader";
 import { useDatabase } from "@/db/provider";
 import { useAuth } from "@/features/auth/auth-context";
 import type { ControllableFeatureKey } from "@/features/auth/types";
 import {
-  type ActiveCinemaBannerState,
-  readActiveCinemaBanner,
+    type ActiveCinemaBannerState,
+    readActiveCinemaBanner,
 } from "@/features/cinema/cinema-api";
 import { useFocus } from "@/features/focus/focus-context";
-import { formatDurationCompact } from "@/features/focus/types";
 import { StatHexTile } from "@/features/home/components/stat-hex-tile";
 import {
-  type HomeDashboardData,
-  loadHomeDashboard,
+    type HomeDashboardData,
+    loadHomeDashboard,
 } from "@/features/home/home-repository";
 import { FEATURES } from "@/features/registry";
-import { t, tStored, useLocale } from "@/i18n";
+import { t, useLocale } from "@/i18n";
 import { useThemeColors, withAlpha } from "@/theme/colors";
 import { formatDateKeyRu, todayKey } from "@/utils/date-key";
 
@@ -59,6 +56,18 @@ const EMPTY_DASHBOARD: HomeDashboardData = {
   roadmapSummary: null,
 };
 
+const DISPLAY_FONT = Platform.select({
+  web: '"Unbounded", "Onest", -apple-system, BlinkMacSystemFont, sans-serif',
+  ios: "Avenir Next",
+  default: "sans-serif-medium",
+});
+
+const UI_FONT = Platform.select({
+  web: '"Onest", -apple-system, BlinkMacSystemFont, sans-serif',
+  ios: "Avenir Next",
+  default: "sans-serif-medium",
+});
+
 const HEX_MODULE_ORDER: readonly ControllableFeatureKey[] = [
   "calendar",
   "todos",
@@ -68,6 +77,8 @@ const HEX_MODULE_ORDER: readonly ControllableFeatureKey[] = [
   "notes",
   "language",
   "roadmap",
+  "goals",
+  "cinema",
 ];
 
 function CenterRings({
@@ -153,7 +164,7 @@ function CenterRings({
         <Text
           style={[
             styles.ringsPct,
-            { color: textColor, fontSize: size < 110 ? 15 : 19 },
+            { color: textColor, fontSize: size < 110 ? 17 : 22 },
           ]}
         >
           {overallPct}%
@@ -166,56 +177,7 @@ function CenterRings({
   );
 }
 
-function MiniPathGlyph({
-  pct,
-  color,
-  mutedColor,
-}: {
-  pct: number;
-  color: string;
-  mutedColor: string;
-}) {
-  const s1 = pct >= 25;
-  const s2 = pct >= 60;
-  const s3 = pct >= 95;
-  return (
-    <Svg width={66} height={14}>
-      <Line
-        x1={7}
-        y1={7}
-        x2={33}
-        y2={7}
-        stroke={s1 ? color : mutedColor}
-        strokeWidth={1.5}
-      />
-      <Line
-        x1={33}
-        y1={7}
-        x2={59}
-        y2={7}
-        stroke={s2 ? color : mutedColor}
-        strokeWidth={1.5}
-      />
-      <Circle cx={7} cy={7} r={3.2} fill={color} />
-      <Circle
-        cx={33}
-        cy={7}
-        r={3.2}
-        fill={s2 ? color : "none"}
-        stroke={s1 ? color : mutedColor}
-        strokeWidth={1.5}
-      />
-      <Circle
-        cx={59}
-        cy={7}
-        r={3.2}
-        fill={s3 ? color : "none"}
-        stroke={s3 ? color : mutedColor}
-        strokeWidth={1.5}
-      />
-    </Svg>
-  );
-}
+const cachedHomeByUser = new Map<string, HomeDashboardData>();
 
 type HexSlot = {
   key: string;
@@ -232,8 +194,10 @@ export default function HomeScreen() {
   const focus = useFocus();
 
   const userId = user?.id ?? "";
-  const [data, setData] = useState<HomeDashboardData>(EMPTY_DASHBOARD);
-  const [homeReady, setHomeReady] = useState(false);
+  const [data, setData] = useState<HomeDashboardData>(
+    () =>
+      (userId ? cachedHomeByUser.get(userId) : undefined) ?? EMPTY_DASHBOARD,
+  );
   const [containerWidth, setContainerWidth] = useState(0);
   const [activeCinema, setActiveCinema] =
     useState<ActiveCinemaBannerState | null>(() => readActiveCinemaBanner());
@@ -246,48 +210,44 @@ export default function HomeScreen() {
   const canLanguage = canAccess("language");
   const canCalendar = canAccess("calendar");
   const canRoadmap = canAccess("roadmap");
+  const canGoals = canAccess("goals");
+  const canCinema = canAccess("cinema");
 
   const refreshHome = useCallback(async () => {
     if (!userId) {
       setData(EMPTY_DASHBOARD);
-      setHomeReady(true);
       return;
     }
-    const next = await loadHomeDashboard(db, userId, {
-      todos: canTodos,
-      kanban: canKanban,
-      habits: canHabits,
-      notes: canNotes,
-      language: canLanguage,
-      calendar: canCalendar,
-      roadmap: canRoadmap,
-    });
-    setData(next);
-    setHomeReady(true);
-  }, [
-    db,
-    userId,
-    canTodos,
-    canKanban,
-    canHabits,
-    canNotes,
-    canLanguage,
-    canCalendar,
-    canRoadmap,
-  ]);
+    try {
+      const next = await loadHomeDashboard(db, userId, {
+        todos: false,
+        kanban: canKanban,
+        habits: canHabits,
+        notes: false,
+        language: false,
+        calendar: false,
+        roadmap: false,
+      });
+      cachedHomeByUser.set(userId, next);
+      setData(next);
+    } catch {
+      // Keep cached/fallback ring state without blocking navigation
+    }
+  }, [db, userId, canKanban, canHabits]);
+
+  const refreshFocusStats = focus.refreshStats;
 
   useFocusEffect(
     useCallback(() => {
       void refreshHome();
-      focus.refreshStats();
+      refreshFocusStats();
       setActiveCinema(readActiveCinemaBanner());
-    }, [refreshHome, focus]),
+    }, [refreshHome, refreshFocusStats]),
   );
 
   const todayDate = useMemo(() => new Date(), []);
   const greeting = getGreetingByHour(todayDate.getHours());
   const dateLabel = formatDateKeyRu(todayKey());
-  const dayPadded = String(todayDate.getDate()).padStart(2, "0");
 
   const featureMap = useMemo(
     () => new Map(FEATURES.map((f) => [f.key, f])),
@@ -296,10 +256,6 @@ export default function HomeScreen() {
 
   const doneHabits = data.habits.filter((h) => h.completedToday).length;
   const totalHabits = data.habits.length;
-  const bestStreak = data.habits.reduce(
-    (acc, h) => Math.max(acc, h.currentStreak),
-    0,
-  );
 
   const tasksPct =
     data.todayTotalTasks > 0
@@ -336,6 +292,8 @@ export default function HomeScreen() {
       if (key === "notes") return canNotes;
       if (key === "language") return canLanguage;
       if (key === "roadmap") return canRoadmap;
+      if (key === "goals") return canGoals;
+      if (key === "cinema") return canCinema;
       return false;
     });
 
@@ -349,90 +307,8 @@ export default function HomeScreen() {
       return {
         key,
         render: (w, h) => {
-          const small = w < 180;
-          let statText = "—";
-          let subText = "";
-          let visual: ReactNode = null;
-
-          if (key === "calendar") {
-            statText = dayPadded;
-            const todayCnt = data.calendarSummary?.todayCount ?? 0;
-            const weekCnt = data.calendarSummary?.upcomingWeekCount ?? 0;
-            subText =
-              todayCnt > 0
-                ? t("Сегодня: {n}", { n: todayCnt })
-                : t("Неделя: {n}", { n: weekCnt });
-          } else if (key === "todos") {
-            statText = `${data.totalActiveTodos}`;
-            const pinnedCnt = data.pinnedQuickNotes ?? 0;
-            subText =
-              pinnedCnt > 0
-                ? t('Закреплено: {n}', { n: pinnedCnt })
-                : t('Заметок');
-          } else if (key === 'kanban') {
-            statText = `${data.kanbanSummary?.activeCardsCount ?? 0}`;
-            subText = data.kanbanSummary?.activeBoardName
-              ? tStored(data.kanbanSummary.activeBoardName)
-              : t("Досок нет");
-          } else if (key === "habits") {
-            statText = `${doneHabits}/${totalHabits}`;
-            subText =
-              bestStreak > 0
-                ? t("Серия {n}д", { n: bestStreak })
-                : t("{n}% сегодня", { n: habitsPct });
-            if (data.habits.length > 0) {
-              visual = (
-                <View style={styles.dotsRow}>
-                  {data.habits.slice(0, 7).map((hb) => (
-                    <View
-                      key={hb.id}
-                      style={[
-                        styles.miniDot,
-                        {
-                          backgroundColor: hb.completedToday
-                            ? hb.color || accent
-                            : colors.surfaceSubtle,
-                          borderColor: hb.completedToday
-                            ? hb.color || accent
-                            : colors.line,
-                        },
-                      ]}
-                    />
-                  ))}
-                </View>
-              );
-            }
-          } else if (key === "focus") {
-            statText = formatDurationCompact(focus.stats.todayMinutes);
-            subText = focus.isRunning
-              ? t("Сессия идёт")
-              : t("Цель {n}м", { n: focusGoalMin });
-          } else if (key === "notes") {
-            statText = `${data.totalNotesCount}`;
-            subText = data.recentNotes[0]?.title
-              ? tStored(data.recentNotes[0].title)
-              : t("Страниц");
-          } else if (key === "language") {
-            const lang = data.languageSummary;
-            statText = lang ? `${lang.totalWords}` : "0";
-            subText = lang
-              ? `${lang.languageCode ? `${lang.languageCode.toUpperCase()} · ` : ""}${t("повтор {n}", { n: lang.dueReviewCount })}`
-              : t("Словарь");
-          } else if (key === "roadmap") {
-            const rm = data.roadmapSummary;
-            statText = rm?.activeTitle ? `${rm.progressPct}%` : "—";
-            subText = rm?.activeTitle ?? t("Цели");
-            if (rm?.activeTitle) {
-              visual = (
-                <MiniPathGlyph
-                  pct={rm.progressPct}
-                  color={accent}
-                  mutedColor={colors.line}
-                />
-              );
-            }
-          }
-
+          const iconSize = w >= 195 ? 52 : w >= 162 ? 44 : 38;
+          const titleSize = w >= 195 ? 17 : w >= 162 ? 15.5 : 14;
           return (
             <StatHexTile
               width={w}
@@ -441,46 +317,23 @@ export default function HomeScreen() {
               colors={colors}
               onPress={() => router.push(route)}
             >
-              {/* Top: Module Title */}
-              <Text
-                style={[
-                  styles.hexTitle,
-                  small ? styles.hexTitleSmall : null,
-                  { color: colors.muted },
-                ]}
-                numberOfLines={1}
-              >
-                {title}
-              </Text>
-
-              {/* Center: Oversized Clean Module Icon */}
-              <View style={styles.hexCenter}>
+              <View style={[styles.hexContent, { gap: w >= 195 ? 14 : 10 }]}>
                 <AppIcon
                   name={icon}
-                  size={small ? 36 : 48}
-                  strokeWidth={1.65}
+                  size={iconSize}
+                  strokeWidth={1.7}
                   color={accent}
                 />
-                {visual}
-              </View>
-
-              {/* Bottom: Stat Value + Context */}
-              <View style={styles.hexBottom}>
                 <Text
                   style={[
-                    styles.hexStat,
-                    small ? styles.hexStatSmall : null,
-                    { color: colors.text },
+                    styles.hexTitle,
+                    { color: colors.text, fontSize: titleSize },
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
                 >
-                  {statText}
-                </Text>
-                <Text
-                  style={[styles.hexSub, { color: colors.muted }]}
-                  numberOfLines={1}
-                >
-                  {subText}
+                  {title}
                 </Text>
               </View>
             </StatHexTile>
@@ -560,25 +413,16 @@ export default function HomeScreen() {
     canNotes,
     canLanguage,
     canRoadmap,
+    canGoals,
+    canCinema,
     featureMap,
     colors,
-    dayPadded,
-    data,
-    doneHabits,
-    totalHabits,
-    bestStreak,
     habitsPct,
-    focus,
-    focusGoalMin,
     tasksPct,
     focusPct,
     overallPct,
     isCompact,
   ]);
-
-  if (!homeReady) {
-    return <ScreenLoader />;
-  }
 
   // Exact symmetric honeycomb geometry (3x3 staggered on desktop, 2-col on mobile)
   const cols = isCompact ? 2 : 3;
@@ -613,11 +457,42 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.topHeader}>
-            <Text style={[styles.greeting, { color: colors.text }]}>
+            <Text
+              style={[
+                styles.greeting,
+                {
+                  color: colors.text,
+                  fontSize:
+                    effectiveW >= 900
+                      ? 34
+                      : effectiveW >= 640
+                        ? 28
+                        : effectiveW >= 390
+                          ? 23
+                          : 20,
+                  lineHeight:
+                    effectiveW >= 900
+                      ? 42
+                      : effectiveW >= 640
+                        ? 35
+                        : effectiveW >= 390
+                          ? 30
+                          : 26,
+                },
+              ]}
+            >
               {greeting}
               {user?.displayName ? `, ${user.displayName}` : ""}
             </Text>
-            <Text style={[styles.dateSubtitle, { color: colors.muted }]}>
+            <Text
+              style={[
+                styles.dateSubtitle,
+                {
+                  color: colors.muted,
+                  fontSize: isCompact ? 14 : 15.5,
+                },
+              ]}
+            >
               {dateLabel}
             </Text>
           </View>
@@ -640,11 +515,7 @@ export default function HomeScreen() {
                 },
               ]}
             >
-              <AppIcon
-                name="cinema"
-                size={15}
-                color={colors.modules.cinema}
-              />
+              <AppIcon name="cinema" size={15} color={colors.modules.cinema} />
               <Text
                 style={[styles.cinemaLiveText, { color: colors.text }]}
                 numberOfLines={1}
@@ -701,14 +572,16 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   dateSubtitle: {
-    fontSize: 13.5,
+    fontFamily: UI_FONT,
+    fontSize: 15,
     fontWeight: "500",
     textAlign: "center",
   },
   greeting: {
-    fontSize: 26,
+    fontFamily: DISPLAY_FONT,
+    fontSize: 32,
     fontWeight: "700",
-    letterSpacing: -0.6,
+    letterSpacing: -0.8,
     textAlign: "center",
   },
   stage: {
@@ -717,55 +590,25 @@ const styles = StyleSheet.create({
   cell: {
     position: "absolute",
   },
-  hexCenter: {
+  hexContent: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-  },
-  hexStat: {
-    fontSize: 20,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-    fontVariant: ["tabular-nums"],
-  },
-  hexStatSmall: {
-    fontSize: 16,
-    letterSpacing: -0.3,
-  },
-  dotsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  miniDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  hexBottom: {
-    alignItems: "center",
-    gap: 2,
+    gap: 12,
     width: "100%",
   },
   hexTitle: {
-    fontSize: 12.5,
+    fontFamily: UI_FONT,
+    fontSize: 16,
     fontWeight: "700",
-    letterSpacing: -0.1,
-    textAlign: "center",
-  },
-  hexTitleSmall: {
-    fontSize: 11,
-  },
-  hexSub: {
-    fontSize: 10.5,
-    fontWeight: "500",
+    letterSpacing: -0.2,
     textAlign: "center",
   },
   centerLabel: {
-    fontSize: 9.5,
+    fontFamily: DISPLAY_FONT,
+    fontSize: 10.5,
     fontWeight: "700",
-    letterSpacing: 2,
+    letterSpacing: 2.2,
   },
   ringsCenter: {
     position: "absolute",
@@ -773,15 +616,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   ringsPct: {
-    fontWeight: "700",
+    fontFamily: UI_FONT,
+    fontWeight: "800",
     letterSpacing: -0.6,
     fontVariant: ["tabular-nums"],
   },
   ringsSub: {
-    fontSize: 8.5,
+    fontFamily: UI_FONT,
+    fontSize: 9.5,
     fontWeight: "700",
     textTransform: "uppercase",
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
   },
   centerLegendDots: {
     flexDirection: "row",

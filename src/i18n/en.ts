@@ -1505,4 +1505,8 @@ export const en: Record<string, string> = {
   "Как не ошибиться": "Avoid this mistake",
   "Примеры": "Examples",
   "На что обратить внимание": "Watch out for",
+  "Поиск по предложениям…": "Search sentences…",
+  "Предыдущее предложение": "Previous sentence",
+  "Следующее предложение": "Next sentence",
+  "Показать ещё {count} (осталось {remaining})": "Show {count} more ({remaining} left)",
 };

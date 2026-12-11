@@ -1,11 +1,11 @@
-import { type ComponentRef, type RefObject, useState } from 'react';
+import { type ComponentRef, type RefObject, useMemo, useState } from 'react';
 import {
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  type TextInput,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -15,7 +15,7 @@ import { SentenceCardItem } from '@/features/language/components/sentence-card-i
 import type { AnalyzedSentenceRecord, VocabStatus, VocabWordRecord } from '@/features/language/types';
 import { t, useLocale } from '@/i18n';
 import type { SentenceToken } from '@/services/ai/language-ai';
-import { type ThemeColors, withAlpha } from '@/theme/colors';
+import { type ThemeColors, useViewport, withAlpha } from '@/theme/colors';
 
 type Props = {
   sentences: AnalyzedSentenceRecord[];
@@ -87,10 +87,35 @@ export function SentencesPanel({
   onDropSentence,
 }: Props) {
   useLocale();
+  const { isDesktop } = useViewport();
   const [displayMode, setDisplayMode] = useState<'reader' | 'cards'>('reader');
+  const [cardsQuery, setCardsQuery] = useState('');
+  const [cardsVisibleCount, setCardsVisibleCount] = useState(20);
+
+  const showSplitReader = !compact && isDesktop && displayMode === 'reader';
+
+  const filteredCards = useMemo(() => {
+    const q = cardsQuery.trim().toLowerCase();
+    if (!q) return sentences;
+    return sentences.filter(
+      (item) =>
+        item.originalText.toLowerCase().includes(q) ||
+        item.translation.toLowerCase().includes(q),
+    );
+  }, [sentences, cardsQuery]);
+
+  const visibleCards = useMemo(
+    () => filteredCards.slice(0, cardsVisibleCount),
+    [filteredCards, cardsVisibleCount],
+  );
+  const remainingCards = Math.max(0, filteredCards.length - visibleCards.length);
 
   const content = (
-    <View style={[styles.inner, !compact ? styles.innerWide : null]}>
+    <View
+      style={[
+        styles.inner,
+        !compact ? (showSplitReader ? styles.innerSplitWide : styles.innerWide) : null,
+      ]}>
       {showPanelHeader ? (
         <View style={styles.panelHeader}>
           <View style={styles.panelHeaderLeft}>
@@ -187,6 +212,7 @@ export function SentencesPanel({
           languageCode={languageCode}
           speakingId={speakingId}
           colors={colors}
+          showSidebarList={showSplitReader}
           vocabByNormalizedTerm={vocabByNormalizedTerm}
           onSpeak={onSpeak}
           onAddTokenToVocab={onAddTokenToVocab}
@@ -195,35 +221,100 @@ export function SentencesPanel({
         />
       ) : (
         <View style={styles.list}>
-          {sentences.map((item, index) => (
-            <SentenceCardItem
-              key={item.id}
-              sentence={item}
-              languageCode={languageCode}
-              speakingId={speakingId}
-              colors={colors}
-              compact={compact}
-              vocabByNormalizedTerm={vocabByNormalizedTerm}
-              canDrag={Platform.OS === 'web' && !searchActive}
-              canMoveUp={!searchActive && index > 0}
-              canMoveDown={!searchActive && index < sentences.length - 1}
-              isDragging={draggingSentenceId === item.id}
-              dropIndicator={
-                sentenceDropTarget?.id === item.id ? sentenceDropTarget.position : null
-              }
-              onSpeak={onSpeak}
-              onAddTokenToVocab={onAddTokenToVocab}
-              onAddAllTokensToVocab={onAddAllTokensToVocab}
-              onMoveByOffset={onMoveByOffset}
-              onDelete={onDelete}
-              onCopyText={onCopyText}
-              onDragStart={(id) => onDragStart(id)}
-              onDragEnd={onDragEnd}
-              onDragOver={onDragOver}
-              onDragLeave={onDragLeave}
-              onDropSentence={onDropSentence}
-            />
-          ))}
+          {sentences.length > 5 ? (
+            <View
+              style={[
+                styles.cardsSearchWrap,
+                { backgroundColor: colors.surface, borderColor: colors.line },
+              ]}>
+              <AppIcon name="search" size={13} color={colors.muted} />
+              <TextInput
+                value={cardsQuery}
+                onChangeText={(val) => {
+                  setCardsQuery(val);
+                  setCardsVisibleCount(20);
+                }}
+                placeholder={t('Поиск по предложениям…')}
+                placeholderTextColor={colors.muted}
+                style={[
+                  styles.cardsSearchInput,
+                  { color: colors.text },
+                  Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
+                ]}
+              />
+              {cardsQuery.length > 0 ? (
+                <Pressable
+                  onPress={() => {
+                    setCardsQuery('');
+                    setCardsVisibleCount(20);
+                  }}
+                  hitSlop={8}>
+                  <AppIcon name="close" size={12} color={colors.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
+          {filteredCards.length === 0 ? (
+            <View style={[styles.emptyBox, { borderColor: colors.line }]}>
+              <Text style={[styles.emptyText, { color: colors.muted }]}>
+                {t('Подходящих предложений не найдено')}
+              </Text>
+            </View>
+          ) : (
+            <>
+              {visibleCards.map((item, index) => (
+                <SentenceCardItem
+                  key={item.id}
+                  sentence={item}
+                  languageCode={languageCode}
+                  speakingId={speakingId}
+                  colors={colors}
+                  compact={compact}
+                  vocabByNormalizedTerm={vocabByNormalizedTerm}
+                  canDrag={Platform.OS === 'web' && !searchActive && !cardsQuery.trim()}
+                  canMoveUp={!searchActive && !cardsQuery.trim() && index > 0}
+                  canMoveDown={
+                    !searchActive && !cardsQuery.trim() && index < filteredCards.length - 1
+                  }
+                  isDragging={draggingSentenceId === item.id}
+                  dropIndicator={
+                    sentenceDropTarget?.id === item.id ? sentenceDropTarget.position : null
+                  }
+                  onSpeak={onSpeak}
+                  onAddTokenToVocab={onAddTokenToVocab}
+                  onAddAllTokensToVocab={onAddAllTokensToVocab}
+                  onMoveByOffset={onMoveByOffset}
+                  onDelete={onDelete}
+                  onCopyText={onCopyText}
+                  onDragStart={(id) => onDragStart(id)}
+                  onDragEnd={onDragEnd}
+                  onDragOver={onDragOver}
+                  onDragLeave={onDragLeave}
+                  onDropSentence={onDropSentence}
+                />
+              ))}
+
+              {remainingCards > 0 ? (
+                <Pressable
+                  onPress={() => setCardsVisibleCount((c) => c + 20)}
+                  style={({ hovered }: { hovered?: boolean }) => [
+                    styles.loadMoreBtn,
+                    {
+                      backgroundColor: hovered ? colors.surfaceActive : colors.surface,
+                      borderColor: colors.line,
+                    },
+                  ]}>
+                  <Text style={[styles.loadMoreText, { color: colors.text }]}>
+                    {t('Показать ещё {count} (осталось {remaining})', {
+                      count: Math.min(20, remainingCards),
+                      remaining: remainingCards,
+                    })}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </>
+          )}
         </View>
       )}
     </View>
@@ -284,6 +375,9 @@ const styles = StyleSheet.create({
   },
   innerWide: {
     maxWidth: 880,
+  },
+  innerSplitWide: {
+    maxWidth: 1120,
   },
   panelHeader: {
     flexDirection: 'row',
@@ -384,6 +478,33 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 10,
+  },
+  cardsSearchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 36,
+    paddingHorizontal: 11,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  cardsSearchInput: {
+    flex: 1,
+    fontSize: 13,
+    paddingVertical: 0,
+  },
+  loadMoreBtn: {
+    height: 38,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  loadMoreText: {
+    fontSize: 13,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   viewSwitchRow: {
     flexDirection: 'row',

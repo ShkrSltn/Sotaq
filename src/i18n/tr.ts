@@ -1604,4 +1604,8 @@ export const tr: Record<string, string> = {
   "Как не ошибиться": "Hata yapma",
   "Примеры": "Örnekler",
   "На что обратить внимание": "Dikkat edilecekler",
+  "Поиск по предложениям…": "Cümlelerde ara…",
+  "Предыдущее предложение": "Önceki cümle",
+  "Следующее предложение": "Sonraki cümle",
+  "Показать ещё {count} (осталось {remaining})": "{count} tane daha göster ({remaining} kaldı)",
 };

@@ -1,5 +1,13 @@
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  FlatList,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   AnchoredPopover,
@@ -28,6 +36,7 @@ type Props = {
   languageCode: string;
   speakingId: string | null;
   colors: ThemeColors;
+  showSidebarList?: boolean;
   vocabByNormalizedTerm: Map<string, VocabWordRecord>;
   onSpeak: (id: string, text: string, langCode: string, rate?: number) => void;
   onAddTokenToVocab: (sentenceId: string, token: SentenceToken) => void;
@@ -40,6 +49,7 @@ export function InteractiveReaderView({
   languageCode,
   speakingId,
   colors,
+  showSidebarList = false,
   vocabByNormalizedTerm,
   onSpeak,
   onAddTokenToVocab,
@@ -58,6 +68,9 @@ export function InteractiveReaderView({
   }
   const [showTranslation, setShowTranslation] = useState(false);
   const [showGrammar, setShowGrammar] = useState(false);
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [pickerAnchor, setPickerAnchor] = useState<AnchorRect | null>(null);
+  const pickerTriggerRef = useRef<ComponentRef<typeof View> | null>(null);
 
   const [activeToken, setActiveToken] = useState<{
     sentenceId: string;
@@ -66,10 +79,41 @@ export function InteractiveReaderView({
   } | null>(null);
   const tokenRefs = useRef<Record<string, ComponentRef<typeof View> | null>>({});
 
-  const activeSentence = useMemo(() => {
-    if (sentences.length === 0) return null;
-    return sentences.find((s) => s.id === selectedSentenceId) ?? sentences[0];
+  const activeIndex = useMemo(() => {
+    if (sentences.length === 0) return -1;
+    const idx = sentences.findIndex((s) => s.id === selectedSentenceId);
+    return idx >= 0 ? idx : 0;
   }, [sentences, selectedSentenceId]);
+
+  const activeSentence = activeIndex >= 0 ? sentences[activeIndex] : null;
+
+  const indexedSentences = useMemo(
+    () => sentences.map((item, idx) => ({ item, number: idx + 1 })),
+    [sentences],
+  );
+
+  const filteredList = useMemo(() => {
+    const q = pickerQuery.trim().toLowerCase();
+    if (!q) return indexedSentences;
+    return indexedSentences.filter(
+      ({ item }) =>
+        item.originalText.toLowerCase().includes(q) ||
+        item.translation.toLowerCase().includes(q),
+    );
+  }, [indexedSentences, pickerQuery]);
+
+  function selectSentenceById(id: string) {
+    setSelectedSentenceId(id);
+    setActiveToken(null);
+    setPickerAnchor(null);
+  }
+
+  function stepSentence(delta: -1 | 1) {
+    if (sentences.length <= 1 || activeIndex < 0) return;
+    const nextIdx = activeIndex + delta;
+    if (nextIdx < 0 || nextIdx >= sentences.length) return;
+    selectSentenceById(sentences[nextIdx].id);
+  }
 
   if (!activeSentence) {
     return (
@@ -92,50 +136,196 @@ export function InteractiveReaderView({
         null)
     : null;
 
-  return (
-    <View style={styles.root}>
-      {/* Horizontal selector if user has multiple analyzed texts */}
-      {sentences.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.switcherScroll}
-          contentContainerStyle={styles.switcherRow}>
-          {sentences.map((s) => {
-            const active = s.id === activeSentence.id;
+  const hasPrev = activeIndex > 0;
+  const hasNext = activeIndex >= 0 && activeIndex < sentences.length - 1;
+
+  const renderSentenceListContent = (listHeight: number) => (
+    <View style={styles.listPaneInner}>
+      <View
+        style={[
+          styles.listSearchWrap,
+          { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+        ]}>
+        <AppIcon name="search" size={13} color={colors.muted} />
+        <TextInput
+          value={pickerQuery}
+          onChangeText={setPickerQuery}
+          placeholder={t('Поиск по предложениям…')}
+          placeholderTextColor={colors.muted}
+          style={[
+            styles.listSearchInput,
+            { color: colors.text },
+            Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
+          ]}
+        />
+        {pickerQuery.length > 0 ? (
+          <Pressable onPress={() => setPickerQuery('')} hitSlop={8}>
+            <AppIcon name="close" size={12} color={colors.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {filteredList.length === 0 ? (
+        <View style={styles.listEmpty}>
+          <Text style={[styles.listEmptyText, { color: colors.muted }]}>
+            {t('Подходящих предложений не найдено')}
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredList}
+          keyExtractor={(entry) => entry.item.id}
+          style={{ maxHeight: listHeight }}
+          contentContainerStyle={styles.listItemsContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          initialNumToRender={16}
+          maxToRenderPerBatch={20}
+          windowSize={5}
+          renderItem={({ item: entry }) => {
+            const active = entry.item.id === activeSentence.id;
             return (
               <Pressable
-                key={s.id}
-                onPress={() => {
-                  setSelectedSentenceId(s.id);
-                  setActiveToken(null);
-                }}
+                onPress={() => selectSentenceById(entry.item.id)}
                 style={({ hovered }: { hovered?: boolean }) => [
-                  styles.switcherPill,
+                  styles.listRow,
                   {
                     backgroundColor: active
-                      ? colors.surfaceActive
+                      ? withAlpha(colors.modules.language, colors.isDark ? 0.16 : 0.1)
                       : hovered
                         ? colors.surfaceSubtle
                         : 'transparent',
-                    borderColor: active ? colors.text : colors.line,
                   },
                 ]}>
                 <Text
                   style={[
-                    styles.switcherText,
-                    { color: active ? colors.text : colors.muted },
-                  ]}
-                  numberOfLines={1}>
-                  {s.originalText}
+                    styles.listRowNum,
+                    { color: active ? colors.modules.language : colors.muted },
+                    active ? { fontWeight: '700' } : null,
+                  ]}>
+                  {entry.number}
                 </Text>
+                <View style={styles.listRowTexts}>
+                  <Text
+                    style={[
+                      styles.listRowTitle,
+                      { color: active ? colors.text : colors.text },
+                      active ? { fontWeight: '600' } : null,
+                    ]}
+                    numberOfLines={2}>
+                    {entry.item.originalText}
+                  </Text>
+                  {entry.item.translation ? (
+                    <Text
+                      style={[styles.listRowSub, { color: colors.muted }]}
+                      numberOfLines={1}>
+                      {entry.item.translation}
+                    </Text>
+                  ) : null}
+                </View>
               </Pressable>
             );
-          })}
-        </ScrollView>
+          }}
+        />
+      )}
+    </View>
+  );
+
+  return (
+    <View style={[styles.root, showSidebarList && sentences.length > 1 ? styles.rootSplit : null]}>
+      {/* Desktop full-tab left sidebar list */}
+      {showSidebarList && sentences.length > 1 ? (
+        <View
+          style={[
+            styles.sidebarListCard,
+            { backgroundColor: colors.surface, borderColor: colors.line },
+          ]}>
+          {renderSentenceListContent(540)}
+        </View>
       ) : null}
 
-      {/* Clean Reader Paper */}
+      <View style={styles.readerColumn}>
+        {/* Scalable Navigator Bar: Prev · [1 / N · Preview ▾] · Next */}
+        {sentences.length > 1 ? (
+          <View
+            style={[
+              styles.navBar,
+              { backgroundColor: colors.surface, borderColor: colors.line },
+            ]}>
+            <Pressable
+              accessibilityLabel={t('Предыдущее предложение')}
+              disabled={!hasPrev}
+              onPress={() => stepSentence(-1)}
+              style={({ hovered }: { hovered?: boolean }) => [
+                styles.navStepBtn,
+                !hasPrev ? styles.navStepDisabled : null,
+                hasPrev && hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+              ]}>
+              <AppIcon
+                name="chevronLeft"
+                size={15}
+                color={hasPrev ? colors.text : colors.muted}
+              />
+            </Pressable>
+
+            <View
+              ref={pickerTriggerRef}
+              collapsable={false}
+              style={styles.navCenterWrap}>
+              {showSidebarList ? (
+                <View style={styles.navCenterStatic}>
+                  <Text style={[styles.navCounter, { color: colors.modules.language }]}>
+                    {activeIndex + 1} / {sentences.length}
+                  </Text>
+                  <Text
+                    style={[styles.navPreview, { color: colors.muted }]}
+                    numberOfLines={1}>
+                    {activeSentence.originalText}
+                  </Text>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => {
+                    measureAnchor(pickerTriggerRef.current, (rect) => {
+                      setPickerAnchor(rect);
+                    });
+                  }}
+                  style={({ hovered }: { hovered?: boolean }) => [
+                    styles.navPickerBtn,
+                    hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+                  ]}>
+                  <Text style={[styles.navCounter, { color: colors.modules.language }]}>
+                    {activeIndex + 1} / {sentences.length}
+                  </Text>
+                  <Text
+                    style={[styles.navPreview, { color: colors.text }]}
+                    numberOfLines={1}>
+                    {activeSentence.originalText}
+                  </Text>
+                  <AppIcon name="chevronDown" size={14} color={colors.muted} />
+                </Pressable>
+              )}
+            </View>
+
+            <Pressable
+              accessibilityLabel={t('Следующее предложение')}
+              disabled={!hasNext}
+              onPress={() => stepSentence(1)}
+              style={({ hovered }: { hovered?: boolean }) => [
+                styles.navStepBtn,
+                !hasNext ? styles.navStepDisabled : null,
+                hasNext && hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+              ]}>
+              <AppIcon
+                name="chevronRight"
+                size={15}
+                color={hasNext ? colors.text : colors.muted}
+              />
+            </Pressable>
+          </View>
+        ) : null}
+
+        {/* Clean Reader Paper */}
       <View
         style={[
           styles.paper,
@@ -439,6 +629,17 @@ export function InteractiveReaderView({
           </View>
         ) : null}
       </AnchoredPopover>
+
+      {/* Searchable Sentence Picker Popover (compact / mobile mode) */}
+      <AnchoredPopover
+        visible={pickerAnchor !== null && !showSidebarList}
+        anchor={pickerAnchor}
+        onClose={() => setPickerAnchor(null)}
+        width={340}
+        colors={colors}>
+        {renderSentenceListContent(340)}
+      </AnchoredPopover>
+      </View>
     </View>
   );
 }
@@ -446,6 +647,24 @@ export function InteractiveReaderView({
 const styles = StyleSheet.create({
   root: {
     gap: 12,
+  },
+  rootSplit: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 14,
+  },
+  sidebarListCard: {
+    width: 290,
+    flexGrow: 0,
+    flexShrink: 0,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  readerColumn: {
+    flex: 1,
+    minWidth: 0,
+    gap: 10,
   },
   emptyWrap: {
     alignItems: 'center',
@@ -464,24 +683,110 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     lineHeight: 19,
   },
-  switcherScroll: {
-    flexGrow: 0,
-  },
-  switcherRow: {
+  navBar: {
     flexDirection: 'row',
-    gap: 6,
-  },
-  switcherPill: {
-    maxWidth: 210,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 9,
+    alignItems: 'center',
+    gap: 4,
+    padding: 4,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  navStepBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
-  switcherText: {
+  navStepDisabled: {
+    opacity: 0.35,
+  },
+  navCenterWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  navCenterStatic: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 8,
+    height: 32,
+  },
+  navPickerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 8,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  navCounter: {
     fontSize: 12.5,
-    fontWeight: '600',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
+  navPreview: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  listPaneInner: {
+    padding: 10,
+    gap: 8,
+  },
+  listSearchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    height: 34,
+    paddingHorizontal: 10,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  listSearchInput: {
+    flex: 1,
+    fontSize: 13,
+    paddingVertical: 0,
+  },
+  listItemsContent: {
+    gap: 2,
+  },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
+    borderRadius: 9,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  listRowNum: {
+    fontSize: 12,
+    fontWeight: '500',
+    minWidth: 22,
+    fontVariant: ['tabular-nums'],
+  },
+  listRowTexts: {
+    flex: 1,
+    gap: 2,
+  },
+  listRowTitle: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  listRowSub: {
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  listEmpty: {
+    paddingVertical: 24,
+    alignItems: 'center',
+  },
+  listEmptyText: {
+    fontSize: 13,
   },
   paper: {
     borderRadius: 16,

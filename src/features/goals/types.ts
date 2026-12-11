@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export type YearlyGoalType = 'counter' | 'milestones' | 'binary';
 export type GoalLinkedModule = 'habits' | 'language' | 'focus' | null;
 
@@ -119,7 +121,20 @@ export function getCurrentWeekInfo(year: number, now = new Date()): {
   const sun = new Date(mon);
   sun.setDate(mon.getDate() + 6);
 
-  const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const months = [
+    t('янв'),
+    t('фев'),
+    t('мар'),
+    t('апр'),
+    t('май'),
+    t('июн'),
+    t('июл'),
+    t('авг'),
+    t('сен'),
+    t('окт'),
+    t('ноя'),
+    t('дек'),
+  ];
   const monStr = `${mon.getDate()} ${months[mon.getMonth()]}`;
   const sunStr = `${sun.getDate()} ${months[sun.getMonth()]}`;
   return { weekNumber, dateRange: `${monStr} – ${sunStr}` };
@@ -142,28 +157,30 @@ export function computeGoalPace(
   const pct = computeGoalProgress(goal);
   if (goal.type === 'binary') {
     return goal.done
-      ? { status: 'ahead', text: 'Выполнено' }
-      : { status: 'ontrack', text: 'В работе' };
+      ? { status: 'ahead', text: t('Выполнено') }
+      : { status: 'ontrack', text: t('В работе') };
   }
   if (elapsedPercent === 0) {
     return pct > 0
-      ? { status: 'ahead', text: 'Старт дан' }
-      : { status: 'ontrack', text: 'Готово к старту' };
+      ? { status: 'ahead', text: t('Старт дан') }
+      : { status: 'ontrack', text: t('Готово к старту') };
   }
   const diff = pct - elapsedPercent;
   if (diff >= 3) {
-    return { status: 'ahead', text: 'С запасом' };
+    return { status: 'ahead', text: t('С запасом') };
   }
   if (diff >= -6) {
-    return { status: 'ontrack', text: 'В графике' };
+    return { status: 'ontrack', text: t('В графике') };
   }
   if (goal.type === 'counter') {
     const expected = Math.round((goal.targetValue * elapsedPercent) / 100);
     const gap = Math.max(1, expected - goal.currentValue);
     return {
       status: 'behind',
-      text: goal.unit ? `Отстаёшь на ${gap} ${goal.unit}` : `Отстаёшь на ${gap}`,
+      text: goal.unit
+        ? t('Отстаёшь на {gap} {unit}', { gap, unit: goal.unit })
+        : t('Отстаёшь на {gap}', { gap }),
     };
   }
-  return { status: 'behind', text: 'Нужно ускориться' };
+  return { status: 'behind', text: t('Нужно ускориться') };
 }

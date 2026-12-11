@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type GestureResponderEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -15,10 +16,18 @@ import { ScreenLoader } from '@/components/screen-loader';
 import { useToast } from '@/components/toast-context';
 import {
   buildCoachVerdict,
-  SLIP_TOASTS,
-  STEP_TOASTS,
+  pickSlipToast,
+  pickStepToast,
 } from '@/features/goals/coach-voice';
+import { CheckinEditorModal } from '@/features/goals/components/checkin-editor-modal';
+import { CheckinsArchiveModal } from '@/features/goals/components/checkins-archive-modal';
+import { CoachStateIcon } from '@/features/goals/components/coach-state-icon';
 import { GoalEditorModal } from '@/features/goals/components/goal-editor-modal';
+import {
+  GoalsAtmosphere,
+  GoalsFeedbackOverlay,
+  type SparkBurstSignal,
+} from '@/features/goals/components/goals-atmosphere';
 import { YearChronometer } from '@/features/goals/components/year-chronometer';
 import {
   createYearlyAntiGoal,
@@ -72,11 +81,39 @@ export function GoalsWorkspace() {
   // Quick anti-goal input
   const [antiDraft, setAntiDraft] = useState('');
 
-  // Weekly check-in form
+  // Current week check-in form
   const [draftRating, setDraftRating] = useState<1 | 2 | 3 | 4 | 5>(4);
   const [draftWin, setDraftWin] = useState('');
   const [draftAdj, setDraftAdj] = useState('');
   const [savingCheckin, setSavingCheckin] = useState(false);
+  const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
+  const [archiveModalOpen, setArchiveModalOpen] = useState(false);
+  const [editingCheckin, setEditingCheckin] = useState<YearlyCheckinRecord | null>(null);
+
+  // Living atmosphere click reactions
+  const screenRef = useRef<ComponentRef<typeof View>>(null);
+  const [burstSignal, setBurstSignal] = useState<SparkBurstSignal | null>(null);
+  const [slipSignal, setSlipSignal] = useState(0);
+
+  const triggerSparkBurst = useCallback((event?: GestureResponderEvent) => {
+    const pageX = event?.nativeEvent?.pageX;
+    const pageY = event?.nativeEvent?.pageY;
+    if (
+      typeof pageX === 'number' &&
+      typeof pageY === 'number' &&
+      screenRef.current
+    ) {
+      screenRef.current.measureInWindow((sx, sy) => {
+        setBurstSignal({
+          id: Date.now() + Math.random(),
+          x: Math.max(24, pageX - sx),
+          y: Math.max(24, pageY - sy),
+        });
+      });
+    } else {
+      setBurstSignal({ id: Date.now() + Math.random(), x: 260, y: 260 });
+    }
+  }, []);
 
   // Unified confirmation dialog for deletions and slips
   const [confirmAction, setConfirmAction] = useState<{
@@ -130,12 +167,24 @@ export function GoalsWorkspace() {
   }, [loadYearData, toast]);
 
   const activeYear = selectedYear ?? new Date().getFullYear();
-  const timeMetrics = useMemo(() => computeYearTimeMetrics(activeYear), [activeYear]);
-  const currentWeek = useMemo(() => getCurrentWeekInfo(activeYear), [activeYear]);
+  const timeMetrics = useMemo(
+    () => computeYearTimeMetrics(activeYear),
+    [activeYear],
+  );
+  const currentWeek = useMemo(
+    () => getCurrentWeekInfo(activeYear),
+    [activeYear],
+  );
 
   const goals = useMemo(() => overview?.goals ?? [], [overview?.goals]);
-  const antiGoals = useMemo(() => overview?.antiGoals ?? [], [overview?.antiGoals]);
-  const checkins = useMemo(() => overview?.checkins ?? [], [overview?.checkins]);
+  const antiGoals = useMemo(
+    () => overview?.antiGoals ?? [],
+    [overview?.antiGoals],
+  );
+  const checkins = useMemo(
+    () => overview?.checkins ?? [],
+    [overview?.checkins],
+  );
   const linkOptions = overview?.linkOptions ?? { habits: [], languages: [] };
 
   const currentWeekRecord = useMemo(
@@ -149,6 +198,26 @@ export function GoalsWorkspace() {
       goals.reduce((sum, g) => sum + computeGoalProgress(g), 0) / goals.length,
     );
   }, [goals]);
+
+  const chronologicalCheckins = useMemo(
+    () => [...checkins].sort((a, b) => a.weekNumber - b.weekNumber),
+    [checkins],
+  );
+  const activeHistoryIndex = useMemo(() => {
+    if (checkins.length === 0) return -1;
+    if (selectedHistoryId) {
+      const idx = checkins.findIndex((c) => c.id === selectedHistoryId);
+      if (idx >= 0) return idx;
+    }
+    return 0;
+  }, [checkins, selectedHistoryId]);
+  const activeHistoryItem =
+    activeHistoryIndex >= 0 ? checkins[activeHistoryIndex] : null;
+  const avgWeekRating = useMemo(() => {
+    if (checkins.length === 0) return null;
+    const sum = checkins.reduce((acc, c) => acc + c.rating, 0);
+    return (sum / checkins.length).toFixed(1);
+  }, [checkins]);
 
   const coachVerdict = useMemo(
     () =>
@@ -207,58 +276,64 @@ export function GoalsWorkspace() {
     );
   }
 
-  async function handleBumpGoal(goal: YearlyGoalRecord, delta: number) {
+  function patchActiveGoals(updater: (goals: YearlyGoalRecord[]) => YearlyGoalRecord[]) {
+    setOverview((prev) => (prev ? { ...prev, goals: updater(prev.goals) } : prev));
+  }
+
+  async function handleBumpGoal(
+    goal: YearlyGoalRecord,
+    delta: number,
+    event?: GestureResponderEvent,
+  ) {
     if (goal.linkedModule) return;
     if (goal.type === 'binary') {
       const nextDone = !goal.done;
-      setOverview((prev) =>
-        prev
-          ? {
-              ...prev,
-              goals: prev.goals.map((g) => (g.id === goal.id ? { ...g, done: nextDone } : g)),
-            }
-          : prev,
+      patchActiveGoals((list) =>
+        list.map((g) => (g.id === goal.id ? { ...g, done: nextDone } : g)),
       );
+      if (nextDone) {
+        triggerSparkBurst(event);
+        toast.show({ title: t(pickStepToast()) });
+      }
       await updateYearlyGoal(goal.id, { done: nextDone });
       return;
     }
     const nextVal = Math.max(0, Math.min(goal.targetValue, goal.currentValue + delta));
     if (nextVal === goal.currentValue) return;
-    setOverview((prev) =>
-      prev
-        ? {
-            ...prev,
-            goals: prev.goals.map((g) =>
-              g.id === goal.id ? { ...g, currentValue: nextVal } : g,
-            ),
-          }
-        : prev,
+    patchActiveGoals((list) =>
+      list.map((g) => (g.id === goal.id ? { ...g, currentValue: nextVal } : g)),
     );
     await updateYearlyGoal(goal.id, { currentValue: nextVal });
     if (delta > 0) {
+      triggerSparkBurst(event);
       toast.show({
-        title: STEP_TOASTS[nextVal % STEP_TOASTS.length],
+        title: t(pickStepToast()),
       });
     }
   }
 
-  async function handleToggleMilestone(goal: YearlyGoalRecord, milestoneId: string) {
+  async function handleToggleMilestone(
+    goal: YearlyGoalRecord,
+    milestoneId: string,
+    event?: GestureResponderEvent,
+  ) {
+    const target = goal.milestones.find((m) => m.id === milestoneId);
+    const willBeDone = target ? !target.done : false;
     const nextMilestones = goal.milestones.map((m) =>
       m.id === milestoneId ? { ...m, done: !m.done } : m,
     );
     const doneCount = nextMilestones.filter((m) => m.done).length;
-    setOverview((prev) =>
-      prev
-        ? {
-            ...prev,
-            goals: prev.goals.map((g) =>
-              g.id === goal.id
-                ? { ...g, milestones: nextMilestones, currentValue: doneCount }
-                : g,
-            ),
-          }
-        : prev,
+    patchActiveGoals((list) =>
+      list.map((g) =>
+        g.id === goal.id
+          ? { ...g, milestones: nextMilestones, currentValue: doneCount }
+          : g,
+      ),
     );
+    if (willBeDone) {
+      triggerSparkBurst(event);
+      toast.show({ title: t(pickStepToast()) });
+    }
     await updateYearlyGoal(goal.id, { milestones: nextMilestones });
   }
 
@@ -270,19 +345,29 @@ export function GoalsWorkspace() {
     await loadYearData(activeYear);
   }
 
+  async function persistCheckin(payload: {
+    weekNumber: number;
+    dateRange: string;
+    rating: 1 | 2 | 3 | 4 | 5;
+    win: string;
+    adjustment: string;
+  }) {
+    await saveYearlyCheckin(activeYear, payload);
+    await loadYearData(activeYear);
+    toast.show({ title: t('Итог недели сохранён') });
+  }
+
   async function handleSaveCheckin() {
     if ((!draftWin.trim() && !draftAdj.trim()) || savingCheckin) return;
     setSavingCheckin(true);
     try {
-      await saveYearlyCheckin(activeYear, {
+      await persistCheckin({
         weekNumber: currentWeek.weekNumber,
         dateRange: currentWeek.dateRange,
         rating: draftRating,
         win: draftWin.trim(),
         adjustment: draftAdj.trim(),
       });
-      await loadYearData(activeYear);
-      toast.show({ title: t('Итог недели сохранён') });
     } finally {
       setSavingCheckin(false);
     }
@@ -302,8 +387,9 @@ export function GoalsWorkspace() {
     } else if (action.kind === 'slipAnti') {
       await slipYearlyAntiGoal(action.id);
       await loadYearData(activeYear);
+      setSlipSignal((n) => n + 1);
       toast.show({
-        title: SLIP_TOASTS[Math.floor(Date.now() / 1000) % SLIP_TOASTS.length],
+        title: t(pickSlipToast()),
       });
     } else if (action.kind === 'deleteCheckin') {
       await deleteYearlyCheckin(action.id);
@@ -327,16 +413,25 @@ export function GoalsWorkspace() {
   const sortedPlans = [...plans].sort((a, b) => a.year - b.year);
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+    <View ref={screenRef} style={[styles.screen, { backgroundColor: colors.background }]}>
+      <GoalsAtmosphere tone={coachVerdict.tone} isDark={colors.isDark} />
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          !isDesktop ? styles.scrollContentMobile : null,
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
-        <View style={styles.container}>
+        <View style={[styles.container, !isDesktop ? styles.containerMobile : null]}>
           {/* Top Bar: Year + Editable Theme + Year Switcher */}
-          <View style={styles.topHeader}>
-            <View style={styles.titleBlock}>
-              <Text style={[styles.pageTitle, { color: colors.text }]}>
+          <View style={[styles.topHeader, !isDesktop ? styles.topHeaderMobile : null]}>
+            <View style={[styles.titleBlock, !isDesktop ? styles.titleBlockMobile : null]}>
+              <Text
+                style={[
+                  styles.pageTitle,
+                  !isDesktop ? styles.pageTitleMobile : null,
+                  { color: colors.text },
+                ]}>
                 {activeYear}
               </Text>
               {editingTheme ? (
@@ -363,61 +458,63 @@ export function GoalsWorkspace() {
               )}
             </View>
 
-            <View
-              style={[
-                styles.yearTrack,
-                { backgroundColor: colors.surface, borderColor: colors.line },
-              ]}>
-              {sortedPlans.map((p) => {
-                const active = p.year === activeYear;
-                return (
-                  <Pressable
-                    key={p.id}
-                    onPress={() => void handleSelectYear(p.year)}
-                    style={[
-                      styles.yearBtn,
-                      active ? { backgroundColor: colors.surfaceActive } : null,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.yearText,
-                        { color: active ? colors.text : colors.muted },
-                      ]}>
-                      {p.year}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-              <Pressable
-                accessibilityLabel={t('Добавить следующий год')}
-                onPress={() => void handleAddNextYear()}
-                style={({ hovered }: { hovered?: boolean }) => [
-                  styles.addYearBtn,
-                  hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+            <View style={styles.topControlsRight}>
+              <View
+                style={[
+                  styles.yearTrack,
+                  { backgroundColor: colors.surface, borderColor: colors.line },
                 ]}>
-                <AppIcon name="plus" size={14} color={colors.muted} />
-              </Pressable>
-              {plans.length > 1 ? (
+                {sortedPlans.map((p) => {
+                  const active = p.year === activeYear;
+                  return (
+                    <Pressable
+                      key={p.id}
+                      onPress={() => void handleSelectYear(p.year)}
+                      style={[
+                        styles.yearBtn,
+                        active ? { backgroundColor: colors.surfaceActive } : null,
+                      ]}>
+                      <Text
+                        style={[
+                          styles.yearText,
+                          { color: active ? colors.text : colors.muted },
+                        ]}>
+                        {p.year}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
                 <Pressable
-                  accessibilityLabel={t('Удалить текущий год')}
-                  onPress={() =>
-                    setConfirmAction({
-                      kind: 'deleteYear',
-                      id: String(activeYear),
-                      title: t('Удалить {year} год?', { year: activeYear }),
-                      message: t(
-                        'Все цели, правила и недельные итоги за {year} год будут удалены.',
-                        { year: activeYear },
-                      ),
-                    })
-                  }
+                  accessibilityLabel={t('Добавить следующий год')}
+                  onPress={() => void handleAddNextYear()}
                   style={({ hovered }: { hovered?: boolean }) => [
                     styles.addYearBtn,
-                    hovered ? { backgroundColor: withAlpha(colors.danger, 0.14) } : null,
+                    hovered ? { backgroundColor: colors.surfaceSubtle } : null,
                   ]}>
-                  <AppIcon name="trash" size={13} color={colors.muted} />
+                  <AppIcon name="plus" size={14} color={colors.muted} />
                 </Pressable>
-              ) : null}
+                {plans.length > 1 ? (
+                  <Pressable
+                    accessibilityLabel={t('Удалить текущий год')}
+                    onPress={() =>
+                      setConfirmAction({
+                        kind: 'deleteYear',
+                        id: String(activeYear),
+                        title: t('Удалить {year} год?', { year: activeYear }),
+                        message: t(
+                          'Все цели, правила и недельные итоги за {year} год будут удалены.',
+                          { year: activeYear },
+                        ),
+                      })
+                    }
+                    style={({ hovered }: { hovered?: boolean }) => [
+                      styles.addYearBtn,
+                      hovered ? { backgroundColor: withAlpha(colors.danger, 0.14) } : null,
+                    ]}>
+                    <AppIcon name="trash" size={13} color={colors.muted} />
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
           </View>
 
@@ -436,6 +533,7 @@ export function GoalsWorkspace() {
           <View
             style={[
               styles.coachStrip,
+              !isDesktop ? styles.coachStripMobile : null,
               {
                 backgroundColor:
                   coachVerdict.tone === 'critical'
@@ -451,18 +549,20 @@ export function GoalsWorkspace() {
                     : withAlpha(coachToneColor, 0.28),
               },
             ]}>
-            <View style={styles.coachTopRow}>
-              <View style={[styles.coachDot, { backgroundColor: coachToneColor }]} />
+            <CoachStateIcon tone={coachVerdict.tone} size={isDesktop ? 46 : 36} />
+            <View style={styles.coachTextCol}>
               <Text style={[styles.coachLabel, { color: coachToneColor }]}>
                 {coachVerdict.label}
               </Text>
+              <Text
+                style={[
+                  styles.coachHeadline,
+                  !isDesktop ? styles.coachHeadlineMobile : null,
+                  { color: colors.text },
+                ]}>
+                {coachVerdict.headline}
+              </Text>
             </View>
-            <Text style={[styles.coachHeadline, { color: colors.text }]}>
-              {coachVerdict.headline}
-            </Text>
-            <Text style={[styles.coachDetail, { color: colors.muted }]}>
-              {coachVerdict.detail}
-            </Text>
           </View>
 
           {/* Main 2-Column Cockpit */}
@@ -523,12 +623,175 @@ export function GoalsWorkspace() {
                           ? colors.warning
                           : colors.muted;
                     const isLast = idx === goals.length - 1;
+                    const typeBadgeLabel =
+                      goal.type === 'binary'
+                        ? t('Разовая')
+                        : goal.type === 'milestones'
+                          ? t('Этапы')
+                          : t('Счётчик');
+                    const typeBadgeColor =
+                      goal.type === 'binary'
+                        ? colors.modules.goals
+                        : goal.type === 'milestones'
+                          ? colors.info
+                          : colors.muted;
+
+                    const stepperOrValue =
+                      goal.type === 'counter' && !goal.linkedModule ? (
+                        <View
+                          style={[
+                            styles.stepperPill,
+                            !isDesktop ? styles.stepperPillMobile : null,
+                            {
+                              backgroundColor: colors.surfaceSubtle,
+                              borderColor: colors.line,
+                            },
+                          ]}>
+                          <Pressable
+                            accessibilityLabel={t('Уменьшить на 1')}
+                            disabled={goal.currentValue <= 0}
+                            onPress={() => void handleBumpGoal(goal, -1)}
+                            style={({ hovered }: { hovered?: boolean }) => [
+                              styles.stepperSideBtn,
+                              !isDesktop ? styles.stepperSideBtnMobile : null,
+                              {
+                                borderRightWidth: StyleSheet.hairlineWidth,
+                                borderRightColor: colors.line,
+                                backgroundColor:
+                                  hovered && goal.currentValue > 0
+                                    ? colors.surfaceActive
+                                    : 'transparent',
+                                opacity: goal.currentValue <= 0 ? 0.3 : 1,
+                              },
+                            ]}>
+                            <Text style={[styles.stepperSign, { color: colors.muted }]}>
+                              −
+                            </Text>
+                          </Pressable>
+
+                          <View style={styles.stepperValueWrap}>
+                            <Text style={[styles.stepperValueMain, { color: colors.text }]}>
+                              {goal.currentValue}
+                            </Text>
+                            <Text
+                              style={[styles.stepperValueTarget, { color: colors.muted }]}>
+                              /{goal.targetValue}
+                              {goal.unit ? ` ${goal.unit}` : ''}
+                            </Text>
+                          </View>
+
+                          <Pressable
+                            accessibilityLabel={t('Увеличить на 1')}
+                            disabled={goal.currentValue >= goal.targetValue}
+                            onPress={(e) => void handleBumpGoal(goal, 1, e)}
+                            style={({ hovered }: { hovered?: boolean }) => [
+                              styles.stepperSideBtn,
+                              !isDesktop ? styles.stepperSideBtnMobile : null,
+                              {
+                                borderLeftWidth: StyleSheet.hairlineWidth,
+                                borderLeftColor: colors.line,
+                                backgroundColor:
+                                  hovered && goal.currentValue < goal.targetValue
+                                    ? withAlpha(
+                                        colors.success,
+                                        colors.isDark ? 0.2 : 0.14,
+                                      )
+                                    : 'transparent',
+                                opacity: goal.currentValue >= goal.targetValue ? 0.3 : 1,
+                              },
+                            ]}>
+                            <Text style={[styles.stepperSign, { color: colors.text }]}>
+                              +
+                            </Text>
+                          </Pressable>
+                        </View>
+                      ) : goal.type !== 'binary' ? (
+                        <Text style={[styles.goalVal, { color: colors.text }]}>
+                          {goal.type === 'milestones'
+                            ? `${goal.milestones.filter((m) => m.done).length} / ${goal.milestones.length}`
+                            : `${goal.currentValue} / ${goal.targetValue}${goal.unit ? ` ${goal.unit}` : ''}`}
+                        </Text>
+                      ) : null;
+
+                    const goalActionIcons = (
+                      <View style={styles.goalActionIcons}>
+                        <Pressable
+                          accessibilityLabel={t('Редактировать цель')}
+                          hitSlop={4}
+                          onPress={() => {
+                            setEditingGoal(goal);
+                            setGoalModalOpen(true);
+                          }}
+                          style={({ hovered }: { hovered?: boolean }) => [
+                            styles.iconBtn,
+                            hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+                          ]}>
+                          <AppIcon name="edit" size={13} color={colors.muted} />
+                        </Pressable>
+
+                        <Pressable
+                          accessibilityLabel={t('Удалить')}
+                          hitSlop={4}
+                          onPress={() =>
+                            setConfirmAction({
+                              kind: 'deleteGoal',
+                              id: goal.id,
+                              title: t('Удалить цель?'),
+                              message: goal.title,
+                            })
+                          }
+                          style={({ hovered }: { hovered?: boolean }) => [
+                            styles.iconBtn,
+                            hovered
+                              ? { backgroundColor: withAlpha(colors.danger, 0.14) }
+                              : null,
+                          ]}>
+                          <AppIcon name="trash" size={13} color={colors.muted} />
+                        </Pressable>
+                      </View>
+                    );
+
+                    const metaBadges = (
+                      <View style={styles.goalMetaRow}>
+                        <View
+                          style={[
+                            styles.typePill,
+                            {
+                              backgroundColor: withAlpha(
+                                typeBadgeColor,
+                                colors.isDark ? 0.16 : 0.11,
+                              ),
+                            },
+                          ]}>
+                          <Text style={[styles.typePillText, { color: typeBadgeColor }]}>
+                            {typeBadgeLabel}
+                          </Text>
+                        </View>
+                        {goal.type === 'binary' ? (
+                          goal.done ? (
+                            <Text style={[styles.paceLabel, { color: colors.success }]}>
+                              {t('Выполнено')}
+                            </Text>
+                          ) : null
+                        ) : (
+                          <Text style={[styles.paceLabel, { color: paceColor }]}>
+                            {pace.text}
+                          </Text>
+                        )}
+                        {goal.linkedLabel ? (
+                          <Text style={[styles.linkHint, { color: colors.info }]}>
+                            · {t('Авто')}: {goal.linkedLabel}
+                          </Text>
+                        ) : null}
+                      </View>
+                    );
 
                     return (
                       <View
                         key={goal.id}
                         style={[
                           styles.goalRow,
+                          !isDesktop ? styles.goalRowMobile : null,
                           !isLast
                             ? {
                                 borderBottomWidth: StyleSheet.hairlineWidth,
@@ -536,107 +799,161 @@ export function GoalsWorkspace() {
                               }
                             : null,
                         ]}>
-                        <View style={styles.goalHeader}>
-                          <Pressable
-                            onPress={() => {
-                              setEditingGoal(goal);
-                              setGoalModalOpen(true);
-                            }}
-                            style={styles.goalMain}>
-                            <Text style={[styles.goalTitle, { color: colors.text }]}>
-                              {goal.title}
-                            </Text>
-                            <View style={styles.goalMetaRow}>
-                              <Text style={[styles.paceLabel, { color: paceColor }]}>
-                                {pace.text}
-                              </Text>
-                              {goal.linkedLabel ? (
-                                <Text style={[styles.linkHint, { color: colors.info }]}>
-                                  · {t('Авто')}: {goal.linkedLabel}
-                                </Text>
-                              ) : null}
-                            </View>
-                          </Pressable>
-
-                          <View style={styles.goalRight}>
-                            <Text style={[styles.goalVal, { color: colors.text }]}>
-                              {goal.type === 'binary'
-                                ? goal.done
-                                  ? t('Готово')
-                                  : '0 / 1'
-                                : `${goal.currentValue} / ${goal.targetValue}`}
-                            </Text>
-
-                            {!goal.linkedModule && goal.type !== 'milestones' ? (
+                        {isDesktop ? (
+                          <View style={styles.goalHeader}>
+                            {goal.type === 'binary' ? (
                               <Pressable
-                                onPress={() => void handleBumpGoal(goal, 1)}
-                                style={({ hovered }: { hovered?: boolean }) => [
-                                  styles.stepBtn,
+                                accessibilityLabel={
+                                  goal.done
+                                    ? t('Снять отметку выполнения')
+                                    : t('Отметить выполненной')
+                                }
+                                hitSlop={6}
+                                onPress={(e) => void handleBumpGoal(goal, 1, e)}
+                                style={[
+                                  styles.binaryCheck,
                                   {
-                                    backgroundColor: hovered
-                                      ? colors.surfaceActive
-                                      : colors.surfaceSubtle,
+                                    backgroundColor: goal.done
+                                      ? colors.success
+                                      : 'transparent',
+                                    borderColor: goal.done
+                                      ? colors.success
+                                      : colors.muted,
                                   },
                                 ]}>
-                                <Text style={[styles.stepBtnText, { color: colors.text }]}>
-                                  {goal.type === 'binary'
-                                    ? goal.done
-                                      ? '✓'
-                                      : t('Отм.')
-                                    : '+1'}
-                                </Text>
+                                {goal.done ? (
+                                  <AppIcon name="check" size={13} color="#FFFFFF" />
+                                ) : null}
                               </Pressable>
                             ) : null}
 
-                            <Pressable
-                              accessibilityLabel={t('Удалить')}
-                              onPress={() =>
-                                setConfirmAction({
-                                  kind: 'deleteGoal',
-                                  id: goal.id,
-                                  title: t('Удалить цель?'),
-                                  message: goal.title,
-                                })
-                              }
-                              style={({ hovered }: { hovered?: boolean }) => [
-                                styles.iconBtn,
-                                hovered
-                                  ? { backgroundColor: withAlpha(colors.danger, 0.14) }
-                                  : null,
-                              ]}>
-                              <AppIcon name="trash" size={13} color={colors.muted} />
-                            </Pressable>
-                          </View>
-                        </View>
+                            <View style={styles.goalMain}>
+                              <Text
+                                style={[
+                                  styles.goalTitle,
+                                  {
+                                    color:
+                                      goal.type === 'binary' && goal.done
+                                        ? colors.muted
+                                        : colors.text,
+                                    textDecorationLine:
+                                      goal.type === 'binary' && goal.done
+                                        ? 'line-through'
+                                        : 'none',
+                                  },
+                                ]}>
+                                {goal.title}
+                              </Text>
+                              {metaBadges}
+                            </View>
 
-                        {/* Progress bar with year time marker */}
-                        <View
-                          style={[
-                            styles.trackWrap,
-                            { backgroundColor: colors.surfaceSubtle },
-                          ]}>
+                            <View style={styles.goalRight}>
+                              {stepperOrValue}
+                              {goalActionIcons}
+                            </View>
+                          </View>
+                        ) : (
+                          <View style={styles.goalMobileStack}>
+                            <View style={styles.goalMobileTop}>
+                              {goal.type === 'binary' ? (
+                                <Pressable
+                                  accessibilityLabel={
+                                    goal.done
+                                      ? t('Снять отметку выполнения')
+                                      : t('Отметить выполненной')
+                                  }
+                                  hitSlop={8}
+                                  onPress={(e) => void handleBumpGoal(goal, 1, e)}
+                                  style={[
+                                    styles.binaryCheck,
+                                    styles.binaryCheckMobile,
+                                    {
+                                      backgroundColor: goal.done
+                                        ? colors.success
+                                        : 'transparent',
+                                      borderColor: goal.done
+                                        ? colors.success
+                                        : colors.muted,
+                                    },
+                                  ]}>
+                                  {goal.done ? (
+                                    <AppIcon name="check" size={14} color="#FFFFFF" />
+                                  ) : null}
+                                </Pressable>
+                              ) : null}
+                              <Text
+                                style={[
+                                  styles.goalTitle,
+                                  styles.goalTitleMobile,
+                                  {
+                                    color:
+                                      goal.type === 'binary' && goal.done
+                                        ? colors.muted
+                                        : colors.text,
+                                    textDecorationLine:
+                                      goal.type === 'binary' && goal.done
+                                        ? 'line-through'
+                                        : 'none',
+                                  },
+                                ]}>
+                                {goal.title}
+                              </Text>
+                              {goalActionIcons}
+                            </View>
+
+                            <View style={styles.goalMobileBottom}>
+                              <View style={styles.goalMobileMetaWrap}>{metaBadges}</View>
+                              {stepperOrValue}
+                            </View>
+                          </View>
+                        )}
+
+                        {/* Progress visual tailored by goal type */}
+                        {goal.type === 'counter' ? (
                           <View
                             style={[
-                              styles.trackFill,
-                              {
-                                width: `${pct}%`,
-                                backgroundColor:
-                                  pace.status === 'behind' ? colors.warning : colors.success,
-                              },
-                            ]}
-                          />
-                          {timeMetrics.elapsedPercent > 0 && timeMetrics.elapsedPercent < 100 ? (
+                              styles.trackWrap,
+                              { backgroundColor: colors.surfaceSubtle },
+                            ]}>
                             <View
                               style={[
-                                styles.yearMarker,
+                                styles.trackFill,
                                 {
-                                  left: `${timeMetrics.elapsedPercent}%`,
-                                  backgroundColor: colors.text,
+                                  width: `${pct}%`,
+                                  backgroundColor:
+                                    pace.status === 'behind' ? colors.warning : colors.success,
                                 },
                               ]}
                             />
-                          ) : null}
-                        </View>
+                            {timeMetrics.elapsedPercent > 0 && timeMetrics.elapsedPercent < 100 ? (
+                              <View
+                                style={[
+                                  styles.yearMarker,
+                                  {
+                                    left: `${timeMetrics.elapsedPercent}%`,
+                                    backgroundColor: colors.text,
+                                  },
+                                ]}
+                              />
+                            ) : null}
+                          </View>
+                        ) : goal.type === 'milestones' && goal.milestones.length > 0 ? (
+                          <View style={styles.segmentedTrack}>
+                            {goal.milestones.map((m) => (
+                              <View
+                                key={`seg-${m.id}`}
+                                style={[
+                                  styles.segmentBar,
+                                  {
+                                    backgroundColor: m.done
+                                      ? colors.success
+                                      : colors.surfaceSubtle,
+                                  },
+                                ]}
+                              />
+                            ))}
+                          </View>
+                        ) : null}
 
                         {/* Clickable milestones if type === 'milestones' */}
                         {goal.type === 'milestones' && goal.milestones.length > 0 ? (
@@ -644,7 +961,7 @@ export function GoalsWorkspace() {
                             {goal.milestones.map((m) => (
                               <Pressable
                                 key={m.id}
-                                onPress={() => void handleToggleMilestone(goal, m.id)}
+                                onPress={(e) => void handleToggleMilestone(goal, m.id, e)}
                                 style={styles.milestoneRow}>
                                 <View
                                   style={[
@@ -684,7 +1001,11 @@ export function GoalsWorkspace() {
                   styles.panel,
                   { backgroundColor: colors.surface, borderColor: colors.line },
                 ]}>
-                <View style={styles.panelHead}>
+                <View
+                  style={[
+                    styles.panelHead,
+                    !isDesktop ? styles.panelHeadWrap : null,
+                  ]}>
                   <Text style={[styles.panelTitle, { color: colors.text }]}>
                     {t('Правила года (без срыва)')}
                   </Text>
@@ -693,31 +1014,8 @@ export function GoalsWorkspace() {
                   </Text>
                 </View>
 
-                {antiGoals.map((item: YearlyAntiGoalRecord, idx) => (
-                  <View
-                    key={item.id}
-                    style={[
-                      styles.antiRow,
-                      idx < antiGoals.length - 1
-                        ? {
-                            borderBottomWidth: StyleSheet.hairlineWidth,
-                            borderBottomColor: colors.line,
-                          }
-                        : null,
-                    ]}>
-                    <View style={styles.antiMain}>
-                      <Text style={[styles.antiText, { color: colors.text }]}>
-                        {item.rule}
-                      </Text>
-                      <Text style={[styles.antiSub, { color: colors.muted }]}>
-                        {t('Рекорд: {days} дн.', { days: item.bestStreakDays })}
-                      </Text>
-                    </View>
-
-                    <Text style={[styles.antiStreak, { color: colors.success }]}>
-                      {item.cleanDays} {t('дн.')}
-                    </Text>
-
+                {antiGoals.map((item: YearlyAntiGoalRecord, idx) => {
+                  const slipBtn = (
                     <Pressable
                       onPress={() =>
                         setConfirmAction({
@@ -733,6 +1031,7 @@ export function GoalsWorkspace() {
                       }
                       style={({ hovered }: { hovered?: boolean }) => [
                         styles.slipBtn,
+                        !isDesktop ? styles.slipBtnMobile : null,
                         {
                           backgroundColor: hovered
                             ? colors.dangerBg
@@ -743,9 +1042,12 @@ export function GoalsWorkspace() {
                         {t('Сорвался')}
                       </Text>
                     </Pressable>
+                  );
 
+                  const deleteBtn = (
                     <Pressable
                       accessibilityLabel={t('Удалить')}
+                      hitSlop={4}
                       onPress={() =>
                         setConfirmAction({
                           kind: 'deleteAnti',
@@ -762,8 +1064,67 @@ export function GoalsWorkspace() {
                       ]}>
                       <AppIcon name="trash" size={13} color={colors.muted} />
                     </Pressable>
-                  </View>
-                ))}
+                  );
+
+                  return (
+                    <View
+                      key={item.id}
+                      style={[
+                        isDesktop ? styles.antiRow : styles.antiRowMobile,
+                        idx < antiGoals.length - 1
+                          ? {
+                              borderBottomWidth: StyleSheet.hairlineWidth,
+                              borderBottomColor: colors.line,
+                            }
+                          : null,
+                      ]}>
+                      {isDesktop ? (
+                        <>
+                          <View style={styles.antiMain}>
+                            <Text style={[styles.antiText, { color: colors.text }]}>
+                              {item.rule}
+                            </Text>
+                            <Text style={[styles.antiSub, { color: colors.muted }]}>
+                              {t('Рекорд: {days} дн.', { days: item.bestStreakDays })}
+                            </Text>
+                          </View>
+
+                          <Text style={[styles.antiStreak, { color: colors.success }]}>
+                            {item.cleanDays} {t('дн.')}
+                          </Text>
+
+                          {slipBtn}
+                          {deleteBtn}
+                        </>
+                      ) : (
+                        <>
+                          <View style={styles.antiMobileTop}>
+                            <Text
+                              style={[
+                                styles.antiText,
+                                styles.antiTextMobile,
+                                { color: colors.text },
+                              ]}>
+                              {item.rule}
+                            </Text>
+                            <Text style={[styles.antiStreak, { color: colors.success }]}>
+                              {item.cleanDays} {t('дн.')}
+                            </Text>
+                          </View>
+                          <View style={styles.antiMobileBottom}>
+                            <Text style={[styles.antiSub, { color: colors.muted }]}>
+                              {t('Рекорд: {days} дн.', { days: item.bestStreakDays })}
+                            </Text>
+                            <View style={styles.antiMobileActions}>
+                              {slipBtn}
+                              {deleteBtn}
+                            </View>
+                          </View>
+                        </>
+                      )}
+                    </View>
+                  );
+                })}
 
                 {/* Quick inline add rule */}
                 <View
@@ -854,6 +1215,7 @@ export function GoalsWorkspace() {
                             onPress={() => setDraftRating(r)}
                             style={[
                               styles.ratingCell,
+                              !isDesktop ? styles.ratingCellMobile : null,
                               {
                                 backgroundColor: selected
                                   ? withAlpha(c, colors.isDark ? 0.22 : 0.14)
@@ -931,88 +1293,215 @@ export function GoalsWorkspace() {
                   </Pressable>
                 </View>
 
-                {/* Past weeks log */}
-                {checkins.length > 0 ? (
+                {/* Past weeks browser (constant height for 1..52 weeks) */}
+                {checkins.length > 0 && activeHistoryItem ? (
                   <>
                     <View
                       style={[styles.historyDivider, { backgroundColor: colors.line }]}
                     />
                     <View style={styles.historySection}>
                       <View style={styles.historySectionHead}>
-                        <Text style={[styles.historySectionTitle, { color: colors.text }]}>
-                          {t('Прошлые недели')}
-                        </Text>
-                        <View style={styles.rhythmDots}>
-                          {[...checkins].reverse().slice(-12).map((w) => (
-                            <View
-                              key={`dot-${w.id}`}
-                              style={[
-                                styles.rhythmBar,
-                                {
-                                  height: 6 + Math.min(5, Math.max(1, w.rating)) * 3,
-                                  backgroundColor: ratingColor(w.rating),
-                                },
-                              ]}
-                            />
-                          ))}
+                        <View style={styles.historyTitleGroup}>
+                          <Text style={[styles.historySectionTitle, { color: colors.text }]}>
+                            {t('История')} · {checkins.length}
+                          </Text>
+                          {avgWeekRating ? (
+                            <Text style={[styles.historyAvgText, { color: colors.muted }]}>
+                              {t('Среднее: {avg} / 5', { avg: avgWeekRating })}
+                            </Text>
+                          ) : null}
                         </View>
+                        <Pressable
+                          onPress={() => setArchiveModalOpen(true)}
+                          style={({ hovered }: { hovered?: boolean }) => [
+                            styles.archiveOpenBtn,
+                            {
+                              backgroundColor: hovered
+                                ? colors.surfaceActive
+                                : colors.surfaceSubtle,
+                            },
+                          ]}>
+                          <Text style={[styles.archiveOpenText, { color: colors.text }]}>
+                            {t('Весь архив')}
+                          </Text>
+                        </Pressable>
                       </View>
 
-                      {checkins.map((item: YearlyCheckinRecord, idx) => {
-                        const r = Math.min(5, Math.max(1, item.rating)) as 1 | 2 | 3 | 4 | 5;
+                      {/* Clickable rhythm timeline strip */}
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.rhythmStripContent}>
+                        {chronologicalCheckins.map((w) => {
+                          const isSelected = w.id === activeHistoryItem.id;
+                          const c = ratingColor(w.rating);
+                          const barH = 8 + Math.min(5, Math.max(1, w.rating)) * 4;
+                          return (
+                            <Pressable
+                              key={`bar-${w.id}`}
+                              accessibilityLabel={t('Неделя {num}', { num: w.weekNumber })}
+                              onPress={() => setSelectedHistoryId(w.id)}
+                              style={({ hovered }: { hovered?: boolean }) => [
+                                styles.rhythmBarBtn,
+                                !isDesktop ? styles.rhythmBarBtnMobile : null,
+                                {
+                                  opacity: isSelected ? 1 : hovered ? 0.8 : 0.36,
+                                },
+                              ]}>
+                              <View
+                                style={[
+                                  styles.rhythmBar,
+                                  {
+                                    height: barH,
+                                    backgroundColor: c,
+                                  },
+                                ]}
+                              />
+                              <View
+                                style={[
+                                  styles.rhythmBarIndicator,
+                                  {
+                                    backgroundColor: isSelected ? c : 'transparent',
+                                  },
+                                ]}
+                              />
+                            </Pressable>
+                          );
+                        })}
+                      </ScrollView>
+
+                      {/* Single focused week reader */}
+                      {(() => {
+                        const r = Math.min(
+                          5,
+                          Math.max(1, activeHistoryItem.rating),
+                        ) as 1 | 2 | 3 | 4 | 5;
                         const c = ratingColor(r);
+                        const canGoOlder = activeHistoryIndex < checkins.length - 1;
+                        const canGoNewer = activeHistoryIndex > 0;
                         return (
                           <View
-                            key={item.id}
                             style={[
-                              styles.historyItem,
-                              idx < checkins.length - 1
-                                ? {
-                                    borderBottomWidth: StyleSheet.hairlineWidth,
-                                    borderBottomColor: colors.line,
-                                    paddingBottom: 14,
-                                  }
-                                : null,
+                              styles.focusedWeekBox,
+                              { backgroundColor: colors.surfaceSubtle },
                             ]}>
-                            <View style={styles.historyHead}>
-                              <Text style={[styles.historyWeek, { color: colors.text }]}>
-                                {t('Неделя {num}', { num: item.weekNumber })}
-                                {item.dateRange ? ` · ${item.dateRange}` : ''}
-                              </Text>
-                              <View style={styles.historyHeadRight}>
+                            <View style={styles.focusedWeekNav}>
+                              <Pressable
+                                accessibilityLabel={t('Предыдущая неделя')}
+                                disabled={!canGoOlder}
+                                onPress={() => {
+                                  if (canGoOlder) {
+                                    setSelectedHistoryId(checkins[activeHistoryIndex + 1].id);
+                                  }
+                                }}
+                                style={({ hovered }: { hovered?: boolean }) => [
+                                  styles.weekNavArrow,
+                                  {
+                                    opacity: canGoOlder ? 1 : 0.28,
+                                    backgroundColor:
+                                      hovered && canGoOlder
+                                        ? colors.surfaceActive
+                                        : 'transparent',
+                                  },
+                                ]}>
+                                <AppIcon name="chevronLeft" size={14} color={colors.text} />
+                              </Pressable>
+
+                              <View style={styles.focusedWeekMeta}>
+                                <Text
+                                  numberOfLines={1}
+                                  style={[styles.historyWeek, { color: colors.text }]}>
+                                  {t('Неделя {num}', { num: activeHistoryItem.weekNumber })}
+                                  {activeHistoryItem.dateRange
+                                    ? ` · ${activeHistoryItem.dateRange}`
+                                    : ''}
+                                </Text>
                                 <Text style={[styles.historyScore, { color: c }]}>
                                   {r}/5 · {t(RATING_LABELS[r])}
                                 </Text>
-                                <Pressable
-                                  accessibilityLabel={t('Удалить')}
-                                  onPress={() =>
-                                    setConfirmAction({
-                                      kind: 'deleteCheckin',
-                                      id: item.id,
-                                      title: t('Удалить запись недели?'),
-                                      message: t('Неделя {num}', { num: item.weekNumber }),
-                                    })
-                                  }
-                                  hitSlop={6}>
-                                  <AppIcon name="trash" size={12} color={colors.muted} />
-                                </Pressable>
                               </View>
+
+                              <Pressable
+                                accessibilityLabel={t('Следующая неделя')}
+                                disabled={!canGoNewer}
+                                onPress={() => {
+                                  if (canGoNewer) {
+                                    setSelectedHistoryId(checkins[activeHistoryIndex - 1].id);
+                                  }
+                                }}
+                                style={({ hovered }: { hovered?: boolean }) => [
+                                  styles.weekNavArrow,
+                                  {
+                                    opacity: canGoNewer ? 1 : 0.28,
+                                    backgroundColor:
+                                      hovered && canGoNewer
+                                        ? colors.surfaceActive
+                                        : 'transparent',
+                                  },
+                                ]}>
+                                <AppIcon name="chevronRight" size={14} color={colors.text} />
+                              </Pressable>
                             </View>
-                            {item.win ? (
+
+                            {activeHistoryItem.win ? (
                               <Text style={[styles.historyBody, { color: colors.text }]}>
                                 <Text style={{ color: colors.muted }}>{t('Победа')}: </Text>
-                                {item.win}
+                                {activeHistoryItem.win}
                               </Text>
                             ) : null}
-                            {item.adjustment ? (
+                            {activeHistoryItem.adjustment ? (
                               <Text style={[styles.historyAdj, { color: colors.muted }]}>
                                 <Text style={{ fontWeight: '600' }}>{t('Правка')}: </Text>
-                                {item.adjustment}
+                                {activeHistoryItem.adjustment}
                               </Text>
                             ) : null}
+
+                            <View style={styles.focusedWeekFooter}>
+                              <Pressable
+                                onPress={() => setEditingCheckin(activeHistoryItem)}
+                                style={({ hovered }: { hovered?: boolean }) => [
+                                  styles.focusedActionBtn,
+                                  hovered
+                                    ? { backgroundColor: colors.surfaceActive }
+                                    : null,
+                                ]}>
+                                <AppIcon name="edit" size={12} color={colors.muted} />
+                                <Text
+                                  style={[
+                                    styles.focusedActionText,
+                                    { color: colors.muted },
+                                  ]}>
+                                  {t('Изменить')}
+                                </Text>
+                              </Pressable>
+                              <Pressable
+                                onPress={() =>
+                                  setConfirmAction({
+                                    kind: 'deleteCheckin',
+                                    id: activeHistoryItem.id,
+                                    title: t('Удалить запись недели?'),
+                                    message: t('Неделя {num}', {
+                                      num: activeHistoryItem.weekNumber,
+                                    }),
+                                  })
+                                }
+                                style={({ hovered }: { hovered?: boolean }) => [
+                                  styles.focusedActionBtn,
+                                  hovered ? { backgroundColor: colors.dangerBg } : null,
+                                ]}>
+                                <AppIcon name="trash" size={12} color={colors.muted} />
+                                <Text
+                                  style={[
+                                    styles.focusedActionText,
+                                    { color: colors.muted },
+                                  ]}>
+                                  {t('Удалить')}
+                                </Text>
+                              </Pressable>
+                            </View>
                           </View>
                         );
-                      })}
+                      })()}
                     </View>
                   </>
                 ) : null}
@@ -1021,6 +1510,8 @@ export function GoalsWorkspace() {
           </View>
         </View>
       </ScrollView>
+
+      <GoalsFeedbackOverlay burstSignal={burstSignal} slipSignal={slipSignal} />
 
       <GoalEditorModal
         visible={goalModalOpen}
@@ -1036,6 +1527,31 @@ export function GoalsWorkspace() {
           }
           await loadYearData(activeYear);
         }}
+      />
+
+      <CheckinsArchiveModal
+        visible={archiveModalOpen}
+        year={activeYear}
+        checkins={checkins}
+        colors={colors}
+        onClose={() => setArchiveModalOpen(false)}
+        onEdit={(item) => setEditingCheckin(item)}
+        onDelete={(item) =>
+          setConfirmAction({
+            kind: 'deleteCheckin',
+            id: item.id,
+            title: t('Удалить запись недели?'),
+            message: t('Неделя {num}', { num: item.weekNumber }),
+          })
+        }
+      />
+
+      <CheckinEditorModal
+        visible={Boolean(editingCheckin)}
+        checkin={editingCheckin}
+        colors={colors}
+        onClose={() => setEditingCheckin(null)}
+        onSubmit={persistCheckin}
       />
 
       <ConfirmDialog
@@ -1059,10 +1575,18 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     alignItems: 'center',
   },
+  scrollContentMobile: {
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    paddingBottom: 36,
+  },
   container: {
     width: '100%',
     maxWidth: 1120,
     gap: 18,
+  },
+  containerMobile: {
+    gap: 14,
   },
   topHeader: {
     flexDirection: 'row',
@@ -1071,16 +1595,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 14,
   },
+  topHeaderMobile: {
+    alignItems: 'flex-start',
+    gap: 10,
+  },
   titleBlock: {
     flex: 1,
     minWidth: 220,
     gap: 4,
+  },
+  titleBlockMobile: {
+    minWidth: 160,
   },
   pageTitle: {
     fontSize: 30,
     fontWeight: '800',
     letterSpacing: -0.9,
     fontVariant: ['tabular-nums'],
+  },
+  pageTitleMobile: {
+    fontSize: 26,
   },
   pageSub: {
     fontSize: 14,
@@ -1090,6 +1624,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 4,
     borderBottomWidth: 1,
+  },
+  topControlsRight: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
   },
   yearTrack: {
     flexDirection: 'row',
@@ -1119,21 +1659,22 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   coachStrip: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    gap: 5,
-  },
-  coachTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 14,
   },
-  coachDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 999,
+  coachStripMobile: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  coachTextCol: {
+    flex: 1,
+    gap: 3,
   },
   coachLabel: {
     fontSize: 12.5,
@@ -1145,9 +1686,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 22,
   },
-  coachDetail: {
-    fontSize: 13,
-    lineHeight: 19,
+  coachHeadlineMobile: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   columns: {
     gap: 16,
@@ -1186,6 +1727,11 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     gap: 10,
   },
+  panelHeadWrap: {
+    flexWrap: 'wrap',
+    paddingHorizontal: 15,
+    rowGap: 4,
+  },
   panelTitle: {
     fontSize: 16,
     fontWeight: '700',
@@ -1221,26 +1767,92 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     gap: 10,
   },
+  goalRowMobile: {
+    paddingHorizontal: 15,
+    paddingVertical: 14,
+    gap: 10,
+  },
   goalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
+  goalMobileStack: {
+    gap: 10,
+  },
+  goalMobileTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  goalMobileBottom: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  goalMobileMetaWrap: {
+    flexShrink: 1,
+  },
+  goalActionIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
   goalMain: {
     flex: 1,
     gap: 3,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   goalTitle: {
     fontSize: 15,
     fontWeight: '600',
     lineHeight: 20,
   },
+  goalTitleMobile: {
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 21,
+  },
   goalMetaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
+  typePill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  typePillText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  binaryCheck: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.75,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  binaryCheckMobile: {
+    width: 24,
+    height: 24,
+    marginTop: 1,
+  },
+  segmentedTrack: {
+    flexDirection: 'row',
     gap: 4,
+    height: 6,
+  },
+  segmentBar: {
+    flex: 1,
+    height: '100%',
+    borderRadius: 999,
   },
   paceLabel: {
     fontSize: 13,
@@ -1260,17 +1872,47 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  stepBtn: {
-    height: 30,
-    paddingHorizontal: 10,
-    borderRadius: 8,
+  stepperPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 32,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  stepperPillMobile: {
+    height: 36,
+  },
+  stepperSideBtn: {
+    width: 30,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
-  stepBtnText: {
-    fontSize: 13,
+  stepperSideBtnMobile: {
+    width: 36,
+    height: 36,
+  },
+  stepperSign: {
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 16,
+  },
+  stepperValueWrap: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    paddingHorizontal: 10,
+  },
+  stepperValueMain: {
+    fontSize: 13.5,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  stepperValueTarget: {
+    fontSize: 12.5,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   iconBtn: {
     width: 28,
@@ -1327,6 +1969,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 13,
   },
+  antiRowMobile: {
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+    gap: 8,
+  },
+  antiMobileTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  antiMobileBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  antiMobileActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   antiMain: {
     flex: 1,
     gap: 2,
@@ -1335,6 +1999,9 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     fontWeight: '500',
     lineHeight: 20,
+  },
+  antiTextMobile: {
+    flex: 1,
   },
   antiSub: {
     fontSize: 12.5,
@@ -1350,6 +2017,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  slipBtnMobile: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   slipBtnText: {
     fontSize: 12.5,
@@ -1420,6 +2091,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
+  ratingCellMobile: {
+    height: 42,
+  },
   ratingText: {
     fontSize: 14,
     fontWeight: '700',
@@ -1450,40 +2124,111 @@ const styles = StyleSheet.create({
   },
   historySection: {
     padding: 18,
-    gap: 14,
+    gap: 12,
   },
   historySectionHead: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  historyTitleGroup: {
+    gap: 2,
   },
   historySectionTitle: {
     fontSize: 14,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
-  rhythmDots: {
+  historyAvgText: {
+    fontSize: 12,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+  },
+  archiveOpenBtn: {
+    paddingHorizontal: 10,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  archiveOpenText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  rhythmStripContent: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 4,
-    height: 22,
+    paddingTop: 2,
+    paddingBottom: 2,
+  },
+  rhythmBarBtn: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 4,
+    paddingHorizontal: 2,
+    height: 36,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  rhythmBarBtnMobile: {
+    minWidth: 20,
+    height: 42,
+    paddingHorizontal: 4,
   },
   rhythmBar: {
+    width: 10,
+    borderRadius: 4,
+  },
+  rhythmBarIndicator: {
     width: 6,
-    borderRadius: 3,
+    height: 2.5,
+    borderRadius: 999,
   },
-  historyItem: {
-    gap: 5,
+  focusedWeekBox: {
+    borderRadius: 12,
+    padding: 12,
+    gap: 8,
   },
-  historyHead: {
+  focusedWeekNav: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
-  historyHeadRight: {
+  weekNavArrow: {
+    width: 28,
+    height: 28,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  focusedWeekMeta: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  focusedWeekFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'flex-end',
+    gap: 6,
+    marginTop: 2,
+  },
+  focusedActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    height: 26,
+    borderRadius: 6,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  focusedActionText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
   historyWeek: {
     fontSize: 13,
@@ -1491,7 +2236,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   historyScore: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },

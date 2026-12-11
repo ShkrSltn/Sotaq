@@ -1,19 +1,20 @@
-import { memo, useEffect, useId, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { memo, useEffect, useId, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, {
-  Circle,
-  ClipPath,
-  Defs,
-  G,
-  Line,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Rect,
-  Stop,
-} from 'react-native-svg';
+    Circle,
+    ClipPath,
+    Defs,
+    G,
+    Line,
+    LinearGradient,
+    Path,
+    RadialGradient,
+    Rect,
+    Stop,
+} from "react-native-svg";
 
-import { type ThemeColors, useViewport, withAlpha } from '@/theme/colors';
+import { t, useLocale } from "@/i18n";
+import { type ThemeColors, useViewport, withAlpha } from "@/theme/colors";
 
 type Props = {
   year: number;
@@ -24,10 +25,11 @@ type Props = {
   goalsProgressPercent: number;
   colors: ThemeColors;
   compact?: boolean;
+  simulatedDate?: Date | null;
 };
 
 function pad2(n: number): string {
-  return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+  return String(Math.max(0, Math.floor(n))).padStart(2, "0");
 }
 
 /** Quadratic Bezier point at t in [0..1] */
@@ -63,18 +65,34 @@ function quadSubPath(
 const LiveCountdownPill = memo(function LiveCountdownPill({
   year,
   colors,
+  isDesktop,
+  simulatedDate = null,
 }: {
   year: number;
   colors: ThemeColors;
+  isDesktop: boolean;
+  simulatedDate?: Date | null;
 }) {
   const [tickNow, setTickNow] = useState(() => new Date());
+  useLocale();
 
   useEffect(() => {
     const id = setInterval(() => setTickNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  const currentYear = tickNow.getFullYear();
+  const effectiveNow = simulatedDate
+    ? new Date(
+        simulatedDate.getFullYear(),
+        simulatedDate.getMonth(),
+        simulatedDate.getDate(),
+        tickNow.getHours(),
+        tickNow.getMinutes(),
+        tickNow.getSeconds(),
+      )
+    : tickNow;
+
+  const currentYear = effectiveNow.getFullYear();
   const yearStatus: "past" | "current" | "future" =
     year < currentYear ? "past" : year > currentYear ? "future" : "current";
 
@@ -83,11 +101,11 @@ const LiveCountdownPill = memo(function LiveCountdownPill({
       ? new Date(year, 0, 1, 0, 0, 0).getTime()
       : yearStatus === "current"
         ? new Date(year + 1, 0, 1, 0, 0, 0).getTime()
-        : tickNow.getTime();
+        : effectiveNow.getTime();
 
   const diffSec = Math.max(
     0,
-    Math.floor((targetMs - tickNow.getTime()) / 1000),
+    Math.floor((targetMs - effectiveNow.getTime()) / 1000),
   );
   const cdDays = Math.floor(diffSec / 86_400);
   const h = Math.floor((diffSec % 86_400) / 3600);
@@ -96,39 +114,86 @@ const LiveCountdownPill = memo(function LiveCountdownPill({
 
   const countdownLabel =
     yearStatus === "future"
-      ? `До старта ${year}`
+      ? t("До старта {year}", { year })
       : yearStatus === "past"
-        ? `${year} завершён`
-        : "У тебя осталось";
+        ? t("{year} завершён", { year })
+        : t("У тебя осталось");
 
   return (
-    <View style={styles.countdownWrap}>
+    <View
+      style={[
+        styles.countdownWrap,
+        !isDesktop ? styles.countdownWrapMobile : null,
+      ]}
+    >
       <Text style={[styles.countdownLead, { color: colors.muted }]}>
         {countdownLabel}
       </Text>
       <View
         style={[
           styles.countdownPill,
+          !isDesktop ? styles.countdownPillMobile : null,
           { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-        ]}>
+        ]}
+      >
         <View style={styles.countdownUnit}>
-          <Text style={[styles.countdownNum, { color: colors.text }]}>{cdDays}</Text>
-          <Text style={[styles.countdownLbl, { color: colors.muted }]}>дн</Text>
+          <Text
+            style={[
+              styles.countdownNum,
+              !isDesktop ? styles.countdownNumMobile : null,
+              { color: colors.text },
+            ]}
+          >
+            {cdDays}
+          </Text>
+          <Text style={[styles.countdownLbl, { color: colors.muted }]}>
+            {t("дн")}
+          </Text>
         </View>
         <Text style={[styles.countdownSep, { color: colors.muted }]}>:</Text>
         <View style={styles.countdownUnit}>
-          <Text style={[styles.countdownNum, { color: colors.text }]}>{pad2(h)}</Text>
-          <Text style={[styles.countdownLbl, { color: colors.muted }]}>ч</Text>
+          <Text
+            style={[
+              styles.countdownNum,
+              !isDesktop ? styles.countdownNumMobile : null,
+              { color: colors.text },
+            ]}
+          >
+            {pad2(h)}
+          </Text>
+          <Text style={[styles.countdownLbl, { color: colors.muted }]}>
+            {t("ч")}
+          </Text>
         </View>
         <Text style={[styles.countdownSep, { color: colors.muted }]}>:</Text>
         <View style={styles.countdownUnit}>
-          <Text style={[styles.countdownNum, { color: colors.text }]}>{pad2(m)}</Text>
-          <Text style={[styles.countdownLbl, { color: colors.muted }]}>м</Text>
+          <Text
+            style={[
+              styles.countdownNum,
+              !isDesktop ? styles.countdownNumMobile : null,
+              { color: colors.text },
+            ]}
+          >
+            {pad2(m)}
+          </Text>
+          <Text style={[styles.countdownLbl, { color: colors.muted }]}>
+            {t("м")}
+          </Text>
         </View>
         <Text style={[styles.countdownSep, { color: colors.muted }]}>:</Text>
         <View style={styles.countdownUnit}>
-          <Text style={[styles.countdownNum, { color: colors.text }]}>{pad2(s)}</Text>
-          <Text style={[styles.countdownLbl, { color: colors.muted }]}>с</Text>
+          <Text
+            style={[
+              styles.countdownNum,
+              !isDesktop ? styles.countdownNumMobile : null,
+              { color: colors.text },
+            ]}
+          >
+            {pad2(s)}
+          </Text>
+          <Text style={[styles.countdownLbl, { color: colors.muted }]}>
+            {t("с")}
+          </Text>
         </View>
       </View>
     </View>
@@ -141,10 +206,12 @@ export function YearChronometer({
   goalsProgressPercent,
   colors,
   compact = false,
+  simulatedDate = null,
 }: Props) {
+  useLocale();
   const { isDesktop } = useViewport();
   const rawUid = useId();
-  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, "");
 
   const [overrideNight, setOverrideNight] = useState<boolean | null>(null);
   const [hourNow, setHourNow] = useState(() => new Date().getHours());
@@ -158,9 +225,9 @@ export function YearChronometer({
     return () => clearInterval(id);
   }, []);
 
-  const currentYear = new Date().getFullYear();
-  const yearStatus: 'past' | 'current' | 'future' =
-    year < currentYear ? 'past' : year > currentYear ? 'future' : 'current';
+  const currentYear = (simulatedDate ?? new Date()).getFullYear();
+  const yearStatus: "past" | "current" | "future" =
+    year < currentYear ? "past" : year > currentYear ? "future" : "current";
 
   const autoIsNight = hourNow >= 20 || hourNow < 6;
   const isNight = overrideNight ?? autoIsNight;
@@ -194,12 +261,12 @@ export function YearChronometer({
   const goalsArc = quadSubPath(tGoals, g0, g1, g2);
   const [goalX, goalY] = quadPoint(tGoals, g0, g1, g2);
 
-  const celestialStroke = isNight ? '#CBD5E1' : '#F59E0B';
+  const celestialStroke = isNight ? "#CBD5E1" : "#F59E0B";
   const goalColor = inFlow ? colors.success : colors.warning;
-  const surfaceBg = colors.isDark ? '#141519' : '#FFFFFF';
+  const surfaceBg = colors.isDark ? "#141519" : "#FFFFFF";
 
   // Unique per-instance & per-mode SVG defs IDs prevent browser url(#id) collisions across routes
-  const modeTag = isNight ? 'n' : 'd';
+  const modeTag = isNight ? "n" : "d";
   const atmId = `${uid}-atm-${modeTag}`;
   const sunCoreId = `${uid}-sun-core`;
   const sunCoronaId = `${uid}-sun-corona`;
@@ -212,34 +279,42 @@ export function YearChronometer({
     <View
       style={[
         styles.surface,
+        !isDesktop ? styles.surfaceMobile : null,
         {
           backgroundColor: surfaceBg,
           borderColor: colors.line,
         },
-      ]}>
+      ]}
+    >
       {/* Seamless atmospheric ambient glow behind the entire card */}
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Svg width="100%" height="100%" viewBox="0 0 800 300" preserveAspectRatio="none">
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 800 300"
+          preserveAspectRatio="none"
+        >
           <Defs>
             <RadialGradient
               id={atmId}
               cx={`${Math.round(12 + tTime * 76)}%`}
               cy="68%"
               rx="42%"
-              ry="65%">
+              ry="65%"
+            >
               <Stop
                 offset="0%"
-                stopColor={isNight ? '#60A5FA' : '#F59E0B'}
-                stopOpacity={colors.isDark ? '0.14' : '0.11'}
+                stopColor={isNight ? "#60A5FA" : "#F59E0B"}
+                stopOpacity={colors.isDark ? "0.14" : "0.11"}
               />
               <Stop
                 offset="55%"
-                stopColor={isNight ? '#60A5FA' : '#F59E0B'}
-                stopOpacity={colors.isDark ? '0.03' : '0.02'}
+                stopColor={isNight ? "#60A5FA" : "#F59E0B"}
+                stopOpacity={colors.isDark ? "0.03" : "0.02"}
               />
               <Stop
                 offset="100%"
-                stopColor={isNight ? '#60A5FA' : '#F59E0B'}
+                stopColor={isNight ? "#60A5FA" : "#F59E0B"}
                 stopOpacity="0"
               />
             </RadialGradient>
@@ -249,47 +324,111 @@ export function YearChronometer({
       </View>
 
       {/* Editorial Top Header */}
-      <View style={styles.headerRow}>
-        <View style={styles.statementCol}>
-          <Text
-            style={[
-              styles.headline,
-              {
-                color: colors.text,
-                fontSize: isDesktop ? 28 : 22,
-                lineHeight: isDesktop ? 34 : 28,
-              },
-            ]}>
-            Не проведи жизнь{'\n'}
-            <Text style={{ color: withAlpha(colors.text, colors.isDark ? 0.56 : 0.52) }}>
-              в ожидании.
+      {isDesktop ? (
+        <View style={styles.headerRow}>
+          <View style={styles.statementCol}>
+            <Text
+              style={[
+                styles.headline,
+                {
+                  color: colors.text,
+                  fontSize: 28,
+                  lineHeight: 34,
+                },
+              ]}
+            >
+              {t("Не проведи жизнь")}
+              {"\n"}
+              <Text
+                style={{
+                  color: withAlpha(colors.text, colors.isDark ? 0.56 : 0.52),
+                }}
+              >
+                {t("в ожидании.")}
+              </Text>
             </Text>
-          </Text>
-        </View>
+          </View>
 
-        <View style={styles.rightCol}>
-          <Pressable
-            onPress={() => setOverrideNight(!isNight)}
-            style={({ hovered }: { hovered?: boolean }) => [
-              styles.skyToggle,
-              hovered ? { backgroundColor: colors.surfaceSubtle } : null,
-            ]}>
-            <Text style={[styles.skyToggleText, { color: colors.muted }]}>
-              {isNight ? 'Ночь · Луна' : 'День · Солнце'}
+          <View style={styles.rightCol}>
+            <Pressable
+              onPress={() => setOverrideNight(!isNight)}
+              style={({ hovered }: { hovered?: boolean }) => [
+                styles.skyToggle,
+                hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+              ]}
+            >
+              <Text style={[styles.skyToggleText, { color: colors.muted }]}>
+                {isNight ? t("Ночь · Луна") : t("День · Солнце")}
+              </Text>
+            </Pressable>
+
+            <LiveCountdownPill
+              year={year}
+              colors={colors}
+              isDesktop
+              simulatedDate={simulatedDate}
+            />
+          </View>
+        </View>
+      ) : (
+        <View style={styles.headerMobile}>
+          <View style={styles.headerMobileTop}>
+            <Text
+              style={[
+                styles.headline,
+                {
+                  color: colors.text,
+                  fontSize: 20,
+                  lineHeight: 25,
+                  flex: 1,
+                },
+              ]}
+            >
+              {t("Не проведи жизнь")}
+              {"\n"}
+              <Text
+                style={{
+                  color: withAlpha(colors.text, colors.isDark ? 0.56 : 0.52),
+                }}
+              >
+                {t("в ожидании.")}
+              </Text>
             </Text>
-          </Pressable>
+            <Pressable
+              onPress={() => setOverrideNight(!isNight)}
+              style={[
+                styles.skyToggle,
+                { backgroundColor: colors.surfaceSubtle },
+              ]}
+            >
+              <Text style={[styles.skyToggleText, { color: colors.muted }]}>
+                {isNight ? t("Ночь · Луна") : t("День · Солнце")}
+              </Text>
+            </Pressable>
+          </View>
 
-          <LiveCountdownPill year={year} colors={colors} />
+          <LiveCountdownPill
+            year={year}
+            colors={colors}
+            isDesktop={false}
+            simulatedDate={simulatedDate}
+          />
         </View>
-      </View>
+      )}
 
       {/* Unobstructed Sweeping Celestial Horizon Arc */}
-      <View style={[styles.arcBox, { height: compact ? 124 : 144 }]}>
+      <View
+        style={[
+          styles.arcBox,
+          { height: !isDesktop ? 104 : compact ? 124 : 144 },
+        ]}
+      >
         <Svg
           width="100%"
           height="100%"
           viewBox={`0 0 ${W} ${H}`}
-          preserveAspectRatio="xMidYMax meet">
+          preserveAspectRatio="xMidYMax meet"
+        >
           <Defs>
             <RadialGradient id={sunCoreId} cx="38%" cy="35%" r="65%">
               <Stop offset="0%" stopColor="#FFFDF5" />
@@ -322,7 +461,11 @@ export function YearChronometer({
             </ClipPath>
 
             <LinearGradient id={livedStrokeId} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0%" stopColor={celestialStroke} stopOpacity="0.18" />
+              <Stop
+                offset="0%"
+                stopColor={celestialStroke}
+                stopOpacity="0.18"
+              />
               <Stop offset="100%" stopColor={celestialStroke} stopOpacity="1" />
             </LinearGradient>
           </Defs>
@@ -393,8 +536,20 @@ export function YearChronometer({
               <Circle cx={0} cy={0} r={30} fill={`url(#${moonHaloId})`} />
               <G clipPath={`url(#${moonClipId})`}>
                 <Circle cx={0} cy={0} r={12.5} fill={`url(#${moonSphereId})`} />
-                <Circle cx={-5.2} cy={-3.2} r={2.4} fill="#94A3B8" opacity={0.32} />
-                <Circle cx={-3.2} cy={4.5} r={3} fill="#64748B" opacity={0.28} />
+                <Circle
+                  cx={-5.2}
+                  cy={-3.2}
+                  r={2.4}
+                  fill="#94A3B8"
+                  opacity={0.32}
+                />
+                <Circle
+                  cx={-3.2}
+                  cy={4.5}
+                  r={3}
+                  fill="#64748B"
+                  opacity={0.28}
+                />
                 <Circle cx={-7.8} cy={2} r={1.6} fill="#94A3B8" opacity={0.3} />
                 <Circle
                   cx={6.6}
@@ -417,18 +572,28 @@ export function YearChronometer({
             <G transform={`translate(${bodyX}, ${bodyY})`}>
               <Circle cx={0} cy={0} r={32} fill={`url(#${sunCoronaId})`} />
               <Circle cx={0} cy={0} r={12} fill={`url(#${sunCoreId})`} />
-              <Circle cx={-2.8} cy={-2.8} r={4.2} fill="#FFFFFF" opacity={0.45} />
+              <Circle
+                cx={-2.8}
+                cy={-2.8}
+                r={4.2}
+                fill="#FFFFFF"
+                opacity={0.45}
+              />
             </G>
           )}
         </Svg>
       </View>
 
       <View style={styles.horizonScale}>
-        <Text style={[styles.endpoint, { color: withAlpha(colors.muted, 0.72) }]}>
-          Янв
+        <Text
+          style={[styles.endpoint, { color: withAlpha(colors.muted, 0.72) }]}
+        >
+          {t("Янв")}
         </Text>
-        <Text style={[styles.endpoint, { color: withAlpha(colors.muted, 0.72) }]}>
-          Дек
+        <Text
+          style={[styles.endpoint, { color: withAlpha(colors.muted, 0.72) }]}
+        >
+          {t("Дек")}
         </Text>
       </View>
     </View>
@@ -443,90 +608,121 @@ const styles = StyleSheet.create({
     paddingTop: 22,
     paddingBottom: 16,
     gap: 8,
-    overflow: 'hidden',
-    position: 'relative',
+    overflow: "hidden",
+    position: "relative",
+  },
+  surfaceMobile: {
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 12,
+    gap: 6,
   },
   headerRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
     gap: 14,
     zIndex: 2,
+  },
+  headerMobile: {
+    gap: 12,
+    zIndex: 2,
+  },
+  headerMobileTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 10,
   },
   statementCol: {
     flex: 1,
     minWidth: 220,
   },
   headline: {
-    fontWeight: '800',
+    fontWeight: "800",
     letterSpacing: -0.9,
   },
   rightCol: {
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
     gap: 6,
   },
   skyToggle: {
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 7,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+    ...(Platform.OS === "web" ? ({ cursor: "pointer" } as object) : null),
   },
   skyToggleText: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   countdownWrap: {
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
     gap: 4,
+  },
+  countdownWrapMobile: {
+    alignItems: "stretch",
+    width: "100%",
+    gap: 5,
   },
   countdownLead: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   countdownPill: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    flexDirection: "row",
+    alignItems: "baseline",
     gap: 8,
     paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 11,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  countdownPillMobile: {
+    justifyContent: "space-evenly",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
   countdownUnit: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
+    flexDirection: "row",
+    alignItems: "baseline",
     gap: 3,
   },
   countdownNum: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: -0.4,
-    fontVariant: ['tabular-nums'],
+    fontVariant: ["tabular-nums"],
+  },
+  countdownNumMobile: {
+    fontSize: 15,
   },
   countdownLbl: {
     fontSize: 11.5,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   countdownSep: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: "600",
     opacity: 0.45,
   },
   arcBox: {
-    width: '100%',
+    width: "100%",
     zIndex: 1,
   },
   horizonScale: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: 6,
     marginTop: -4,
     zIndex: 2,
   },
   endpoint: {
     fontSize: 11.5,
-    fontWeight: '500',
+    fontWeight: "500",
   },
 });

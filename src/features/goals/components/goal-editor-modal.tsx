@@ -20,7 +20,7 @@ import type {
   YearlyGoalType,
 } from '@/features/goals/types';
 import { t, useLocale } from '@/i18n';
-import { type ThemeColors, withAlpha } from '@/theme/colors';
+import { type ThemeColors, useViewport, withAlpha } from '@/theme/colors';
 
 type GoalFormPayload = {
   title: string;
@@ -52,6 +52,7 @@ export function GoalEditorModal({
   onSubmit,
 }: Props) {
   useLocale();
+  const { isDesktop } = useViewport();
 
   const [title, setTitle] = useState('');
   const [type, setType] = useState<YearlyGoalType>('counter');
@@ -141,13 +142,20 @@ export function GoalEditorModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingModalView style={styles.modalRoot}>
+      <KeyboardAvoidingModalView
+        style={[styles.modalRoot, !isDesktop ? styles.modalRootSheet : null]}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <View
           style={[
             styles.card,
+            !isDesktop ? styles.cardSheet : null,
             { backgroundColor: colors.surface, borderColor: colors.line },
           ]}>
+          {!isDesktop ? (
+            <View style={styles.sheetHandleWrap}>
+              <View style={[styles.sheetHandle, { backgroundColor: colors.line }]} />
+            </View>
+          ) : null}
           <View style={styles.header}>
               <Text style={[styles.headerTitle, { color: colors.text }]}>
                 {editingGoal ? t('Редактировать цель') : t('Новая цель года')}
@@ -177,7 +185,7 @@ export function GoalEditorModal({
               </View>
 
               <View style={styles.field}>
-                <Text style={[styles.label, { color: colors.muted }]}>{t('Формат')}</Text>
+                <Text style={[styles.label, { color: colors.muted }]}>{t('Тип цели')}</Text>
                 <View
                   style={[
                     styles.typeTrack,
@@ -186,8 +194,8 @@ export function GoalEditorModal({
                   {(
                     [
                       { key: 'counter', label: t('Счётчик') },
-                      { key: 'milestones', label: t('Вехи (шаги)') },
-                      { key: 'binary', label: t('Да / Нет') },
+                      { key: 'milestones', label: t('Этапы') },
+                      { key: 'binary', label: t('Разовая цель') },
                     ] as const
                   ).map((item) => {
                     const active = type === item.key;
@@ -210,6 +218,13 @@ export function GoalEditorModal({
                     );
                   })}
                 </View>
+                <Text style={[styles.typeHint, { color: colors.muted }]}>
+                  {type === 'counter'
+                    ? t('Накапливается числом за год: 150 тренировок, 24 книги, 100 часов.')
+                    : type === 'milestones'
+                      ? t('Большая цель из конкретных шагов: A1 → A2 → B1 → экзамен.')
+                      : t('Сделать один раз за год: пробежать 10 км, получить права, поехать в отпуск.')}
+                </Text>
               </View>
 
               {type === 'counter' ? (
@@ -411,7 +426,11 @@ export function GoalEditorModal({
               ) : null}
             </ScrollView>
 
-            <View style={styles.footer}>
+            <View
+              style={[
+                styles.footer,
+                !isDesktop ? styles.footerMobile : null,
+              ]}>
               <Pressable
                 onPress={onClose}
                 style={[styles.cancelBtn, { backgroundColor: colors.surfaceSubtle }]}>
@@ -445,6 +464,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
+  modalRootSheet: {
+    justifyContent: 'flex-end',
+    padding: 0,
+  },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.55)',
@@ -456,6 +479,25 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
+  },
+  cardSheet: {
+    maxWidth: '100%',
+    maxHeight: '90%',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    borderBottomWidth: 0,
+  },
+  sheetHandleWrap: {
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 2,
+  },
+  sheetHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 999,
   },
   header: {
     flexDirection: 'row',
@@ -522,6 +564,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  typeHint: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 2,
+  },
   linkChips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -543,6 +590,9 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 20,
     paddingVertical: 14,
+  },
+  footerMobile: {
+    paddingBottom: 24,
   },
   cancelBtn: {
     height: 38,

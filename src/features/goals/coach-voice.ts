@@ -4,6 +4,7 @@ import {
   type YearlyCheckinRecord,
   type YearlyGoalRecord,
 } from '@/features/goals/types';
+import { t } from '@/i18n';
 
 export type CoachTone = 'ahead' | 'steady' | 'behind' | 'critical' | 'prep';
 
@@ -62,7 +63,54 @@ export const STEP_TOASTS = [
   '+1 в копилку. Дисциплина — это то, что ты делаешь, когда не хочется.',
   'Зафиксировано. Не празднуй раньше времени — завтра снова в строй.',
   'Шаг сделан. Именно из таких дней и складывается сильный год.',
+  'Отмечено. Это не подвиг, это твоя новая норма.',
+  'Есть +1. Хорошо, теперь не слей остаток дня.',
+  'Сделано. Один шаг ничего не решает — решает серия таких шагов.',
+  'Засчитано. Не залипай на этом успехе — иди дальше.',
+  'Принято. Радоваться будешь в декабре, пока просто держи темп.',
+  'Плюс один. Слабые останавливаются после первой галочки, ты — нет.',
+  'Чётко. Но завтра с утра счётчик воли снова на нуле.',
+  'Есть движение. Не путай один хороший день с пройденной дистанцией.',
+  'Работа сделана. Без фанфар — просто ещё один кирпич в фундамент.',
+  'Записано. Эйфория ворует фокус, оставайся холодным.',
+  'Хороший шаг. Главное — повторить его, когда снова станет лень.',
+  'В деле. Настоящий прогресс всегда выглядит скучно и ровно.',
+  'Сделал — молодец. Теперь забудь и готовь следующий шаг.',
+  'Плюс один в ритм. Не отдавай этот запас одному слабому вечеру.',
+  'Отметка стоит. Уважение за действие, но финиш ещё далеко.',
+  'Закрыто. Дисциплина не просит аплодисментов.',
+  'Шаг засчитан. Чем тише ты это делаешь, тем прочнее привычка.',
+  'Есть контакт. Не сбавляй обороты только потому, что сегодня вышло.',
+  'Нормальный рабочий шаг. Держи планку, а не ищи похвалу.',
+  'Пошло в зачёт. Один день — случайность, десять подряд — характер.',
+  'Сделано вовремя. Не позволяй мозгу выписать себе за это выходной.',
+  'Ещё один шаг позади. Год длинный, береги темп.',
+  'Зафиксировал. Сегодня ты не предал свой план — повтори завтра.',
+  'Ровно. Без пафоса, без откатов — просто делай своё.',
+  'Галочка есть. Но результат приносит только то, что ты делаешь стабильно.',
+  'Двинулся вперёд. Не оборачивайся и не расслабляй хватку.',
+  'Плюс один. Ты стал чуть ближе к тому, кем хочешь быть в конце года.',
 ] as const;
+
+let lastStepToastIdx = -1;
+export function pickStepToast(): string {
+  let idx = Math.floor(Math.random() * STEP_TOASTS.length);
+  if (idx === lastStepToastIdx) {
+    idx = (idx + 1) % STEP_TOASTS.length;
+  }
+  lastStepToastIdx = idx;
+  return STEP_TOASTS[idx];
+}
+
+let lastSlipToastIdx = -1;
+export function pickSlipToast(): string {
+  let idx = Math.floor(Math.random() * SLIP_TOASTS.length);
+  if (idx === lastSlipToastIdx) {
+    idx = (idx + 1) % SLIP_TOASTS.length;
+  }
+  lastSlipToastIdx = idx;
+  return SLIP_TOASTS[idx];
+}
 
 export function buildCoachVerdict(params: {
   year: number;
@@ -70,28 +118,26 @@ export function buildCoachVerdict(params: {
   goals: YearlyGoalRecord[];
   antiGoals: YearlyAntiGoalRecord[];
   checkins: YearlyCheckinRecord[];
+  simulatedYear?: number;
 }): CoachVerdict {
-  const { year, elapsedPercent, goals, antiGoals, checkins } = params;
-  const nowYear = new Date().getFullYear();
+  const { year, elapsedPercent, goals, antiGoals, checkins, simulatedYear } = params;
+  const nowYear = simulatedYear ?? new Date().getFullYear();
 
   if (year > nowYear) {
     return {
       tone: 'prep',
-      label: 'Подготовка',
-      headline: pickByDay(PREP_LINES, year),
-      detail:
-        goals.length === 0
-          ? 'Добавь 5–7 конкретных целей и 2–3 правила, чтобы войти в год с ясным планом.'
-          : `В плане уже ${goals.length} целей — проверь, чтобы каждая была честной и измеримой.`,
+      label: t('Подготовка'),
+      headline: t(pickByDay(PREP_LINES, year)),
+      detail: '',
     };
   }
 
   if (goals.length === 0) {
     return {
       tone: 'behind',
-      label: 'Нет ориентиров',
-      headline: 'Год уже идёт, а целей нет. Без конкретных цифр время просто растворится.',
-      detail: 'Поставь хотя бы 3 измеримые цели прямо сейчас.',
+      label: t('Нет ориентиров'),
+      headline: t('Год уже идёт, а целей нет. Без конкретных цифр время просто растворится.'),
+      detail: '',
     };
   }
 
@@ -99,63 +145,54 @@ export function buildCoachVerdict(params: {
   const avgPct = Math.round(scored.reduce((s, x) => s + x.pct, 0) / scored.length);
   const delta = avgPct - elapsedPercent;
 
-  // Find the weakest goal to call it out directly
-  const weakest = [...scored].sort((a, b) => a.pct - b.pct)[0];
   const recentBadWeeks = checkins.slice(0, 2).filter((c) => c.rating <= 2).length;
   const recentSlip = antiGoals.some((a) => a.slipCount > 0 && a.cleanDays === 0);
 
   if (year < nowYear) {
     return {
       tone: avgPct >= 75 ? 'ahead' : 'steady',
-      label: `Итог ${year}`,
+      label: t('Итог {year}', { year }),
       headline:
         avgPct >= 75
-          ? `Сильный год (${avgPct}%). Забери этот стандарт в следующий.`
-          : `Год закрыт на ${avgPct}%. Сделай честный вывод и не повторяй старые ошибки.`,
-      detail: `Выполнено в среднем ${avgPct}% по ${goals.length} целям.`,
+          ? t('Сильный год ({pct}%). Забери этот стандарт в следующий.', { pct: avgPct })
+          : t('Год закрыт на {pct}%. Сделай честный вывод и не повторяй старые ошибки.', {
+              pct: avgPct,
+            }),
+      detail: '',
     };
   }
 
   if (delta <= -18 || (recentBadWeeks >= 2 && delta < 0)) {
     return {
       tone: 'critical',
-      label: 'Включайся',
-      headline: pickByDay(CRITICAL_LINES),
-      detail: weakest
-        ? `Сильнее всего проседает «${weakest.goal.title}» (${weakest.pct}% при ${elapsedPercent}% года).`
-        : `Отставание от времени года: ${Math.abs(delta)}%.`,
+      label: t('Включайся'),
+      headline: t(pickByDay(CRITICAL_LINES)),
+      detail: '',
     };
   }
 
   if (delta <= -6 || recentSlip) {
     return {
       tone: 'behind',
-      label: recentSlip ? 'После срыва' : 'Подтяни темп',
-      headline: pickByDay(BEHIND_LINES),
-      detail: weakest
-        ? `Точка фокуса сегодня: «${weakest.goal.title}» (${weakest.pct}%).`
-        : `Твои цели на ${Math.abs(delta)}% позади времени года.`,
+      label: recentSlip ? t('После срыва') : t('Подтяни темп'),
+      headline: t(pickByDay(BEHIND_LINES)),
+      detail: '',
     };
   }
 
   if (delta >= 5) {
     return {
       tone: 'ahead',
-      label: `Запас +${delta}%`,
-      headline: pickByDay(AHEAD_LINES),
-      detail:
-        weakest && weakest.pct < elapsedPercent
-          ? `В целом идёшь сильно (${avgPct}%), но не забывай про «${weakest.goal.title}» (${weakest.pct}%).`
-          : `Средний прогресс ${avgPct}% против ${elapsedPercent}% года. Держи систему.`,
+      label: t('Запас +{delta}%', { delta }),
+      headline: t(pickByDay(AHEAD_LINES)),
+      detail: '',
     };
   }
 
   return {
     tone: 'steady',
-    label: 'В графике',
-    headline: pickByDay(STEADY_LINES),
-    detail: weakest
-      ? `Если хочешь вырваться вперёд, нажми на «${weakest.goal.title}» (${weakest.pct}%).`
-      : `Прогресс ${avgPct}% против ${elapsedPercent}% года.`,
+    label: t('В графике'),
+    headline: t(pickByDay(STEADY_LINES)),
+    detail: '',
   };
 }

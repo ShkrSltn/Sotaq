@@ -15,6 +15,7 @@ export type FeatureKey =
   | 'notes'
   | 'language'
   | 'roadmap'
+  | 'goals'
   | 'cinema'
   | 'admin';
 
@@ -29,6 +30,7 @@ export const CONTROLLABLE_FEATURE_KEYS: readonly ControllableFeatureKey[] = [
   'notes',
   'language',
   'roadmap',
+  'goals',
   'cinema',
 ] as const;
 
@@ -75,6 +77,7 @@ export async function getRoleFeatureMatrix(): Promise<RoleFeatureMatrix> {
       notes: true,
       language: true,
       roadmap: true,
+      goals: true,
       cinema: true,
     },
     user: {
@@ -86,6 +89,7 @@ export async function getRoleFeatureMatrix(): Promise<RoleFeatureMatrix> {
       notes: true,
       language: true,
       roadmap: true,
+      goals: true,
       cinema: true,
     },
   };
@@ -127,6 +131,7 @@ export async function computeEffectiveFeatures(
     notes: true,
     language: true,
     roadmap: true,
+    goals: true,
     cinema: true,
   };
 

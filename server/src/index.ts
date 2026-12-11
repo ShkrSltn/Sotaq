@@ -21,6 +21,7 @@ import { authRouter } from './routes/auth.js';
 import { calendarRouter } from './routes/calendar.js';
 import { cinemaRouter } from './routes/cinema.js';
 import { focusRouter } from './routes/focus.js';
+import { goalsRouter } from './routes/goals.js';
 import { habitsRouter } from './routes/habits.js';
 import { homeRouter } from './routes/home.js';
 import { kanbanRouter } from './routes/kanban.js';
@@ -76,6 +77,7 @@ app.route('/api/v1/focus', focusRouter);
 app.route('/api/v1/notes', notesRouter);
 app.route('/api/v1/language', languageRouter);
 app.route('/api/v1/roadmaps', roadmapsRouter);
+app.route('/api/v1/goals', goalsRouter);
 app.route('/api/v1/cinema', cinemaRouter);
 
 app.onError((err, c) => {

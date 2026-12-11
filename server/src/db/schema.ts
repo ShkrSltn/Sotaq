@@ -664,3 +664,93 @@ export const cinemaRooms = pgTable(
   ],
 );
 
+// ============================================================================
+// 11. YEARLY GLOBAL PLANS & GOALS
+// ============================================================================
+
+export const yearlyPlans = pgTable(
+  'yearly_plans',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    year: integer('year').notNull(),
+    theme: text('theme').notNull().default(''),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [uniqueIndex('uq_yearly_plans_user_year').on(table.userId, table.year)],
+);
+
+export const yearlyGoals = pgTable(
+  'yearly_goals',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    year: integer('year').notNull(),
+    title: text('title').notNull(),
+    type: text('type').notNull().default('counter'),
+    currentValue: integer('current_value').notNull().default(0),
+    targetValue: integer('target_value').notNull().default(1),
+    unit: text('unit').notNull().default(''),
+    milestonesJson: text('milestones_json').notNull().default('[]'),
+    done: boolean('done').notNull().default(false),
+    linkedModule: text('linked_module'),
+    linkedRefId: text('linked_ref_id'),
+    linkedLabel: text('linked_label').notNull().default(''),
+    position: integer('position').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('idx_yearly_goals_user_year').on(table.userId, table.year, table.position)],
+);
+
+export const yearlyAntiGoals = pgTable(
+  'yearly_anti_goals',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    year: integer('year').notNull(),
+    rule: text('rule').notNull(),
+    startedAt: text('started_at').notNull(),
+    bestStreakDays: integer('best_streak_days').notNull().default(0),
+    slipCount: integer('slip_count').notNull().default(0),
+    position: integer('position').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    index('idx_yearly_anti_goals_user_year').on(table.userId, table.year, table.position),
+  ],
+);
+
+export const yearlyCheckins = pgTable(
+  'yearly_checkins',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    year: integer('year').notNull(),
+    weekNumber: integer('week_number').notNull(),
+    dateRange: text('date_range').notNull().default(''),
+    rating: integer('rating').notNull().default(4),
+    win: text('win').notNull().default(''),
+    adjustment: text('adjustment').notNull().default(''),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('uq_yearly_checkins_user_year_week').on(
+      table.userId,
+      table.year,
+      table.weekNumber,
+    ),
+  ],
+);
+

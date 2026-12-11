@@ -48,6 +48,7 @@ const EMPTY_FEATURES: FeatureAccessMap = {
   notes: false,
   language: false,
   roadmap: false,
+  goals: false,
   cinema: false,
   admin: false,
 };

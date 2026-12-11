@@ -41,6 +41,7 @@ export const CONTROLLABLE_FEATURE_KEYS: readonly ControllableFeatureKey[] = [
   'notes',
   'language',
   'roadmap',
+  'goals',
   'cinema',
 ] as const;
 

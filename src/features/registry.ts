@@ -12,6 +12,7 @@ export type FeatureKey =
   | 'notes'
   | 'language'
   | 'roadmap'
+  | 'goals'
   | 'cinema'
   | 'admin';
 
@@ -127,6 +128,17 @@ export const FEATURES: readonly FeatureDefinition[] = [
     description: 'Динамическое дерево целей, веток, шагов и вех',
     icon: 'compass',
     route: '/roadmap' as Href,
+    status: 'active',
+    defaultUserEnabled: true,
+    showInMobileBar: true,
+  },
+  {
+    key: 'goals',
+    title: 'Планы года',
+    shortTitle: 'Планы',
+    description: 'Глобальные цели года, правила без срыва и недельные итоги',
+    icon: 'target',
+    route: '/goals' as Href,
     status: 'active',
     defaultUserEnabled: true,
     showInMobileBar: true,

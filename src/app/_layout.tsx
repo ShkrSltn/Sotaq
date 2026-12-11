@@ -123,6 +123,9 @@ function ProtectedNavigator() {
           <Stack.Protected guard={canAccess('roadmap')}>
             <Stack.Screen name="roadmap" />
           </Stack.Protected>
+          <Stack.Protected guard={canAccess('goals')}>
+            <Stack.Screen name="goals" />
+          </Stack.Protected>
           <Stack.Protected guard={canAccess('cinema')}>
             <Stack.Screen name="cinema" />
           </Stack.Protected>

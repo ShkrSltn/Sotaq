@@ -38,6 +38,7 @@ type Props = {
     color: string;
     icon: IconName;
     targetPerWeek: number;
+    targetPerDay: number;
   }) => Promise<void>;
   onDelete?: (habitId: string) => Promise<void>;
 };
@@ -75,6 +76,9 @@ function HabitDialogContent({
     mode === 'edit' && habit ? habit.color : defaultColor ?? HABIT_COLORS[0],
   );
   const [icon, setIcon] = useState<IconName>(mode === 'edit' && habit ? habit.icon : 'flame');
+  const [targetPerDay, setTargetPerDay] = useState<number>(
+    mode === 'edit' && habit ? Math.max(1, habit.targetPerDay ?? 1) : 1,
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -101,6 +105,7 @@ function HabitDialogContent({
       color,
       icon,
       targetPerWeek: mode === 'edit' && habit ? habit.targetPerWeek : 7,
+      targetPerDay: Math.max(1, Math.min(20, targetPerDay)),
     });
     onClose();
   }
@@ -196,6 +201,61 @@ function HabitDialogContent({
                 },
               ]}
             />
+
+            <Text style={[styles.label, { color: colors.muted }]}>{t('Сколько раз в день')}</Text>
+            <View style={styles.dailyTargetRow}>
+              <View style={styles.dailyPresets}>
+                {([1, 2, 3, 4, 5] as const).map((n) => {
+                  const active = targetPerDay === n;
+                  return (
+                    <RipplePressable
+                      key={n}
+                      onPress={() => setTargetPerDay(n)}
+                      style={StyleSheet.flatten([
+                        styles.dailyPresetBtn,
+                        {
+                          backgroundColor: active ? colors.surfaceActive : colors.surfaceSubtle,
+                          borderColor: active ? color : colors.line,
+                        },
+                      ])}>
+                      <Text
+                        style={[
+                          styles.dailyPresetText,
+                          { color: active ? colors.text : colors.muted },
+                        ]}>
+                        {n}×
+                      </Text>
+                    </RipplePressable>
+                  );
+                })}
+              </View>
+              <View
+                style={[
+                  styles.dailyStepper,
+                  { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                ]}>
+                <Pressable
+                  disabled={targetPerDay <= 1}
+                  onPress={() => setTargetPerDay((v) => Math.max(1, v - 1))}
+                  style={[styles.dailyStepBtn, targetPerDay <= 1 ? styles.disabled : null]}>
+                  <Text style={[styles.dailyStepSign, { color: colors.muted }]}>−</Text>
+                </Pressable>
+                <Text style={[styles.dailyStepVal, { color: colors.text }]}>{targetPerDay}</Text>
+                <Pressable
+                  disabled={targetPerDay >= 20}
+                  onPress={() => setTargetPerDay((v) => Math.min(20, v + 1))}
+                  style={[styles.dailyStepBtn, targetPerDay >= 20 ? styles.disabled : null]}>
+                  <Text style={[styles.dailyStepSign, { color: colors.text }]}>+</Text>
+                </Pressable>
+              </View>
+            </View>
+            <Text style={[styles.dailyHint, { color: colors.muted }]}>
+              {targetPerDay === 1
+                ? t('Обычная отметка — 1 раз в день.')
+                : t('Фигура дня заполняется постепенно: по 1/{n} за каждый подход.', {
+                    n: targetPerDay,
+                  })}
+            </Text>
 
             <Text style={[styles.label, { color: colors.muted }]}>{t('Цвет ячеек')}</Text>
             <View style={styles.paletteRow}>
@@ -417,6 +477,62 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  dailyTargetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  dailyPresets: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dailyPresetBtn: {
+    height: 34,
+    minWidth: 38,
+    paddingHorizontal: 8,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dailyPresetText: {
+    fontSize: 13,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  dailyStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 34,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  dailyStepBtn: {
+    width: 32,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dailyStepSign: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  dailyStepVal: {
+    minWidth: 26,
+    textAlign: 'center',
+    fontSize: 13.5,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  dailyHint: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: -4,
   },
   colorCircle: {
     width: 30,

@@ -17,6 +17,8 @@ export type HabitMapCell = {
   facetPathD?: string;
   /** Optional bounding rect for polished Grid tiles. */
   rect?: { x: number; y: number; w: number; h: number };
+  /** Vertical bounds in SVG viewBox (0..100) for proportional liquid fills. */
+  bounds?: { minY: number; maxY: number };
   /** Optional raw Voronoi cell reference for exact Voronoi hit-testing. */
   voronoiRef?: VoronoiDayCell;
 };
@@ -80,6 +82,19 @@ function buildRoundedRectPath(x: number, y: number, w: number, h: number, r: num
   ].join(' ');
 }
 
+function computePolyYBounds(poly: Vec2[]): { minY: number; maxY: number } {
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < poly.length; i += 1) {
+    if (poly[i].y < minY) minY = poly[i].y;
+    if (poly[i].y > maxY) maxY = poly[i].y;
+  }
+  if (!Number.isFinite(minY) || !Number.isFinite(maxY)) {
+    return { minY: 0, maxY: 100 };
+  }
+  return { minY, maxY };
+}
+
 /**
  * 1. VORONOI (default)
  */
@@ -90,6 +105,7 @@ function buildVoronoiStyle(year: number, monthIndex: number, dayCount: number): 
     center: vc.center,
     hitCenter: vc.site,
     pathD: vc.pathD,
+    bounds: computePolyYBounds(vc.insetPolygon),
     voronoiRef: vc,
   }));
 }
@@ -126,6 +142,7 @@ function buildCrystalStyle(year: number, monthIndex: number, dayCount: number): 
       hitCenter: vc.site,
       pathD,
       facetPathD,
+      bounds: computePolyYBounds(poly),
       voronoiRef: vc,
     };
   });

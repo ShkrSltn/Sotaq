@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
@@ -12,7 +12,7 @@ type Props = {
   todayKey: string;
   isDesktop: boolean;
   colors: ThemeColors;
-  onToggleToday: (habitId: string, dateKey: string) => void;
+  onToggleToday: (habitId: string, dateKey: string, delta?: number) => void;
   onEditHabit: (habit: HabitWithStats) => void;
 };
 
@@ -87,7 +87,12 @@ export function HabitTodayList({
             useTwoCols ? styles.gridDesktop : styles.listMobile,
           ]}>
           {habits.map((habit, idx) => {
-            const done = habit.completedToday;
+            const target = Math.max(1, habit.targetPerDay ?? 1);
+            const todayCnt = habit.todayCount ?? (habit.completedToday ? target : 0);
+            const done = todayCnt >= target;
+            const isMulti = target > 1;
+            const fillPct = Math.min(100, Math.round((todayCnt / target) * 100));
+
             return (
               <View
                 key={habit.id}
@@ -111,9 +116,23 @@ export function HabitTodayList({
                       styles.checkbox,
                       {
                         backgroundColor: done ? habit.color : 'transparent',
-                        borderColor: done ? habit.color : colors.muted,
+                        borderColor:
+                          done || todayCnt > 0 ? habit.color : colors.muted,
+                        overflow: 'hidden',
                       },
                     ]}>
+                    {isMulti && todayCnt > 0 && !done ? (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: `${fillPct}%`,
+                          backgroundColor: habit.color,
+                        }}
+                      />
+                    ) : null}
                     {done ? (
                       <AppIcon name="check" size={12} color="#FFFFFF" strokeWidth={2.6} />
                     ) : null}
@@ -148,7 +167,7 @@ export function HabitTodayList({
                     ) : null}
                   </View>
 
-                  {habit.currentStreak > 0 ? (
+                  {!isMulti && habit.currentStreak > 0 ? (
                     <View style={[styles.streakPill, { backgroundColor: colors.surface }]}>
                       <AppIcon name="flame" size={11} color={colors.warning} />
                       <Text style={[styles.streakText, { color: colors.text }]}>
@@ -157,6 +176,53 @@ export function HabitTodayList({
                     </View>
                   ) : null}
                 </RipplePressable>
+
+                {isMulti ? (
+                  <View
+                    style={[
+                      styles.multiStepper,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: done ? `${habit.color}66` : colors.line,
+                      },
+                    ]}>
+                    <Pressable
+                      accessibilityLabel={t('Уменьшить на 1')}
+                      disabled={todayCnt <= 0}
+                      onPress={() => onToggleToday(habit.id, todayKey, -1)}
+                      style={[
+                        styles.multiStepBtn,
+                        {
+                          borderRightWidth: StyleSheet.hairlineWidth,
+                          borderRightColor: colors.line,
+                          opacity: todayCnt <= 0 ? 0.3 : 1,
+                        },
+                      ]}>
+                      <Text style={[styles.multiStepSign, { color: colors.muted }]}>−</Text>
+                    </Pressable>
+                    <Text
+                      style={[
+                        styles.multiStepVal,
+                        { color: done ? habit.color : colors.text },
+                      ]}>
+                      {todayCnt}/{target}
+                    </Text>
+                    <Pressable
+                      accessibilityLabel={t('Увеличить на 1')}
+                      disabled={todayCnt >= target}
+                      onPress={() => onToggleToday(habit.id, todayKey, 1)}
+                      style={[
+                        styles.multiStepBtn,
+                        {
+                          borderLeftWidth: StyleSheet.hairlineWidth,
+                          borderLeftColor: colors.line,
+                          opacity: todayCnt >= target ? 0.3 : 1,
+                        },
+                      ]}>
+                      <Text style={[styles.multiStepSign, { color: colors.text }]}>+</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
 
                 <RipplePressable
                   accessibilityLabel={`${t('Настроить {title}', { title: habit.title })}`}
@@ -299,6 +365,35 @@ const styles = StyleSheet.create({
   },
   streakText: {
     fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  multiStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 28,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    marginRight: 4,
+  },
+  multiStepBtn: {
+    width: 24,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
+  },
+  multiStepSign: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 15,
+  },
+  multiStepVal: {
+    minWidth: 32,
+    textAlign: 'center',
+    paddingHorizontal: 4,
+    fontSize: 12,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },

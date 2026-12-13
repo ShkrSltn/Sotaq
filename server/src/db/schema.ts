@@ -270,6 +270,7 @@ export const habits = pgTable(
     color: text('color').notNull().default('#3B82F6'),
     icon: text('icon').notNull().default('checkCircle'),
     targetPerWeek: integer('target_per_week').notNull().default(7),
+    targetPerDay: integer('target_per_day').notNull().default(1),
     position: integer('position').notNull().default(0),
     archived: boolean('archived').notNull().default(false),
     createdAt: text('created_at').notNull(),
@@ -289,6 +290,7 @@ export const habitLogs = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     dateKey: text('date_key').notNull(),
+    count: integer('count').notNull().default(1),
     createdAt: text('created_at').notNull(),
   },
   (table) => [

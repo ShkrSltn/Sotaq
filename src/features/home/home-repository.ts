@@ -181,14 +181,17 @@ export async function loadHomeDashboard(
       color: h.color,
       icon: h.icon as IconName,
       targetPerWeek: 7,
+      targetPerDay: 1,
       position: idx,
       archived: false,
       createdAt: '',
       updatedAt: '',
       completedDates: completedSet,
+      dateCounts: new Map(h.completedDates.map((dk) => [dk, 1])),
       currentStreak,
       bestStreak,
       totalCompletions: completedSet.size,
+      todayCount: h.doneToday ? 1 : 0,
       completedToday: h.doneToday,
     };
   });

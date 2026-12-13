@@ -15,6 +15,7 @@ function shiftDateKey(base: Date, deltaDays: number): string {
 
 type ApiHabitRow = HabitRecord & {
   completedDates: string[];
+  dateCounts?: Record<string, number>;
 };
 
 export function computeHabitStreaks(
@@ -126,15 +127,33 @@ export async function listHabitsWithStats(
   const todayStr = toDateKey(today);
 
   return res.habits.map((row) => {
-    const completedDates = new Set(row.completedDates);
+    const targetPerDay = Math.max(1, row.targetPerDay ?? 1);
+    const dateCounts = new Map<string, number>();
+    if (row.dateCounts) {
+      for (const [k, v] of Object.entries(row.dateCounts)) {
+        if (v > 0) dateCounts.set(k, v);
+      }
+    } else {
+      for (const k of row.completedDates) {
+        dateCounts.set(k, targetPerDay);
+      }
+    }
+    const completedDates = new Set<string>();
+    dateCounts.forEach((cnt, key) => {
+      if (cnt >= targetPerDay) completedDates.add(key);
+    });
     const { currentStreak, bestStreak } = computeHabitStreaks(completedDates, today);
+    const todayCount = dateCounts.get(todayStr) ?? 0;
     return {
       ...row,
+      targetPerDay,
       completedDates,
+      dateCounts,
       currentStreak,
       bestStreak,
       totalCompletions: completedDates.size,
-      completedToday: completedDates.has(todayStr),
+      todayCount,
+      completedToday: todayCount >= targetPerDay,
     };
   });
 }
@@ -148,6 +167,7 @@ export async function createHabit(
     color?: string;
     icon?: string;
     targetPerWeek?: number;
+    targetPerDay?: number;
   },
 ): Promise<HabitRecord> {
   const res = await apiClient.post<{ habit: HabitRecord }>('/habits', {
@@ -156,6 +176,7 @@ export async function createHabit(
     color: input.color ?? '#3B82F6',
     icon: input.icon ?? 'checkCircle',
     targetPerWeek: input.targetPerWeek ?? 7,
+    targetPerDay: input.targetPerDay ?? 1,
   });
   return res.habit;
 }
@@ -169,6 +190,7 @@ export async function updateHabit(
     color?: string;
     icon?: string;
     targetPerWeek?: number;
+    targetPerDay?: number;
     archived?: boolean;
   },
 ): Promise<void> {
@@ -192,12 +214,12 @@ export async function toggleHabitLog(
   _userId: string,
   habitId: string,
   dateKey: string,
-): Promise<boolean> {
-  const res = await apiClient.post<{ completed: boolean }>(
+  options?: { delta?: number; count?: number },
+): Promise<{ completed: boolean; count: number; targetPerDay: number }> {
+  return apiClient.post<{ completed: boolean; count: number; targetPerDay: number }>(
     `/habits/${encodeURIComponent(habitId)}/toggle-log`,
-    { dateKey },
+    { dateKey, ...(options ?? {}) },
   );
-  return res.completed;
 }
 
 export async function setAllHabitsForDate(
@@ -215,16 +237,25 @@ export async function captureHabitsSnapshot(
   _userId: string,
 ): Promise<HabitsSnapshot> {
   const res = await apiClient.get<{ habits: ApiHabitRow[] }>('/habits');
-  const habitsList: HabitRecord[] = res.habits.map(({ completedDates: _c, ...rest }) => rest);
-  const logs = res.habits.flatMap((h) =>
-    h.completedDates.map((dateKey) => ({
+  const habitsList: HabitRecord[] = res.habits.map(
+    ({ completedDates: _c, dateCounts: _dc, ...rest }) => ({
+      ...rest,
+      targetPerDay: Math.max(1, rest.targetPerDay ?? 1),
+    }),
+  );
+  const logs = res.habits.flatMap((h) => {
+    const entries = h.dateCounts
+      ? Object.entries(h.dateCounts)
+      : h.completedDates.map((dk) => [dk, Math.max(1, h.targetPerDay ?? 1)] as const);
+    return entries.map(([dateKey, count]) => ({
       id: `${h.id}:${dateKey}`,
       habitId: h.id,
       userId: h.userId,
       dateKey,
+      count,
       createdAt: h.updatedAt,
-    })),
-  );
+    }));
+  });
   return { habits: habitsList, logs };
 }
 

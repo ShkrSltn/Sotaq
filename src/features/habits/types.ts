@@ -9,6 +9,7 @@ export type HabitRecord = {
   color: string;
   icon: IconName;
   targetPerWeek: number;
+  targetPerDay: number;
   position: number;
   archived: boolean;
   createdAt: string;
@@ -17,8 +18,10 @@ export type HabitRecord = {
 
 export type HabitWithStats = HabitRecord & {
   completedDates: Set<string>;
+  dateCounts: Map<string, number>;
   currentStreak: number;
   bestStreak: number;
+  todayCount: number;
   completedToday: boolean;
 };
 
@@ -26,6 +29,7 @@ export type HabitLogEntry = {
   id: string;
   habitId: string;
   dateKey: string;
+  count?: number;
   createdAt: string;
 };
 

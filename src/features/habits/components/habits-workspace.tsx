@@ -360,12 +360,18 @@ export function HabitsWorkspace() {
     };
   }, [habits, year, monthIndex, selectedHabit]);
 
-  async function handleToggleCell(habitId: string, dateKey: string) {
+  async function handleToggleCell(habitId: string, dateKey: string, delta?: number) {
     if (!userId) {
       return;
     }
     await pushSnapshot();
-    await toggleHabitLog(db, userId, habitId, dateKey);
+    await toggleHabitLog(
+      db,
+      userId,
+      habitId,
+      dateKey,
+      delta !== undefined ? { delta } : undefined,
+    );
     await refresh();
   }
 
@@ -424,6 +430,7 @@ export function HabitsWorkspace() {
     color: string;
     icon: HabitRecord['icon'];
     targetPerWeek: number;
+    targetPerDay: number;
   }) {
     if (!userId) {
       return;
@@ -1191,14 +1198,26 @@ export function HabitsWorkspace() {
                                   styles.dayModalStatusPill,
                                   done
                                     ? { backgroundColor: `${habit.color}2A` }
-                                    : { backgroundColor: colors.surface },
+                                    : (habit.dateCounts?.get(dayModalDateKey) ?? 0) > 0
+                                      ? { backgroundColor: `${habit.color}1C` }
+                                      : { backgroundColor: colors.surface },
                                 ]}>
                                 <Text
                                   style={[
                                     styles.dayModalStatusText,
-                                    { color: done ? habit.color : colors.muted },
+                                    {
+                                      color:
+                                        done ||
+                                        (habit.dateCounts?.get(dayModalDateKey) ?? 0) > 0
+                                          ? habit.color
+                                          : colors.muted,
+                                    },
                                   ]}>
-                                  {done ? t('Готово') : t('+ Добавить')}
+                                  {(habit.targetPerDay ?? 1) > 1
+                                    ? `${habit.dateCounts?.get(dayModalDateKey) ?? 0}/${habit.targetPerDay}`
+                                    : done
+                                      ? t('Готово')
+                                      : t('+ Добавить')}
                                 </Text>
                               </View>
                             </RipplePressable>

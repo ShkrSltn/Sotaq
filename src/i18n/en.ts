@@ -1690,4 +1690,7 @@ export const en: Record<string, string> = {
   "Жёсткая правда: год утекает, а прогресс почти стоит. Либо ты включаешься сегодня, либо в декабре снова будешь жалеть.": "Hard truth: the year is draining while progress sits still. Either you lock in today, or you’ll regret it again in December.",
   "Хватит ждать мотивацию — её не будет. Встань, убери телефон и сделай минимальный шаг прямо сейчас.": "Stop waiting for motivation — it isn’t coming. Stand up, put the phone away, and take the smallest step right now.",
   "Разрыв уже серьёзный, но год ещё не проигран. Перестань скроллить чужую жизнь и верни контроль над своей.": "The gap is serious, but the year isn’t lost yet. Stop scrolling through other people’s lives and take control of your own.",
+  "Сколько раз в день": "Times per day",
+  "Обычная отметка — 1 раз в день.": "Standard check-in — once a day.",
+  "Фигура дня заполняется постепенно: по 1/{n} за каждый подход.": "The day shape fills progressively: 1/{n} per rep.",
 };

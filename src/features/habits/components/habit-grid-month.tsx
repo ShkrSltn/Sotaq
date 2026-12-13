@@ -36,6 +36,8 @@ type GridSlot = {
   isFuture: boolean;
   isWeekend: boolean;
   isMarked: boolean;
+  isPartial: boolean;
+  fillRatio: number;
   level: 0 | 1 | 2 | 3 | 4;
   doneCount: number;
   totalCount: number;
@@ -165,6 +167,8 @@ export const HabitGridMonth = memo(function HabitGridMonth({
           isFuture: false,
           isWeekend,
           isMarked: false,
+          isPartial: false,
+          fillRatio: 0,
           level: 0,
           doneCount: 0,
           totalCount: 0,
@@ -185,6 +189,8 @@ export const HabitGridMonth = memo(function HabitGridMonth({
           isFuture: true,
           isWeekend,
           isMarked: false,
+          isPartial: false,
+          fillRatio: 0,
           level: 0,
           doneCount: 0,
           totalCount: 0,
@@ -199,31 +205,62 @@ export const HabitGridMonth = memo(function HabitGridMonth({
       const isFuture = dateKey > todayKey;
 
       let doneCount = 0;
-      const totalCount = selectedHabit ? 1 : totalHabits;
+      const totalCount = selectedHabit
+        ? Math.max(1, selectedHabit.targetPerDay ?? 1)
+        : totalHabits;
       const completedColors: string[] = [];
+      let fillRatio = 0;
+      let isPartial = false;
 
       if (selectedHabit) {
-        if (selectedHabit.completedDates.has(dateKey)) {
-          doneCount = 1;
+        const target = Math.max(1, selectedHabit.targetPerDay ?? 1);
+        const cnt =
+          selectedHabit.dateCounts?.get(dateKey) ??
+          (selectedHabit.completedDates.has(dateKey) ? target : 0);
+        doneCount = cnt;
+        if (cnt > 0) {
+          fillRatio = Math.min(1, cnt / target);
           completedColors.push(selectedHabit.color);
+          isPartial = cnt < target;
         }
       } else {
+        let ratioSum = 0;
         for (let h = 0; h < totalHabits; h += 1) {
-          if (habits[h].completedDates.has(dateKey)) {
-            doneCount += 1;
-            completedColors.push(habits[h].color);
+          const habit = habits[h];
+          const target = Math.max(1, habit.targetPerDay ?? 1);
+          const cnt =
+            habit.dateCounts?.get(dateKey) ??
+            (habit.completedDates.has(dateKey) ? target : 0);
+          if (cnt > 0) {
+            ratioSum += Math.min(1, cnt / target);
+            completedColors.push(habit.color);
+            if (cnt >= target) {
+              doneCount += 1;
+            }
+          }
+        }
+        if (totalHabits > 0 && ratioSum > 0) {
+          fillRatio = Math.min(1, ratioSum / totalHabits);
+          if (totalHabits === 1 && doneCount === 0) {
+            isPartial = true;
           }
         }
       }
 
-      const isMarked = doneCount > 0;
+      const isMarked = selectedHabit
+        ? doneCount >= totalCount
+        : doneCount > 0;
       if (isMarked) {
         markedDays += 1;
       }
 
-      const level = computeLevel(doneCount, totalCount);
+      const level = isPartial
+        ? 0
+        : computeLevel(doneCount, totalCount);
       const baseColor =
-        !selectedHabit && doneCount === 1 ? completedColors[0] : accentBaseColor;
+        !selectedHabit && completedColors.length === 1
+          ? completedColors[0]
+          : accentBaseColor;
 
       flat.push({
         key: dateKey,
@@ -233,6 +270,8 @@ export const HabitGridMonth = memo(function HabitGridMonth({
         isFuture,
         isWeekend,
         isMarked,
+        isPartial,
+        fillRatio,
         level,
         doneCount,
         totalCount,
@@ -436,6 +475,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                       styles.tile,
                       {
                         borderRadius: tileRadius,
+                        overflow: 'hidden',
                         backgroundColor: palette.bg,
                         borderColor: slot.isToday
                           ? slot.isMarked
@@ -443,11 +483,29 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                             : colors.text
                           : isHovered
                             ? colors.text
-                            : palette.border,
+                            : slot.isPartial
+                              ? withAlpha(slot.baseColor, isDark ? 0.65 : 0.55)
+                              : palette.border,
                         borderWidth: slot.isToday ? (isExpanded ? 2 : 1.5) : 1,
                       },
                       webInteractiveStyle,
                     ]}>
+                    {slot.isPartial ? (
+                      <View
+                        pointerEvents="none"
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: `${Math.round(slot.fillRatio * 100)}%`,
+                          backgroundColor: withAlpha(
+                            slot.baseColor,
+                            isDark ? 0.8 : 0.72,
+                          ),
+                        }}
+                      />
+                    ) : null}
                     {/* Top-right subtle Today beacon */}
                     {slot.isToday && isExpanded ? (
                       <View

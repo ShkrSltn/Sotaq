@@ -1,5 +1,5 @@
 import { t, useLocale } from '@/i18n';
-import { memo, useMemo, useState } from 'react';
+import { memo, useId, useMemo, useState } from 'react';
 import {
   type GestureResponderEvent,
   Platform,
@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
@@ -88,6 +88,7 @@ const VoronoiSvgMonth = memo(function VoronoiSvgMonth({
   onHoverDayChange,
 }: Props) {
   useLocale();
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
@@ -113,35 +114,64 @@ const VoronoiSvgMonth = memo(function VoronoiSvgMonth({
       const isFuture = key > todayKey;
 
       let doneCount = 0;
-      const totalCount = selectedHabit ? 1 : totalHabits;
+      const totalCount = selectedHabit
+        ? Math.max(1, selectedHabit.targetPerDay ?? 1)
+        : totalHabits;
       let fill: string = colors.surfaceSubtle;
       let fillOpacity = 1;
+      let fillRatio = 0;
       let isMarked = false;
+      let isPartial = false;
       const completedColors: string[] = [];
 
       if (selectedHabit) {
-        if (selectedHabit.completedDates.has(key)) {
-          doneCount = 1;
-          isMarked = true;
+        const target = Math.max(1, selectedHabit.targetPerDay ?? 1);
+        const cnt =
+          selectedHabit.dateCounts?.get(key) ??
+          (selectedHabit.completedDates.has(key) ? target : 0);
+        doneCount = cnt;
+        if (cnt > 0) {
+          fillRatio = Math.min(1, cnt / target);
           fill = selectedHabit.color;
           completedColors.push(selectedHabit.color);
-        }
-      } else if (totalHabits > 0) {
-        for (let i = 0; i < totalHabits; i += 1) {
-          if (habits[i].completedDates.has(key)) {
-            doneCount += 1;
-            completedColors.push(habits[i].color);
+          if (cnt >= target) {
+            isMarked = true;
+          } else {
+            isPartial = true;
           }
         }
-        if (doneCount > 0) {
-          isMarked = true;
-          const ratio = doneCount / totalHabits;
-          if (doneCount === 1) {
+      } else if (totalHabits > 0) {
+        let ratioSum = 0;
+        for (let i = 0; i < totalHabits; i += 1) {
+          const h = habits[i];
+          const target = Math.max(1, h.targetPerDay ?? 1);
+          const cnt =
+            h.dateCounts?.get(key) ?? (h.completedDates.has(key) ? target : 0);
+          if (cnt > 0) {
+            ratioSum += Math.min(1, cnt / target);
+            completedColors.push(h.color);
+            if (cnt >= target) {
+              doneCount += 1;
+            }
+          }
+        }
+        if (ratioSum > 0) {
+          fillRatio = Math.min(1, ratioSum / totalHabits);
+          const allFull = doneCount >= totalHabits;
+          if (allFull) {
+            isMarked = true;
+            fill = totalHabits === 1 ? completedColors[0] : singleFallbackColor;
+            fillOpacity = 1;
+          } else if (completedColors.length === 1 && totalHabits === 1) {
+            isPartial = true;
             fill = completedColors[0];
-            fillOpacity = totalHabits === 1 ? 1 : 0.72;
           } else {
-            fill = singleFallbackColor;
-            fillOpacity = ratio >= 1 ? 1 : ratio >= 0.66 ? 0.84 : 0.68;
+            isMarked = doneCount > 0;
+            isPartial = !isMarked && ratioSum > 0;
+            fill =
+              completedColors.length === 1 ? completedColors[0] : singleFallbackColor;
+            fillOpacity =
+              fillRatio >= 1 ? 1 : fillRatio >= 0.66 ? 0.84 : 0.68;
           }
         }
       }
@@ -158,6 +188,8 @@ const VoronoiSvgMonth = memo(function VoronoiSvgMonth({
         isToday,
         isFuture,
         isMarked,
+        isPartial,
+        fillRatio,
         doneCount,
         totalCount,
         completedColors,
@@ -314,28 +346,73 @@ const VoronoiSvgMonth = memo(function VoronoiSvgMonth({
           Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null,
         ]}>
         <Svg width={svgSize} height={svgSize} viewBox="0 0 100 100" pointerEvents="none">
+          {/* ClipPaths for partially filled multi-count day polygons */}
+          <Defs>
+            {dayStates.items.map((item) =>
+              item.isPartial ? (
+                <ClipPath key={`cp-${item.cell.day}`} id={`${uid}-cell-${item.cell.day}`}>
+                  <Path d={item.cell.pathD} />
+                </ClipPath>
+              ) : null,
+            )}
+          </Defs>
+
           {/* Layer 1: Day Cells */}
           {dayStates.items.map((item) => {
             const isHovered = hoveredDay === item.cell.day && !item.isFuture;
+            const bounds = item.cell.bounds ?? { minY: 0, maxY: 100 };
+            const polyH = Math.max(1, bounds.maxY - bounds.minY);
+            const liquidH = polyH * item.fillRatio;
+            const liquidY = bounds.maxY - liquidH;
 
             return (
               <G key={item.cell.day}>
                 <Path
                   d={item.cell.pathD}
-                  fill={item.fill}
+                  fill={item.isPartial ? colors.surfaceSubtle : item.fill}
                   fillOpacity={
-                    isHovered && !item.isMarked
-                      ? Math.min(1, item.fillOpacity + 0.35)
-                      : item.fillOpacity
+                    item.isPartial
+                      ? 1
+                      : isHovered && !item.isMarked
+                        ? Math.min(1, item.fillOpacity + 0.35)
+                        : item.fillOpacity
                   }
-                  stroke={isHovered ? colors.text : 'none'}
-                  strokeWidth={isHovered ? 0.8 : 0}
+                  stroke={
+                    isHovered
+                      ? colors.text
+                      : item.isPartial
+                        ? item.fill
+                        : 'none'
+                  }
+                  strokeWidth={isHovered ? 0.8 : item.isPartial ? 0.6 : 0}
+                  strokeOpacity={isHovered ? 1 : 0.65}
                 />
+                {item.isPartial ? (
+                  <G clipPath={`url(#${uid}-cell-${item.cell.day})`}>
+                    <Rect
+                      x={0}
+                      y={liquidY}
+                      width={100}
+                      height={liquidH + 1}
+                      fill={item.fill}
+                      fillOpacity={0.86}
+                    />
+                    <Line
+                      x1={0}
+                      y1={liquidY}
+                      x2={100}
+                      y2={liquidY}
+                      stroke="#FFFFFF"
+                      strokeWidth={0.55}
+                      strokeOpacity={0.55}
+                    />
+                  </G>
+                ) : null}
                 {visualStyle === 'crystal' && item.cell.facetPathD ? (
                   <Path
                     d={item.cell.facetPathD}
                     fill="#FFFFFF"
-                    fillOpacity={item.isMarked ? 0.17 : 0.05}
+                    fillOpacity={item.isMarked ? 0.17 : item.isPartial ? 0.1 : 0.05}
                   />
                 ) : null}
               </G>

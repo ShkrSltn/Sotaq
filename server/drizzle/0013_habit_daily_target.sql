@@ -1,0 +1,2 @@
+ALTER TABLE "habits" ADD COLUMN IF NOT EXISTS "target_per_day" integer DEFAULT 1 NOT NULL;
+ALTER TABLE "habit_logs" ADD COLUMN IF NOT EXISTS "count" integer DEFAULT 1 NOT NULL;

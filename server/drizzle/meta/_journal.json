@@ -92,6 +92,13 @@
       "when": 1797040000000,
       "tag": "0012_yearly_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797190000000,
+      "tag": "0013_habit_daily_target",
+      "breakpoints": true
     }
   ]
 }

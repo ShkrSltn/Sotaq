@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text } from 'react-native';
 
 import { SotaqBrandIcon } from '@/components/sotaq-brand-icon';
 import { t, useLocale } from '@/i18n';
@@ -10,8 +10,8 @@ type BootPhase = 'database' | 'session';
 export function BootScreen({ phase }: { phase: BootPhase }) {
   useLocale();
   const colors = useThemeColors();
-  const pulse = useRef(new Animated.Value(0.45)).current;
-  const enter = useRef(new Animated.Value(0)).current;
+  const [pulse] = useState(() => new Animated.Value(0.45));
+  const [enter] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     Animated.timing(enter, {

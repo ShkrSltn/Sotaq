@@ -21,7 +21,7 @@ import {
   type KanbanBoardColorRecord,
   type KanbanColumnRecord,
 } from '@/features/kanban/types';
-import { useThemeColors, useViewport } from '@/theme/colors';
+import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
 type Props = {
@@ -76,6 +76,9 @@ function CreateCardModalContent({
   const [subtaskDraft, setSubtaskDraft] = useState('');
   const [subtasks, setSubtasks] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [focusedField, setFocusedField] = useState<'title' | 'description' | 'subtask' | null>(
+    'title',
+  );
 
   const canSubmit = title.trim().length > 0 && !submitting;
 
@@ -149,33 +152,62 @@ function CreateCardModalContent({
             style={styles.body}
             contentContainerStyle={styles.bodyContent}
             keyboardShouldPersistTaps="handled">
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              onSubmitEditing={handleSubmit}
-              autoFocus
-              placeholder={t('Название задачи…')}
-              placeholderTextColor={colors.muted}
-              returnKeyType="done"
-              style={[styles.titleInput, { color: colors.text }]}
-            />
+            {/* Primary Title Field — unmistakable bordered input with active focus ring */}
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.primaryFieldLabel, { color: colors.text }]}>
+                {t('Название задачи')}
+              </Text>
+              <TextInput
+                value={title}
+                onChangeText={setTitle}
+                onFocus={() => setFocusedField('title')}
+                onBlur={() => setFocusedField((curr) => (curr === 'title' ? null : curr))}
+                onSubmitEditing={handleSubmit}
+                autoFocus
+                placeholder={t('Что нужно сделать?')}
+                placeholderTextColor={colors.muted}
+                returnKeyType="done"
+                style={[
+                  styles.titleInput,
+                  {
+                    color: colors.text,
+                    backgroundColor: colors.surfaceSubtle,
+                    borderColor:
+                      focusedField === 'title'
+                        ? colors.accent
+                        : withAlpha(colors.text, colors.isDark ? 0.22 : 0.18),
+                  },
+                ]}
+              />
+            </View>
 
-            <TextInput
-              value={description}
-              onChangeText={setDescription}
-              placeholder={t('Описание, детали или ссылки (необязательно)…')}
-              placeholderTextColor={colors.muted}
-              multiline
-              textAlignVertical="top"
-              style={[
-                styles.descriptionInput,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.line,
-                },
-              ]}
-            />
+            {/* Secondary Optional Description Field */}
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.muted }]}>
+                {t('Описание')} · {t('необязательно')}
+              </Text>
+              <TextInput
+                value={description}
+                onChangeText={setDescription}
+                onFocus={() => setFocusedField('description')}
+                onBlur={() =>
+                  setFocusedField((curr) => (curr === 'description' ? null : curr))
+                }
+                placeholder={t('Детали, заметки или ссылки…')}
+                placeholderTextColor={withAlpha(colors.muted, 0.72)}
+                multiline
+                textAlignVertical="top"
+                style={[
+                  styles.descriptionInput,
+                  {
+                    color: colors.text,
+                    backgroundColor: withAlpha(colors.surfaceSubtle, 0.55),
+                    borderColor:
+                      focusedField === 'description' ? colors.accent : colors.line,
+                  },
+                ]}
+              />
+            </View>
 
             {/* Column Picker */}
             <View style={styles.fieldGroup}>
@@ -404,20 +436,27 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     gap: 16,
   },
-  titleInput: {
-    fontSize: 20,
+  primaryFieldLabel: {
+    fontSize: 13,
     fontWeight: '700',
-    letterSpacing: -0.3,
-    paddingVertical: 4,
+  },
+  titleInput: {
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    fontWeight: '600',
+    letterSpacing: -0.2,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   descriptionInput: {
-    minHeight: 76,
-    borderRadius: 12,
+    minHeight: 68,
+    borderRadius: 11,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
+    fontSize: 13.5,
     lineHeight: 20,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },

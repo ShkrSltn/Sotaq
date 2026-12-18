@@ -1693,4 +1693,6 @@ export const en: Record<string, string> = {
   "Сколько раз в день": "Times per day",
   "Обычная отметка — 1 раз в день.": "Standard check-in — once a day.",
   "Фигура дня заполняется постепенно: по 1/{n} за каждый подход.": "The day shape fills progressively: 1/{n} per rep.",
+  "необязательно": "optional",
+  "Детали, заметки или ссылки…": "Details, notes, or links…",
 };

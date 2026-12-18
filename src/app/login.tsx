@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
 import { LanguagePicker } from '@/components/language-picker';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { SotaqBrandIcon } from '@/components/sotaq-brand-icon';
 import { useAuth } from '@/features/auth/auth-context';
 import { validatePassword, validateUsername } from '@/features/auth/auth-repository';
 import { t, useLocale } from '@/i18n';
@@ -176,7 +177,7 @@ export default function LoginScreen() {
           },
         ]}>
         <View style={styles.topBrand}>
-          <View style={[styles.brandDot, { backgroundColor: colors.accent }]} />
+          <SotaqBrandIcon size={26} />
           <Text style={[styles.topBrandText, { color: colors.text }]}>Sotaq</Text>
         </View>
 

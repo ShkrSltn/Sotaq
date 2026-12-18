@@ -12,6 +12,7 @@ import {
 
 import { AppIcon, type IconName } from "@/components/app-icon";
 import { FadeIn as ContentFade } from "@/components/screen-loader";
+import { SotaqBrandIcon } from "@/components/sotaq-brand-icon";
 import { useAuth } from "@/features/auth/auth-context";
 import type { ControllableFeatureKey } from "@/features/auth/types";
 import {
@@ -198,16 +199,18 @@ export default function HomeScreen() {
     const centerBrandSlot: HexSlot = {
       key: "__center_brand__",
       render: (w, h) => {
-        const brandSize = w >= 195 ? 21 : w >= 162 ? 18 : 16;
+        const iconSize = w >= 195 ? 56 : w >= 162 ? 48 : 42;
+        const brandSize = w >= 195 ? 16 : w >= 162 ? 14.5 : 13;
         return (
           <StatHexTile
             width={w}
             height={h}
-            accentColor={colors.text}
+            accentColor="#4F7262"
             colors={colors}
             isCenter
           >
-            <View style={styles.brandCenter}>
+            <View style={[styles.brandCenter, { gap: w >= 195 ? 12 : 9 }]}>
+              <SotaqBrandIcon size={iconSize} />
               <Text
                 style={[
                   styles.brandWordmark,

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
+import { SotaqBrandIcon } from '@/components/sotaq-brand-icon';
 import { t, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
 
@@ -49,24 +50,24 @@ export function BootScreen({ phase }: { phase: BootPhase }) {
           opacity: enter,
         },
       ]}>
-      <Animated.Text
+      <Animated.View
         style={[
-          styles.mark,
+          styles.markWrap,
           {
-            color: colors.text,
             opacity: pulse,
             transform: [
               {
                 scale: pulse.interpolate({
                   inputRange: [0.45, 1],
-                  outputRange: [0.98, 1],
+                  outputRange: [0.97, 1],
                 }),
               },
             ],
           },
         ]}>
-        Sotaq
-      </Animated.Text>
+        <SotaqBrandIcon size={56} />
+        <Text style={[styles.mark, { color: colors.text }]}>Sotaq</Text>
+      </Animated.View>
       <Text style={[styles.status, { color: colors.muted }]}>
         {phase === 'database' ? t('Открываем базу') : t('Входим')}
       </Text>
@@ -81,8 +82,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 14,
   },
+  markWrap: {
+    alignItems: 'center',
+    gap: 12,
+  },
   mark: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: '700',
     letterSpacing: -0.8,
   },

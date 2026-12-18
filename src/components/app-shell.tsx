@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingScreen, useKeyboardState } from '@/components/keyboard-context';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { SotaqBrandIcon } from '@/components/sotaq-brand-icon';
 import { type WebDomDragEvent, WebDragBox } from '@/components/web-drag-box';
 import { WorkspacePagesModal } from '@/components/workspace-pages-modal';
 import { useAuth } from '@/features/auth/auth-context';
@@ -180,6 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ]}>
             {!sidebarCollapsed ? (
               <View style={styles.brandTextWrap}>
+                <SotaqBrandIcon size={24} />
                 <Text style={[styles.brandTitle, { color: colors.text }]} numberOfLines={1}>
                   Sotaq
                 </Text>
@@ -472,6 +474,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           },
         ]}>
         <View style={styles.mobileHeaderLeft}>
+          <SotaqBrandIcon size={22} />
           <Text style={[styles.mobileBrand, { color: colors.text }]}>Sotaq</Text>
           {currentFeature && currentFeature.key !== 'home' ? (
             <>
@@ -681,6 +684,9 @@ const styles = StyleSheet.create({
   brandTextWrap: {
     flex: 1,
     minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
   },
   brandTitle: {
     fontSize: 19,

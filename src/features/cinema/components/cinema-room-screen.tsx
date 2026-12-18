@@ -117,6 +117,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
         setPhase('joined');
       } catch (err) {
         if (cancelled) return;
+        saveActiveCinemaBanner(null);
         setErrorMsg(err instanceof Error ? err.message : t('Кинозал не найден'));
         setPhase('error');
       }
@@ -182,6 +183,12 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
 
   const isHost = session?.participant.role === 'host';
   const canControl = Boolean(isHost || room.allowGuestControl);
+
+  useEffect(() => {
+    if (room.roomClosed) {
+      saveActiveCinemaBanner(null);
+    }
+  }, [room.roomClosed]);
 
   const bumpChromeActivity = useCallback(() => {
     setChromeVisible(true);
@@ -279,6 +286,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
 
   function handleExitRoom() {
     webrtc.stopAllMedia();
+    saveActiveCinemaBanner(null);
     setSession(null);
     setLeaveConfirmOpen(false);
     if (authStatus === 'authenticated' && isHost) {

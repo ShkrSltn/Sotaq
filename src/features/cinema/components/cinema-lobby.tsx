@@ -79,7 +79,16 @@ export function CinemaLobby() {
     let cancelled = false;
     listMyCinemaRooms()
       .then((list) => {
-        if (!cancelled) setRooms(list);
+        if (!cancelled) {
+          setRooms(list);
+          const active = readActiveCinemaBanner();
+          if (active) {
+            const match = list.find((r) => r.code === active.code);
+            if (!match || match.onlineCount === 0) {
+              saveActiveCinemaBanner(null);
+            }
+          }
+        }
       })
       .catch(() => {})
       .finally(() => {

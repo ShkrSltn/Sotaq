@@ -16,7 +16,9 @@ import { useAuth } from "@/features/auth/auth-context";
 import type { ControllableFeatureKey } from "@/features/auth/types";
 import {
   type ActiveCinemaBannerState,
+  fetchCinemaRoomPreview,
   readActiveCinemaBanner,
+  saveActiveCinemaBanner,
 } from "@/features/cinema/cinema-api";
 import { StatHexTile } from "@/features/home/components/stat-hex-tile";
 import { FEATURES } from "@/features/registry";
@@ -70,7 +72,7 @@ export default function HomeScreen() {
 
   const [containerWidth, setContainerWidth] = useState(0);
   const [activeCinema, setActiveCinema] =
-    useState<ActiveCinemaBannerState | null>(() => readActiveCinemaBanner());
+  useState<ActiveCinemaBannerState | null>(null);
 
   const canTodos = canAccess("todos");
   const canKanban = canAccess("kanban");
@@ -86,6 +88,34 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       setActiveCinema(readActiveCinemaBanner());
+      const stored = readActiveCinemaBanner();
+      if (!stored) {
+        setActiveCinema(null);
+        return;
+      }
+      let cancelled = false;
+      fetchCinemaRoomPreview(stored.code, stored.inviteKey)
+        .then((preview) => {
+          if (cancelled) return;
+          if (preview.onlineCount > 0) {
+            setActiveCinema({
+              code: preview.code,
+              inviteKey: stored.inviteKey,
+              title: preview.title,
+            });
+          } else {
+            saveActiveCinemaBanner(null);
+            setActiveCinema(null);
+          }
+        })
+        .catch(() => {
+          if (cancelled) return;
+          saveActiveCinemaBanner(null);
+          setActiveCinema(null);
+        });
+      return () => {
+        cancelled = true;
+      };
     }, []),
   );
 
@@ -305,11 +335,7 @@ export default function HomeScreen() {
                 },
               ]}
             >
-              <AppIcon
-                name="cinema"
-                size={15}
-                color={colors.modules.cinema}
-              />
+              <AppIcon name="cinema" size={15} color={colors.modules.cinema} />
               <Text
                 style={[styles.cinemaLiveText, { color: colors.text }]}
                 numberOfLines={1}

@@ -24,7 +24,7 @@ import {
   type KanbanCardRecord,
   type KanbanColumnRecord,
 } from '@/features/kanban/types';
-import { useThemeColors, useViewport } from '@/theme/colors';
+import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
 type Props = {
@@ -86,6 +86,7 @@ function CardDetailModalContent({
   const [colorId, setColorId] = useState<string | null>(card.colorId);
   const [subtaskDraft, setSubtaskDraft] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [focusedField, setFocusedField] = useState<'title' | 'description' | null>(null);
   const [draggingSubtaskId, setDraggingSubtaskId] = useState<string | null>(null);
   const [subtaskDrop, setSubtaskDrop] = useState<{
     subtaskId: string;
@@ -171,7 +172,7 @@ function CardDetailModalContent({
           ) : null}
 
           <View style={[styles.header, { borderBottomColor: colors.line }]}>
-            <Text style={[styles.headerTitle, { color: colors.muted }]}>{t('Карточка')}</Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>{t('Карточка')}</Text>
             <View style={styles.headerActions}>
               {columns.length > 1 ? (
                 <View style={styles.reorderGroup}>
@@ -255,32 +256,63 @@ function CardDetailModalContent({
             style={styles.body}
             contentContainerStyle={styles.bodyContent}
             keyboardShouldPersistTaps="handled">
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              onBlur={() => savePatch({ title })}
-              placeholder={t('Название карточки')}
-              placeholderTextColor={colors.muted}
-              style={[styles.titleInput, { color: colors.text }]}
-            />
+            {/* Primary Title Field — identical to CreateCardModal */}
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.primaryFieldLabel, { color: colors.text }]}>
+                {t('Название задачи')}
+              </Text>
+              <TextInput
+                value={title}
+                onChangeText={setTitle}
+                onFocus={() => setFocusedField('title')}
+                onBlur={() => {
+                  setFocusedField((curr) => (curr === 'title' ? null : curr));
+                  void savePatch({ title });
+                }}
+                placeholder={t('Что нужно сделать?')}
+                placeholderTextColor={colors.muted}
+                style={[
+                  styles.titleInput,
+                  {
+                    color: colors.text,
+                    backgroundColor: colors.surfaceSubtle,
+                    borderColor:
+                      focusedField === 'title'
+                        ? colors.accent
+                        : withAlpha(colors.text, colors.isDark ? 0.22 : 0.18),
+                  },
+                ]}
+              />
+            </View>
 
-            <TextInput
-              value={description}
-              onChangeText={setDescription}
-              onBlur={() => savePatch({ description })}
-              placeholder={t('Добавить описание или детали…')}
-              placeholderTextColor={colors.muted}
-              multiline
-              textAlignVertical="top"
-              style={[
-                styles.descriptionInput,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.line,
-                },
-              ]}
-            />
+            {/* Secondary Optional Description Field — identical to CreateCardModal */}
+            <View style={styles.fieldGroup}>
+              <Text style={[styles.fieldLabel, { color: colors.muted }]}>
+                {t('Описание')} · {t('необязательно')}
+              </Text>
+              <TextInput
+                value={description}
+                onChangeText={setDescription}
+                onFocus={() => setFocusedField('description')}
+                onBlur={() => {
+                  setFocusedField((curr) => (curr === 'description' ? null : curr));
+                  void savePatch({ description });
+                }}
+                placeholder={t('Детали, заметки или ссылки…')}
+                placeholderTextColor={withAlpha(colors.muted, 0.72)}
+                multiline
+                textAlignVertical="top"
+                style={[
+                  styles.descriptionInput,
+                  {
+                    color: colors.text,
+                    backgroundColor: withAlpha(colors.surfaceSubtle, 0.55),
+                    borderColor:
+                      focusedField === 'description' ? colors.accent : colors.line,
+                  },
+                ]}
+              />
+            </View>
 
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: colors.muted }]}>{t('Колонка')}</Text>
@@ -615,13 +647,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
   },
   headerActions: {
     flexDirection: 'row',
@@ -659,21 +691,33 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   bodyContent: {
-    padding: 18,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
     gap: 16,
   },
-  titleInput: {
-    fontSize: 20,
+  primaryFieldLabel: {
+    fontSize: 13,
     fontWeight: '700',
-    paddingVertical: 4,
+  },
+  titleInput: {
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   descriptionInput: {
-    minHeight: 84,
-    borderRadius: 12,
+    minHeight: 68,
+    borderRadius: 11,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 12,
-    fontSize: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13.5,
     lineHeight: 20,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   fieldGroup: {
     gap: 8,

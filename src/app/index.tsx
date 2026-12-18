@@ -68,7 +68,7 @@ export default function HomeScreen() {
 
   const colors = useThemeColors();
   const { width: windowWidth } = useWindowDimensions();
-  const { user, canAccess } = useAuth();
+  const { user, canAccess, orderedControllableKeys } = useAuth();
 
   const [containerWidth, setContainerWidth] = useState(0);
   const [activeCinema, setActiveCinema] =
@@ -132,7 +132,11 @@ export default function HomeScreen() {
   const isCompact = effectiveW < 640;
 
   const slots = useMemo<HexSlot[]>(() => {
-    const visibleModules = HEX_MODULE_ORDER.filter((key) => {
+    const orderSource =
+      orderedControllableKeys.length > 0
+        ? orderedControllableKeys
+        : HEX_MODULE_ORDER;
+    const visibleModules = orderSource.filter((key) => {
       if (key === "calendar") return canCalendar;
       if (key === "todos") return canTodos;
       if (key === "kanban") return canKanban;
@@ -239,6 +243,7 @@ export default function HomeScreen() {
     canRoadmap,
     canGoals,
     canCinema,
+    orderedControllableKeys,
     featureMap,
     colors,
     isCompact,

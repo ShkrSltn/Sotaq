@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,6 +7,7 @@ import { AiSettingsSection } from '@/components/ai-settings-section';
 import { AppIcon } from '@/components/app-icon';
 import { LanguagePicker } from '@/components/language-picker';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { type WebDomDragEvent, WebDragBox } from '@/components/web-drag-box';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   CONTROLLABLE_FEATURE_KEYS,
@@ -56,12 +58,53 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
     orderedControllableKeys,
     setMyPageEnabled,
     moveMyPage,
+    reorderMyPage,
     applyMyPagePreset,
     resetMyPagePrefs,
   } = useAuth();
 
+  const [draggingKey, setDraggingKey] = useState<ControllableFeatureKey | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    key: ControllableFeatureKey;
+    position: 'before' | 'after';
+  } | null>(null);
+
   if (!visible) {
     return null;
+  }
+
+  function handleRowDragOver(targetKey: ControllableFeatureKey, event: WebDomDragEvent) {
+    if (!draggingKey || draggingKey === targetKey) return;
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+    const targetEl = event.currentTarget as HTMLElement | null;
+    let position: 'before' | 'after' = 'before';
+    if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
+      const rect = targetEl.getBoundingClientRect();
+      position = event.clientY > rect.top + rect.height / 2 ? 'after' : 'before';
+    }
+    setDropTarget((prev) =>
+      prev && prev.key === targetKey && prev.position === position
+        ? prev
+        : { key: targetKey, position },
+    );
+  }
+
+  function handleRowDrop(targetKey: ControllableFeatureKey, event: WebDomDragEvent) {
+    event.preventDefault();
+    if (!draggingKey || draggingKey === targetKey) {
+      setDraggingKey(null);
+      setDropTarget(null);
+      return;
+    }
+    const pos =
+      dropTarget && dropTarget.key === targetKey ? dropTarget.position : 'before';
+    const dragged = draggingKey;
+    setDraggingKey(null);
+    setDropTarget(null);
+    void reorderMyPage(dragged, targetKey, pos);
   }
 
   const allowedKeys = orderedControllableKeys.filter((k) => allowedFeatures[k]);
@@ -134,15 +177,53 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                 const enabled = pagePrefs[key]?.enabled !== false;
                 const modColor = colors.modules[feature.key];
 
+                const isDragged = draggingKey === key;
+                const showBefore = dropTarget?.key === key && dropTarget.position === 'before';
+                const showAfter = dropTarget?.key === key && dropTarget.position === 'after';
+
                 return (
-                  <View
+                  <WebDragBox
                     key={key}
+                    draggable
+                    onDragStart={(e) => {
+                      if (e.dataTransfer) {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', key);
+                      }
+                      setDraggingKey(key);
+                    }}
+                    onDragOver={(e) => handleRowDragOver(key, e)}
+                    onDragLeave={() => {
+                      setDropTarget((prev) => (prev?.key === key ? null : prev));
+                    }}
+                    onDrop={(e) => handleRowDrop(key, e)}
+                    onDragEnd={() => {
+                      setDraggingKey(null);
+                      setDropTarget(null);
+                    }}
                     style={[
                       styles.row,
                       idx > 0
                         ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }
                         : null,
+                      isDragged ? styles.rowDragging : null,
+                      Platform.OS === 'web' ? ({ cursor: 'grab' } as object) : null,
                     ]}>
+                    {showBefore ? (
+                      <View
+                        pointerEvents="none"
+                        style={[
+                          styles.dropLine,
+                          styles.dropLineTop,
+                          { backgroundColor: colors.dropIndicator },
+                        ]}
+                      />
+                    ) : null}
+                    {Platform.OS === 'web' ? (
+                      <View style={styles.gripHandle}>
+                        <AppIcon name="grip" size={14} color={colors.muted} />
+                      </View>
+                    ) : null}
                     <View
                       style={[
                         styles.iconBox,
@@ -205,7 +286,17 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                       onValueChange={(val) => setMyPageEnabled(key, val)}
                       trackColor={{ false: colors.line, true: colors.success }}
                     />
-                  </View>
+                    {showAfter ? (
+                      <View
+                        pointerEvents="none"
+                        style={[
+                          styles.dropLine,
+                          styles.dropLineBottom,
+                          { backgroundColor: colors.dropIndicator },
+                        ]}
+                      />
+                    ) : null}
+                  </WebDragBox>
                 );
               })}
             </View>
@@ -311,11 +402,32 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   row: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  rowDragging: {
+    opacity: 0.42,
+  },
+  gripHandle: {
+    opacity: 0.5,
+  },
+  dropLine: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    height: 2,
+    borderRadius: 2,
+    zIndex: 10,
+  },
+  dropLineTop: {
+    top: 0,
+  },
+  dropLineBottom: {
+    bottom: 0,
   },
   iconBox: {
     width: 30,

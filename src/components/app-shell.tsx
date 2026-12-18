@@ -6,8 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingScreen, useKeyboardState } from '@/components/keyboard-context';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { type WebDomDragEvent, WebDragBox } from '@/components/web-drag-box';
 import { WorkspacePagesModal } from '@/components/workspace-pages-modal';
 import { useAuth } from '@/features/auth/auth-context';
+import {
+  CONTROLLABLE_FEATURE_KEYS,
+  type ControllableFeatureKey,
+} from '@/features/auth/types';
 import {
   FocusAbandonGuardModal,
   FocusMobileTrigger,
@@ -45,10 +50,52 @@ export function AppShell({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardState();
   const pathname = usePathname();
-  const { status, user, canAccess, orderedControllableKeys, logout } = useAuth();
+  const { status, user, canAccess, orderedControllableKeys, reorderMyPage, logout } = useAuth();
   const [moreOpen, setMoreOpen] = useState(false);
   const [pagesModalOpen, setPagesModalOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
+  const [draggingNavKey, setDraggingNavKey] = useState<ControllableFeatureKey | null>(null);
+  const [hoveredNavKey, setHoveredNavKey] = useState<string | null>(null);
+  const [navDropTarget, setNavDropTarget] = useState<{
+    key: ControllableFeatureKey;
+    position: 'before' | 'after';
+  } | null>(null);
+
+  const controllableSet = new Set<string>(CONTROLLABLE_FEATURE_KEYS);
+
+  function handleNavDragOver(targetKey: ControllableFeatureKey, event: WebDomDragEvent) {
+    if (!draggingNavKey || draggingNavKey === targetKey) return;
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+    const targetEl = event.currentTarget as HTMLElement | null;
+    let position: 'before' | 'after' = 'before';
+    if (targetEl && typeof targetEl.getBoundingClientRect === 'function') {
+      const rect = targetEl.getBoundingClientRect();
+      position = event.clientY > rect.top + rect.height / 2 ? 'after' : 'before';
+    }
+    setNavDropTarget((prev) =>
+      prev && prev.key === targetKey && prev.position === position
+        ? prev
+        : { key: targetKey, position },
+    );
+  }
+
+  function handleNavDrop(targetKey: ControllableFeatureKey, event: WebDomDragEvent) {
+    event.preventDefault();
+    if (!draggingNavKey || draggingNavKey === targetKey) {
+      setDraggingNavKey(null);
+      setNavDropTarget(null);
+      return;
+    }
+    const pos =
+      navDropTarget && navDropTarget.key === targetKey ? navDropTarget.position : 'before';
+    const dragged = draggingNavKey;
+    setDraggingNavKey(null);
+    setNavDropTarget(null);
+    void reorderMyPage(dragged, targetKey, pos);
+  }
 
   function toggleSidebarCollapsed() {
     setSidebarCollapsed((prev) => {
@@ -175,9 +222,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             {activeFeatures.map((feature) => {
               const active = isActiveRoute(feature);
               const modColor = colors.modules[feature.key];
-              return (
+              const isReorderable = controllableSet.has(feature.key);
+              const featureControllableKey = isReorderable
+                ? (feature.key as ControllableFeatureKey)
+                : null;
+              const isBeingDragged =
+                featureControllableKey !== null && draggingNavKey === featureControllableKey;
+              const showDropBefore =
+                featureControllableKey !== null &&
+                navDropTarget?.key === featureControllableKey &&
+                navDropTarget.position === 'before';
+              const showDropAfter =
+                featureControllableKey !== null &&
+                navDropTarget?.key === featureControllableKey &&
+                navDropTarget.position === 'after';
+              const isHovered = hoveredNavKey === feature.key;
+
+              const rowContent = (
                 <RipplePressable
-                  key={feature.key}
                   accessibilityLabel={t(feature.title)}
                   onPress={() => navigateTo(feature)}
                   style={StyleSheet.flatten([
@@ -194,15 +256,81 @@ export function AppShell({ children }: { children: ReactNode }) {
                     color={active ? modColor : withAlpha(modColor, colors.isDark ? 0.78 : 0.8)}
                   />
                   {!sidebarCollapsed ? (
-                    <Text
-                      style={[
-                        styles.navLabel,
-                        { color: active ? colors.text : colors.muted },
-                      ]}>
-                      {t(feature.title)}
-                    </Text>
+                    <>
+                      <Text
+                        style={[
+                          styles.navLabel,
+                          { color: active ? colors.text : colors.muted },
+                        ]}
+                        numberOfLines={1}>
+                        {t(feature.title)}
+                      </Text>
+                      {isReorderable && Platform.OS === 'web' && (isHovered || isBeingDragged) ? (
+                        <View style={styles.navGripWrap} pointerEvents="none">
+                          <AppIcon name="grip" size={12} color={colors.muted} />
+                        </View>
+                      ) : null}
+                    </>
                   ) : null}
                 </RipplePressable>
+              );
+
+              if (!featureControllableKey) {
+                return <View key={feature.key}>{rowContent}</View>;
+              }
+
+              return (
+                <WebDragBox
+                  key={feature.key}
+                  draggable
+                  style={[
+                    styles.navDragWrap,
+                    isBeingDragged ? styles.navDragging : null,
+                  ]}
+                  onPointerEnter={() => setHoveredNavKey(feature.key)}
+                  onPointerLeave={() =>
+                    setHoveredNavKey((curr) => (curr === feature.key ? null : curr))
+                  }
+                  onDragStart={(e) => {
+                    if (e.dataTransfer) {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', featureControllableKey);
+                    }
+                    setDraggingNavKey(featureControllableKey);
+                  }}
+                  onDragOver={(e) => handleNavDragOver(featureControllableKey, e)}
+                  onDragLeave={() => {
+                    setNavDropTarget((prev) =>
+                      prev?.key === featureControllableKey ? null : prev,
+                    );
+                  }}
+                  onDrop={(e) => handleNavDrop(featureControllableKey, e)}
+                  onDragEnd={() => {
+                    setDraggingNavKey(null);
+                    setNavDropTarget(null);
+                  }}>
+                  {showDropBefore ? (
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        styles.navDropLine,
+                        styles.navDropLineTop,
+                        { backgroundColor: colors.dropIndicator },
+                      ]}
+                    />
+                  ) : null}
+                  {rowContent}
+                  {showDropAfter ? (
+                    <View
+                      pointerEvents="none"
+                      style={[
+                        styles.navDropLine,
+                        styles.navDropLineBottom,
+                        { backgroundColor: colors.dropIndicator },
+                      ]}
+                    />
+                  ) : null}
+                </WebDragBox>
               );
             })}
 
@@ -648,6 +776,30 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
+  },
+  navDragWrap: {
+    position: 'relative',
+  },
+  navDragging: {
+    opacity: 0.42,
+  },
+  navGripWrap: {
+    opacity: 0.55,
+    marginLeft: 4,
+  },
+  navDropLine: {
+    position: 'absolute',
+    left: 6,
+    right: 6,
+    height: 2,
+    borderRadius: 2,
+    zIndex: 10,
+  },
+  navDropLineTop: {
+    top: -1,
+  },
+  navDropLineBottom: {
+    bottom: -1,
   },
   stagePill: {
     fontSize: 11,

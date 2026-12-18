@@ -75,6 +75,11 @@ type AuthContextValue = {
   canAccess: (key: FeatureKey) => boolean;
   setMyPageEnabled: (key: ControllableFeatureKey, enabled: boolean) => Promise<void>;
   moveMyPage: (key: ControllableFeatureKey, delta: -1 | 1) => Promise<void>;
+  reorderMyPage: (
+    draggedKey: ControllableFeatureKey,
+    targetKey: ControllableFeatureKey,
+    position: 'before' | 'after',
+  ) => Promise<void>;
   applyMyPagePreset: (enabledKeys: readonly ControllableFeatureKey[]) => Promise<void>;
   resetMyPagePrefs: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
@@ -330,6 +335,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [allowedFeatures, db, pagePrefs, user],
   );
 
+  const reorderMyPage = useCallback(
+    async (
+      draggedKey: ControllableFeatureKey,
+      targetKey: ControllableFeatureKey,
+      position: 'before' | 'after',
+    ) => {
+      if (!user || !db || draggedKey === targetKey) return;
+      const sorted = [...CONTROLLABLE_FEATURE_KEYS].sort(
+        (a, b) => (pagePrefs[a]?.position ?? 0) - (pagePrefs[b]?.position ?? 0),
+      );
+      const withoutDragged = sorted.filter((k) => k !== draggedKey);
+      const targetIdx = withoutDragged.indexOf(targetKey);
+      if (targetIdx < 0) return;
+
+      const insertIdx = position === 'after' ? targetIdx + 1 : targetIdx;
+      const reordered = [
+        ...withoutDragged.slice(0, insertIdx),
+        draggedKey,
+        ...withoutDragged.slice(insertIdx),
+      ];
+
+      const next = { ...pagePrefs };
+      reordered.forEach((k, pos) => {
+        next[k] = { ...next[k], position: pos };
+      });
+      setPagePrefs(next);
+      await saveUserPagePrefs(db, user.id, next);
+    },
+    [db, pagePrefs, user],
+  );
+
   const applyMyPagePreset = useCallback(
     async (enabledKeys: readonly ControllableFeatureKey[]) => {
       if (!user || !db) return;
@@ -364,6 +400,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canAccess,
       setMyPageEnabled,
       moveMyPage,
+      reorderMyPage,
       applyMyPagePreset,
       resetMyPagePrefs,
       login,
@@ -384,6 +421,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canAccess,
       setMyPageEnabled,
       moveMyPage,
+      reorderMyPage,
       applyMyPagePreset,
       resetMyPagePrefs,
       login,

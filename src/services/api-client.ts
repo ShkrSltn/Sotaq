@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { t } from '@/i18n';
 import { getApiLocale } from '@/services/api-locale';
 import { tokenStorage } from '@/services/token-storage';
@@ -27,46 +29,68 @@ function resolveApiBaseUrl(): string {
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
-let refreshInFlight: Promise<boolean> | null = null;
+/** `invalid`: the server rejected the session. `unavailable`: temporary failure, keep the tokens. */
+type RefreshResult = 'refreshed' | 'invalid' | 'unavailable';
+
+let refreshInFlight: Promise<RefreshResult> | null = null;
 let unauthorizedListener: (() => void) | null = null;
 
 export function setApiUnauthorizedListener(listener: (() => void) | null) {
   unauthorizedListener = listener;
 }
 
-async function performSilentRefresh(): Promise<boolean> {
-  if (refreshInFlight) {
-    return refreshInFlight;
+/** Runs `task` exclusively across browser tabs, which share one refresh token. */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.locks) {
+    return navigator.locks.request('sotaq-token-refresh', task) as Promise<T>;
+  }
+  return task();
+}
+
+async function refreshTokens(rejectedAccessToken: string | null): Promise<RefreshResult> {
+  const refreshToken = await tokenStorage.getRefreshToken();
+  if (!refreshToken) {
+    return 'invalid';
   }
 
-  refreshInFlight = (async () => {
-    try {
-      const refreshToken = await tokenStorage.getRefreshToken();
-      if (!refreshToken) {
-        return false;
-      }
+  // Another tab (or an earlier request) already refreshed while we were waiting
+  const storedAccessToken = await tokenStorage.getAccessToken();
+  if (storedAccessToken && storedAccessToken !== rejectedAccessToken) {
+    return 'refreshed';
+  }
 
-      const res = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      });
+  const res = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
 
-      if (!res.ok) {
-        await tokenStorage.clearTokens();
-        return false;
-      }
-
-      const data = (await res.json()) as { accessToken: string; refreshToken: string };
-      await tokenStorage.setTokens(data.accessToken, data.refreshToken);
-      return true;
-    } catch {
-      return false;
-    } finally {
-      refreshInFlight = null;
+  if (res.status === 400 || res.status === 401) {
+    // Without Web Locks another tab may have rotated the token during our request
+    const currentRefreshToken = await tokenStorage.getRefreshToken();
+    if (currentRefreshToken && currentRefreshToken !== refreshToken) {
+      return 'refreshed';
     }
-  })();
+    await tokenStorage.clearTokens();
+    return 'invalid';
+  }
+  if (!res.ok) {
+    return 'unavailable';
+  }
 
+  const data = (await res.json()) as { accessToken: string; refreshToken: string };
+  await tokenStorage.setTokens(data.accessToken, data.refreshToken);
+  return 'refreshed';
+}
+
+function performSilentRefresh(rejectedAccessToken: string | null): Promise<RefreshResult> {
+  if (!refreshInFlight) {
+    refreshInFlight = withRefreshLock(() => refreshTokens(rejectedAccessToken))
+      .catch((): RefreshResult => 'unavailable')
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
   return refreshInFlight;
 }
 
@@ -86,10 +110,11 @@ async function request<T>(path: string, options: RequestOptions = {}, retried = 
     headers['Content-Type'] = 'application/json';
   }
 
+  let accessToken: string | null = null;
   if (!options.skipAuth) {
-    const token = await tokenStorage.getAccessToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
+    accessToken = await tokenStorage.getAccessToken();
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
     }
   }
 
@@ -105,9 +130,12 @@ async function request<T>(path: string, options: RequestOptions = {}, retried = 
   }
 
   if (response.status === 401 && !options.skipAuth && !retried) {
-    const refreshed = await performSilentRefresh();
-    if (refreshed) {
+    const result = await performSilentRefresh(accessToken);
+    if (result === 'refreshed') {
       return request<T>(path, options, true);
+    }
+    if (result === 'unavailable') {
+      throw new ApiError(t('Нет соединения с сервером. Проверьте интернет или адрес API.'), 0);
     }
     unauthorizedListener?.();
   }

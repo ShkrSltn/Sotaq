@@ -206,6 +206,9 @@ export function attachCinemaWebSocket(server: {
   ): unknown;
 }): void {
   server.on('upgrade', async (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    // Node removes its own error handler on upgrade; an unhandled socket error would crash the process
+    socket.on('error', () => socket.destroy());
+
     try {
       const host = req.headers.host || 'localhost';
       const url = new URL(req.url || '/', `http://${host}`);
@@ -232,6 +235,9 @@ export function attachCinemaWebSocket(server: {
         rejectUpgrade(socket, 404, 'Room closed or not found');
         return;
       }
+
+      // The client may have disconnected while we were waiting for the database
+      if (socket.destroyed) return;
 
       const ws = acceptWebSocketUpgrade(req, socket, head);
       if (!ws) return;

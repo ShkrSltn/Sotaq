@@ -17,7 +17,8 @@ import {
   type AnchorRect,
   measureAnchor,
 } from '@/components/anchored-popover';
-import { AppIcon, type IconName } from '@/components/app-icon';
+import { AppIcon } from '@/components/app-icon';
+import { PageIcon } from '@/components/look/page-icon';
 import { FadeIn, ScreenLoader } from '@/components/screen-loader';
 import { DragTrashZone } from '@/components/drag-trash-zone';
 import { MobileSearchBar } from '@/components/mobile-search-bar';
@@ -627,7 +628,7 @@ export function KanbanWorkspace() {
   async function handleBoardSubmit(
     title: string,
     colorDrafts: KanbanBoardColorDraft[],
-    icon: IconName,
+    icon: string,
     accentColor: string | null,
   ) {
     if (boardDialog.mode === 'create') {
@@ -908,9 +909,10 @@ export function KanbanWorkspace() {
                         borderColor: boardMenuOpen ? colors.text : colors.line,
                       },
                 ])}>
-                <AppIcon
-                  name={boardData.board.icon}
-                  size="sm"
+                <PageIcon
+                  icon={boardData.board.icon}
+                  fallback="kanban"
+                  size={16}
                   color={boardAccent ?? colors.muted}
                 />
                 <Text
@@ -1030,9 +1032,10 @@ export function KanbanWorkspace() {
                           backgroundColor: boardMenuOpen ? colors.surfaceActive : 'transparent',
                         },
                       ])}>
-                      <AppIcon
-                        name={boardData.board.icon}
-                        size="sm"
+                      <PageIcon
+                        icon={boardData.board.icon}
+                        fallback="kanban"
+                        size={16}
                         color={boardAccent ?? colors.muted}
                       />
                       <Text
@@ -1218,6 +1221,7 @@ export function KanbanWorkspace() {
           {isDesktop ? (
             <View
               style={styles.colorLegendBarDesktop}>
+              <Text style={[styles.colorLegendText, { color: colors.muted }]}>{t('Показать проект:')}</Text>
               {boardColors.map((item) => {
                 const selected = activeColorFilterId === item.id;
                 const dimmed = activeColorFilterId !== 'all' && !selected;
@@ -1367,9 +1371,10 @@ export function KanbanWorkspace() {
                         ? { backgroundColor: colors.surfaceSubtle }
                         : null,
                   ]}>
-                  <AppIcon
-                    name={board.icon}
-                    size="xs"
+                  <PageIcon
+                    icon={board.icon}
+                    fallback="kanban"
+                    size={14}
                     color={bAccent ?? (active ? colors.text : colors.muted)}
                   />
                   <Text
@@ -2098,6 +2103,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontSize: 13,
     paddingVertical: 4,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),

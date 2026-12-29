@@ -15,6 +15,7 @@ import {
   measureAnchor,
 } from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
+import { PageIcon } from '@/components/look/page-icon';
 import type { QuickNoteFolderRecord, QuickNoteRecord } from '@/features/todos/types';
 import {
   countWords,
@@ -281,9 +282,10 @@ function NoteEditorSheet({
                 styles.folderBtn,
                 hovered ? { backgroundColor: colors.surfaceSubtle } : null,
               ]}>
-              <AppIcon
-                name={currentFolder?.icon ?? 'folder'}
-                size={12}
+              <PageIcon
+                icon={currentFolder?.icon ?? 'folder'}
+                fallback="folder"
+                size={13}
                 color={colors.muted}
               />
               <Text style={[styles.folderBtnText, { color: colors.muted }]} numberOfLines={1}>
@@ -298,9 +300,7 @@ function NoteEditorSheet({
               ? t('Сохранение…')
               : saveState === 'saved'
                 ? t('Сохранено')
-                : words > 0
-                  ? t('{n} слов', { n: words })
-                  : ''}
+                : ''}
           </Text>
         </View>
 
@@ -388,9 +388,8 @@ function NoteEditorSheet({
           />
           <View style={styles.docSubRow}>
             <Text style={[styles.docSubText, { color: colors.muted }]}>
-              {updatedLabel}
+              {note?.updatedAt ? t('Изменено: {time}', { time: updatedLabel }) : t('Новая заметка')}
               {words > 0 ? ` · ${t('{n} слов', { n: words })}` : ''}
-              {currentFolder ? ` · ${tStored(currentFolder.title)}` : ''}
             </Text>
           </View>
         </View>
@@ -549,7 +548,7 @@ function NoteEditorSheet({
                   styles.folderMenuItem,
                   active || hovered ? { backgroundColor: colors.surfaceActive } : null,
                 ]}>
-                <AppIcon name={f.icon} size={12} color={colors.muted} />
+                <PageIcon icon={f.icon} fallback="folder" size={13} color={colors.muted} />
                 <Text style={[styles.folderMenuText, { color: colors.text }]} numberOfLines={1}>
                   {tStored(f.title)}
                 </Text>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import type { IconName } from '@/components/app-icon';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FadeIn as ContentFade, ScreenLoader } from '@/components/screen-loader';
 import { useToast } from '@/components/toast-context';
@@ -232,7 +231,7 @@ export function TodoWorkspace() {
     [db, isDesktop, refresh, selectedNoteId, toast],
   );
 
-  async function handleSaveFolder(title: string, icon: IconName) {
+  async function handleSaveFolder(title: string, icon: string) {
     if (!userId) return;
     if (folderDialog.editing) {
       await updateTodoList(db, folderDialog.editing.id, { title, icon });

@@ -31,6 +31,7 @@ const EN: Record<string, string> = {
   'Предложение не найдено': 'Sentence not found',
   'Родительская страница не найдена': 'Parent page not found',
   'Страница не найдена': 'Page not found',
+  'Этот файл не похож на изображение': 'This file does not look like an image',
   'Страница изменена на другом устройстве': 'The page was changed on another device',
   'Нельзя перенести страницу внутрь неё самой': 'A page cannot be moved inside itself',
   'Целевая страница не найдена': 'Target page not found',

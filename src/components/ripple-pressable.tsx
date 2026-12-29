@@ -109,8 +109,9 @@ export const RipplePressable = forwardRef<ComponentRef<typeof Pressable>, Props>
         }}
         onPress={(event) => {
           if (Platform.OS !== 'android' && !disabled) {
-            const { locationX, locationY } = event.nativeEvent;
-            spawn(locationX || size.current.width / 2, locationY || size.current.height / 2);
+            // A press from the keyboard has no position
+            const at = event.nativeEvent as typeof event.nativeEvent | undefined;
+            spawn(at?.locationX || size.current.width / 2, at?.locationY || size.current.height / 2);
           }
           onPress?.(event);
         }}

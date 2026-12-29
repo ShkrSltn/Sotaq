@@ -1,4 +1,3 @@
-import type { IconName } from '@/components/app-icon';
 import type { DbHandle } from '@/db/client';
 import {
   type KanbanBoardColorDraft,
@@ -9,14 +8,13 @@ import {
   type KanbanColumnRecord,
   type KanbanPriority,
   type KanbanSubtaskRecord,
-  resolveBoardIcon,
 } from '@/features/kanban/types';
 import { apiClient } from '@/services/api-client';
 
 function normalizeBoard(b: KanbanBoardRecord): KanbanBoardRecord {
   return {
     ...b,
-    icon: resolveBoardIcon(b.icon),
+    icon: b.icon || 'kanban',
   };
 }
 
@@ -53,7 +51,7 @@ export async function createBoard(
   _db: DbHandle,
   _userId: string,
   title: string,
-  icon: IconName = 'kanban',
+  icon: string = 'kanban',
   accentColor: string | null = null,
 ): Promise<KanbanBoardRecord> {
   const res = await apiClient.post<{ board: KanbanBoardRecord }>('/kanban/boards', {
@@ -67,7 +65,7 @@ export async function createBoard(
 export async function updateBoard(
   _db: DbHandle,
   boardId: string,
-  patch: { title?: string; icon?: IconName; accentColor?: string | null },
+  patch: { title?: string; icon?: string; accentColor?: string | null },
 ): Promise<void> {
   await apiClient.patch(`/kanban/boards/${encodeURIComponent(boardId)}`, patch);
 }

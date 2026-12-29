@@ -15,7 +15,8 @@ import {
   type AnchorRect,
   measureAnchor,
 } from '@/components/anchored-popover';
-import { AppIcon, type IconName } from '@/components/app-icon';
+import { AppIcon } from '@/components/app-icon';
+import { PageIcon } from '@/components/look/page-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import { addDaysDateKey, formatDueDateLabel } from '@/features/kanban/types';
@@ -32,7 +33,7 @@ type Props = {
   todo: TodoItemRecord;
   lists: TodoListRecord[];
   listTitle?: string | null;
-  listIcon?: IconName;
+  listIcon?: string;
   colors: ThemeColors;
   isDesktop: boolean;
   isDragging?: boolean;
@@ -293,7 +294,7 @@ export function TodoRowItem({
               <Pressable
                 onPress={onPress}
                 style={[styles.pill, { backgroundColor: colors.surfaceSubtle }]}>
-                <AppIcon name={listIcon ?? 'list'} size={11} color={colors.muted} />
+                <PageIcon icon={listIcon ?? 'list'} fallback="folder" size={13} color={colors.muted} />
                 <Text style={[styles.pillText, { color: colors.muted }]}>{listTitle}</Text>
               </Pressable>
             ) : null}
@@ -385,7 +386,7 @@ export function TodoRowItem({
                             ? { backgroundColor: colors.surfaceSubtle }
                             : null,
                       ]}>
-                      <AppIcon name={item.icon} size="xs" color={colors.muted} />
+                      <PageIcon icon={item.icon} fallback="folder" size={14} color={colors.muted} />
                       <Text
                         style={[styles.popoverLabel, { color: colors.text }]}
                         numberOfLines={1}>

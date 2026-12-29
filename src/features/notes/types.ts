@@ -25,14 +25,6 @@ export type NoteBlockColor =
   | 'red'
   | 'purple';
 
-export type PageCoverKey =
-  | 'slate'
-  | 'ocean'
-  | 'forest'
-  | 'amber'
-  | 'berry'
-  | 'violet';
-
 export type NotePageRecord = {
   id: string;
   userId: string;
@@ -40,7 +32,7 @@ export type NotePageRecord = {
   title: string;
   icon: string;
   isFavorite: boolean;
-  coverColor: PageCoverKey | null;
+  coverColor: string | null;
   fullWidth: boolean;
   position: number;
   createdAt: string;
@@ -284,74 +276,3 @@ export const BLOCK_COLORS: Record<
     darkBg: 'rgba(139, 92, 246, 0.17)',
   },
 };
-
-export const PAGE_COVERS: Record<
-  PageCoverKey,
-  { label: string; dark: string; accent: string }
-> = {
-  slate: { label: 'Графит', dark: '#23262E', accent: '#6B7280' },
-  ocean: { label: 'Океан', dark: '#17283D', accent: '#3B82F6' },
-  forest: { label: 'Лес', dark: '#162D23', accent: '#22A06B' },
-  amber: { label: 'Песок', dark: '#342715', accent: '#D99B26' },
-  berry: { label: 'Рубин', dark: '#361B1D', accent: '#E05246' },
-  violet: { label: 'Индиго', dark: '#261D3B', accent: '#8B5CF6' },
-};
-
-export const PAGE_ICONS: readonly IconName[] = [
-  'notes',
-  'edit',
-  'callout',
-  'brain',
-  'pin',
-  'todos',
-  'folder',
-  'bookmark',
-  'compass',
-  'wrench',
-  'zap',
-  'target',
-  'bookOpen',
-  'leaf',
-  'coffee',
-  'flame',
-  'rocket',
-  'sparkles',
-] as const;
-
-const LEGACY_EMOJI_TO_ICON: Record<string, IconName> = {
-  '📄': 'notes',
-  '📝': 'edit',
-  '💡': 'callout',
-  '🧠': 'brain',
-  '📌': 'pin',
-  '✅': 'todos',
-  '🗂': 'folder',
-  '🗂️': 'folder',
-  '📁': 'folder',
-  '🔖': 'bookmark',
-  '🧭': 'compass',
-  '🛠': 'wrench',
-  '🛠️': 'wrench',
-  '⚡': 'zap',
-  '🎯': 'target',
-  '📚': 'bookOpen',
-  '🌿': 'leaf',
-  '☕': 'coffee',
-  '🔥': 'flame',
-  '🚀': 'rocket',
-  '✨': 'sparkles',
-  '⭐': 'star',
-  '📋': 'todos',
-};
-
-const VALID_PAGE_ICON_SET = new Set<string>(PAGE_ICONS);
-
-export function resolveNotePageIcon(raw: string | null | undefined): IconName {
-  if (!raw) {
-    return 'notes';
-  }
-  if (VALID_PAGE_ICON_SET.has(raw)) {
-    return raw as IconName;
-  }
-  return LEGACY_EMOJI_TO_ICON[raw] ?? 'notes';
-}

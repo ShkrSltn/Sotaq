@@ -13,6 +13,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
+import { PageIcon } from '@/components/look/page-icon';
 import { DatePickerField } from '@/components/date-picker-field';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
@@ -190,9 +191,10 @@ function CreateTodoModalContent({
                             borderColor: selected ? colors.accent : colors.line,
                           },
                         ])}>
-                        <AppIcon
-                          name={item.icon}
-                          size="xs"
+                        <PageIcon
+                          icon={item.icon}
+                          fallback="folder"
+                          size={14}
                           color={selected ? colors.accentText : colors.muted}
                         />
                         <Text

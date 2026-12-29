@@ -1,41 +1,12 @@
-import type { IconName } from '@/components/app-icon';
 import { t, tStored } from '@/i18n';
 
 export type KanbanPriority = 'low' | 'medium' | 'high';
-
-export const KANBAN_BOARD_ICONS: readonly IconName[] = [
-  'kanban',
-  'rocket',
-  'target',
-  'code',
-  'home',
-  'bookOpen',
-  'coffee',
-  'flame',
-  'star',
-  'leaf',
-  'brain',
-  'compass',
-  'wrench',
-  'zap',
-  'folder',
-  'bookmark',
-] as const;
-
-const KANBAN_BOARD_ICON_SET = new Set<string>(KANBAN_BOARD_ICONS);
-
-export function resolveBoardIcon(value?: string | null): IconName {
-  if (value && KANBAN_BOARD_ICON_SET.has(value)) {
-    return value as IconName;
-  }
-  return 'kanban';
-}
 
 export type KanbanBoardRecord = {
   id: string;
   userId: string | null;
   title: string;
-  icon: IconName;
+  icon: string;
   accentColor?: string | null;
   position: number;
   createdAt: string;

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { PageIcon } from '@/components/look/page-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import type { QuickNoteFolderRecord, QuickNoteRecord } from '@/features/todos/types';
 import {
@@ -131,7 +132,7 @@ export function NotesListPane({
 
             {!selectedFolderId && folder ? (
               <View style={styles.noteFolderRow}>
-                <AppIcon name={folder.icon} size={10} color={colors.muted} />
+                <PageIcon icon={folder.icon} fallback="folder" size={12} color={colors.muted} />
                 <Text style={[styles.noteFolderText, { color: colors.muted }]} numberOfLines={1}>
                   {tStored(folder.title)}
                 </Text>
@@ -252,9 +253,10 @@ export function NotesListPane({
               ]}>
               {({ hovered }: { hovered?: boolean }) => (
                 <>
-                  <AppIcon
-                    name={folder.icon}
-                    size={13}
+                  <PageIcon
+                    icon={folder.icon}
+                    fallback="folder"
+                    size={14}
                     color={active ? colors.text : colors.muted}
                   />
                   <Text

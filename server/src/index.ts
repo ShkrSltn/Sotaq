@@ -26,6 +26,7 @@ import { habitsRouter } from './routes/habits.js';
 import { homeRouter } from './routes/home.js';
 import { kanbanRouter } from './routes/kanban.js';
 import { languageRouter } from './routes/language.js';
+import { noteImagesRouter } from './routes/note-images.js';
 import { notesRouter } from './routes/notes.js';
 import { roadmapsRouter } from './routes/roadmaps.js';
 import { todosRouter } from './routes/todos.js';
@@ -38,7 +39,8 @@ const corsOrigin = process.env.CORS_ORIGIN ?? '*';
 
 app.use('*', logger());
 app.use('*', compress());
-app.use('*', secureHeaders());
+// A route may set its own value: images are shown by the app from another origin
+app.use('*', secureHeaders({ overwrite: false }));
 app.use(
   '/api/*',
   bodyLimit({
@@ -75,6 +77,7 @@ app.route('/api/v1/kanban', kanbanRouter);
 app.route('/api/v1/habits', habitsRouter);
 app.route('/api/v1/focus', focusRouter);
 app.route('/api/v1/notes', notesRouter);
+app.route('/api/v1/note-images', noteImagesRouter);
 app.route('/api/v1/language', languageRouter);
 app.route('/api/v1/roadmaps', roadmapsRouter);
 app.route('/api/v1/goals', goalsRouter);

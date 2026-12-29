@@ -22,9 +22,10 @@ import {
   getBlockTypeIcon,
   type NoteBlockColor,
   type NoteBlockType,
-  resolveNotePageIcon,
   TURN_INTO_TYPES,
 } from '@/features/notes/types';
+import { type ParsedCover, parseIcon } from '@/components/look/look';
+import { PageIcon } from '@/components/look/page-icon';
 import { themeColors } from '@/theme/colors';
 
 import {
@@ -40,6 +41,7 @@ import {
   turnInto,
   unitAt,
 } from './block-commands';
+import { CoverView } from './cover-view';
 import { EDITOR_CSS } from './editor-styles';
 import { createExtensions, EDIT_LINK_EVENT, focusEnd, pageTitles } from './extensions';
 import type { EditorLabels } from './labels';
@@ -57,7 +59,7 @@ export type PageEditorProps = {
   title: string;
   content: JSONContent;
   icon: string;
-  cover: string | null;
+  cover: ParsedCover | null;
   fullWidth: boolean;
   isDesktop: boolean;
   focusTitle: boolean;
@@ -70,6 +72,7 @@ export type PageEditorProps = {
   onOpenLink: (href: string) => Promise<void>;
   onPickIcon: (rect: { x: number; y: number; width: number; height: number }) => Promise<void>;
   onPickCover: (rect: { x: number; y: number; width: number; height: number }) => Promise<void>;
+  onMoveCover: (y: number) => Promise<void>;
   onTitleVisible: (visible: boolean) => Promise<void>;
   onCopied: () => Promise<void>;
   dom?: import('expo/dom').DOMProps;
@@ -96,7 +99,7 @@ function PageLinkView({ node }: NodeViewProps) {
         className="nb-page-link"
         data-missing={page ? undefined : ''}
         onClick={() => page && context?.open(page.id)}>
-        <AppIcon name={page ? resolveNotePageIcon(page.icon) : 'trash'} size={16} color={themeColors.muted} />
+        {page ? <PageIcon icon={page.icon} size={18} /> : <AppIcon name="trash" size={16} color={themeColors.muted} />}
         <span>{page ? page.title.trim() || context?.labels.untitled : context?.labels.pageDeleted}</span>
       </div>
     </NodeViewWrapper>
@@ -601,8 +604,7 @@ function PageSurface(props: PageEditorProps) {
     );
   }
 
-  const icon = resolveNotePageIcon(props.icon);
-  const hasIcon = icon !== 'notes';
+  const hasIcon = parseIcon(props.icon).kind !== 'none';
   const menuOnHandle = popup && 'unit' in popup;
   const menu = popup ? (
     <Floating
@@ -643,40 +645,47 @@ function PageSurface(props: PageEditorProps) {
           places.set(pageId, { scroll: event.currentTarget.scrollTop, caret: known?.caret ?? null });
         }}>
         {props.cover ? (
-          <div
-            className="nb-cover"
-            style={{ background: props.cover }}
-            onDoubleClick={(event) => void props.onPickCover(toRect(event.currentTarget))}
+          <CoverView
+            key={props.cover.image ?? 'plain'}
+            cover={props.cover}
+            labels={labels}
+            onChange={(button) => void props.onPickCover(toRect(button))}
+            onMove={(y) => void props.onMoveCover(y)}
           />
         ) : null}
         <div className="nb-sheet">
           <div className="nb-head" data-titled={title ? '' : undefined}>
-            <div className="nb-head-actions">
-              {hasIcon ? (
-                <button
-                  type="button"
-                  className="nb-icon"
-                  aria-label={labels.changeIcon}
-                  onClick={(event) => void props.onPickIcon(toRect(event.currentTarget))}>
-                  <AppIcon name={icon} size={26} color={themeColors.text} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="nb-ghost"
-                  onClick={(event) => void props.onPickIcon(toRect(event.currentTarget))}>
-                  <AppIcon name="smile" size={14} color="currentColor" />
-                  {labels.addIcon}
-                </button>
-              )}
+            {hasIcon ? (
               <button
                 type="button"
-                className="nb-ghost"
-                onClick={(event) => void props.onPickCover(toRect(event.currentTarget))}>
-                <AppIcon name="cover" size={14} color="currentColor" />
-                {props.cover ? labels.changeCover : labels.addCover}
+                className="nb-icon"
+                aria-label={labels.changeIcon}
+                onClick={(event) => void props.onPickIcon(toRect(event.currentTarget))}>
+                <PageIcon icon={props.icon} size={isDesktop ? 68 : 56} color={themeColors.text} />
               </button>
-            </div>
+            ) : null}
+            {hasIcon && props.cover ? null : (
+              <div className="nb-head-actions">
+                {hasIcon ? null : (
+                  <button
+                    type="button"
+                    className="nb-ghost"
+                    onClick={(event) => void props.onPickIcon(toRect(event.currentTarget))}>
+                    <AppIcon name="smile" size={14} color="currentColor" />
+                    {labels.addIcon}
+                  </button>
+                )}
+                {props.cover ? null : (
+                  <button
+                    type="button"
+                    className="nb-ghost"
+                    onClick={(event) => void props.onPickCover(toRect(event.currentTarget))}>
+                    <AppIcon name="cover" size={14} color="currentColor" />
+                    {labels.addCover}
+                  </button>
+                )}
+              </div>
+            )}
             <textarea
               ref={titleRef}
               className="nb-title"

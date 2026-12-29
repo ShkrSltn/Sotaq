@@ -73,6 +73,7 @@ import {
   Search,
   Send,
   Settings,
+  Shuffle,
   SkipForward,
   SlidersHorizontal,
   Smile,
@@ -194,6 +195,7 @@ export const ICONS = {
   upload: Upload,
   radio: Radio,
   send: Send,
+  shuffle: Shuffle,
 } as const;
 
 export type IconName = keyof typeof ICONS;

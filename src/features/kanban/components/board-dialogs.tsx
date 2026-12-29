@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -11,21 +11,21 @@ import {
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { AppIcon, type IconName } from '@/components/app-icon';
+import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
+import { IconField } from '@/components/look/icon-field';
 import { RipplePressable } from '@/components/ripple-pressable';
 import {
   BOARD_COLOR_PALETTE,
   COLUMN_ACCENTS,
   DEFAULT_BOARD_COLOR_PRESETS,
   hexWithAlpha,
-  KANBAN_BOARD_ICONS,
   KANBAN_BOARD_WARM_ACCENTS,
   type KanbanBoardColorDraft,
   type KanbanBoardColorRecord,
   type KanbanColumnRecord,
-  resolveBoardIcon,
 } from '@/features/kanban/types';
+import { useAutoFocus } from '@/hooks/use-auto-focus';
 import { useThemeColors } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
@@ -40,7 +40,7 @@ type BoardDialogProps = {
   visible: boolean;
   mode: 'create' | 'edit';
   initialTitle: string;
-  initialIcon?: IconName;
+  initialIcon?: string;
   initialAccentColor?: string | null;
   initialColors: KanbanBoardColorRecord[];
   canDelete: boolean;
@@ -48,7 +48,7 @@ type BoardDialogProps = {
   onSubmit: (
     title: string,
     colors: KanbanBoardColorDraft[],
-    icon: IconName,
+    icon: string,
     accentColor: string | null,
   ) => Promise<void>;
   onDelete?: () => Promise<void>;
@@ -77,8 +77,10 @@ function BoardDialogContent({
 
   const colors = useThemeColors();
   const [title, setTitle] = useState(initialTitle);
-  const [icon, setIcon] = useState<IconName>(() => resolveBoardIcon(initialIcon));
+  const [icon, setIcon] = useState(initialIcon);
   const [accentColor, setAccentColor] = useState<string | null>(initialAccentColor ?? null);
+  const titleInput = useRef<ComponentRef<typeof TextInput>>(null);
+  useAutoFocus(titleInput, mode === 'create');
   const [colorRows, setColorRows] = useState<BoardColorRowState[]>(() =>
     initialColors.map((item, idx) => ({
       localKey: item.id || `init-${idx}`,
@@ -207,59 +209,26 @@ function BoardDialogContent({
             showsVerticalScrollIndicator={false}>
             <View style={styles.section}>
               <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('Название доски')}</Text>
-              <View
-                style={[
-                  styles.boardTitleInputRow,
-                  { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                ]}>
-                <View
-                  style={[
-                    styles.boardIconPreview,
-                    {
-                      backgroundColor: accentColor
-                        ? hexWithAlpha(accentColor, 0.18)
-                        : colors.surface,
-                    },
-                  ]}>
-                  <AppIcon name={icon} size="sm" color={accentColor ?? colors.text} />
-                </View>
+              <View style={styles.boardTitleRow}>
+                <IconField
+                  icon={icon}
+                  standard="kanban"
+                  color={accentColor ?? colors.text}
+                  background={accentColor ? hexWithAlpha(accentColor, 0.18) : undefined}
+                  onChange={setIcon}
+                />
                 <TextInput
                   value={title}
                   onChangeText={setTitle}
                   onSubmitEditing={handleSubmit}
-                  autoFocus={mode === 'create'}
+                  ref={titleInput}
                   placeholder={t('Например: Work, Учёба, Личное')}
                   placeholderTextColor={colors.muted}
-                  style={[styles.boardTitleInput, { color: colors.text }]}
+                  style={[
+                    styles.boardTitleInput,
+                    { color: colors.text, backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                  ]}
                 />
-              </View>
-            </View>
-
-            <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>{t('Иконка доски')}</Text>
-              <View style={styles.boardIconGrid}>
-                {KANBAN_BOARD_ICONS.map((iconName) => {
-                  const selected = icon === iconName;
-                  return (
-                    <RipplePressable
-                      key={iconName}
-                      accessibilityLabel={t('Иконка доски {name}', { name: iconName })}
-                      onPress={() => setIcon(iconName)}
-                      style={StyleSheet.flatten([
-                        styles.boardIconCell,
-                        {
-                          backgroundColor: selected ? colors.accent : colors.surfaceSubtle,
-                          borderColor: selected ? colors.accent : 'transparent',
-                        },
-                      ])}>
-                      <AppIcon
-                        name={iconName}
-                        size="sm"
-                        color={selected ? colors.accentText : colors.muted}
-                      />
-                    </RipplePressable>
-                  );
-                })}
               </View>
             </View>
 
@@ -895,32 +864,15 @@ const styles = StyleSheet.create({
   section: {
     gap: 8,
   },
-  boardTitleInputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingLeft: 7,
-    paddingRight: 12,
-    paddingVertical: 6,
-  },
-  boardIconPreview: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  boardTitleRow: { flexDirection: 'row', gap: 8 },
   boardTitleInput: {
     flex: 1,
+    minWidth: 0,
+    height: 42,
     fontSize: 15,
-    paddingVertical: 4,
-  },
-  boardIconGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   boardAccentRow: {
     flexDirection: 'row',
@@ -932,14 +884,6 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  boardIconCell: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },

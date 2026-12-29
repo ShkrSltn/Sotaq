@@ -280,6 +280,7 @@ export function WordsTab({
                   key: key as Filter,
                   label: t(VOCAB_STATUS_META[key].pluralLabel),
                   count: count(key),
+                  dot: VOCAB_STATUS_META[key].dotColor,
                 })),
               ]}
             />
@@ -328,7 +329,11 @@ const WordRow = memo(function WordRow({
   const due = word.status !== 'new' && isWordDueForReview(word);
   const label = (
     <Text style={[styles.when, { color: due ? colors.warning : colors.muted }]}>
-      {reviewLabel(word)}
+      {word.status === 'new' && !word.lastReviewedAt
+        ? ''
+        : reviewLabel(word)
+          ? t('повтор {when}', { when: reviewLabel(word) })
+          : ''}
     </Text>
   );
   const translation = (
@@ -414,7 +419,7 @@ const styles = StyleSheet.create({
   listPane: { flex: 1, minWidth: 0, minHeight: 0 },
   listPaneDesktop: { flex: 1, minWidth: 340, maxWidth: 620, borderRightWidth: StyleSheet.hairlineWidth },
   panelPane: { flex: 1.1, minWidth: 0, minHeight: 0 },
-  top: { gap: 8, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6 },
+  top: { gap: 12, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10 },
   topMobile: { paddingTop: 8 },
   pendings: { paddingHorizontal: 12 },
   listContent: { paddingHorizontal: 12, paddingBottom: 24 },

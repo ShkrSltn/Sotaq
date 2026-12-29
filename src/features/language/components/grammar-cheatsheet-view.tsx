@@ -529,7 +529,7 @@ export function GrammarCheatSheetView({
                   {/* 3. VISUAL FORMULA CHIPS OR FORMULA BOX */}
                   {topic.formulaChips && topic.formulaChips.length > 0 ? (
                     <View style={styles.sectionBlock}>
-                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                      <Text style={[styles.blockEyebrow, { color: colors.text }]}>
                         {t('Схема')}
                       </Text>
                       <View style={styles.chipsWrap}>
@@ -578,7 +578,7 @@ export function GrammarCheatSheetView({
                   {/* 4. STEP-BY-STEP BULLET RULES */}
                   {topic.steps && topic.steps.length > 0 ? (
                     <View style={styles.sectionBlock}>
-                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                      <Text style={[styles.blockEyebrow, { color: colors.text }]}>
                         {t('Главное по пунктам')}
                       </Text>
                       <View style={styles.stepsList}>
@@ -601,7 +601,7 @@ export function GrammarCheatSheetView({
                   {/* 5. SPACIOUS ZEBRA TABLE */}
                   {topic.table ? (
                     <View style={styles.sectionBlock}>
-                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                      <Text style={[styles.blockEyebrow, { color: colors.text }]}>
                         {t('Таблица')}
                       </Text>
                       <View
@@ -663,7 +663,7 @@ export function GrammarCheatSheetView({
                   {/* 6. VISUAL ❌ WRONG vs ✅ RIGHT CONTRAST */}
                   {topic.compare && topic.compare.length > 0 ? (
                     <View style={styles.sectionBlock}>
-                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                      <Text style={[styles.blockEyebrow, { color: colors.text }]}>
                         {t('Как не ошибиться')}
                       </Text>
                       <View style={styles.compareList}>
@@ -707,7 +707,7 @@ export function GrammarCheatSheetView({
                   {/* 7. EXAMPLES WITH TTS */}
                   {topic.examples.length > 0 ? (
                     <View style={styles.sectionBlock}>
-                      <Text style={[styles.blockEyebrow, { color: colors.muted }]}>
+                      <Text style={[styles.blockEyebrow, { color: colors.text }]}>
                         {t('Примеры')}
                       </Text>
                       <View style={styles.examplesList}>
@@ -807,7 +807,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 12,
     paddingTop: 12,
-    paddingBottom: 4,
+    paddingBottom: 6,
   },
   filterRowMobile: { paddingTop: 4 },
   levelButton: { height: 28, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, borderRadius: 6 },
@@ -825,17 +825,17 @@ const styles = StyleSheet.create({
   tocPane: { width: 330, flexGrow: 0, flexShrink: 0, borderRightWidth: StyleSheet.hairlineWidth },
   tocContent: {
     padding: 12,
-    gap: 14,
+    gap: 26,
   },
   tocGroup: {
-    gap: 3,
+    gap: 2,
   },
   tocGroupHead: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 6,
-    marginBottom: 4,
+    paddingHorizontal: 10,
+    marginBottom: 8,
   },
   tocDot: {
     width: 7,
@@ -851,7 +851,7 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: 8,
     paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderRadius: 8,
   },
   tocNum: {
@@ -862,19 +862,19 @@ const styles = StyleSheet.create({
   },
   tocItemText: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
   },
   cardsPane: { flex: 1 },
   cardsContent: { paddingHorizontal: 40, paddingVertical: 8, paddingBottom: 48 },
   topicCard: {
-    paddingVertical: 26,
-    gap: 16,
+    paddingVertical: 28,
+    gap: 32,
     width: '100%',
     maxWidth: 680,
   },
   topicHeaderBlock: {
-    gap: 6,
+    gap: 8,
   },
   topicHeadTopRow: {
     flexDirection: 'row',
@@ -913,7 +913,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   topicTitle: {
-    fontSize: 18,
+    fontSize: 22,
+    lineHeight: 30,
     fontWeight: '600',
     letterSpacing: -0.3,
     flexShrink: 1,
@@ -923,15 +924,16 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   blockEyebrow: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
   },
   explanationText: {
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: 16,
+    lineHeight: 26,
   },
   sectionBlock: {
-    gap: 10,
+    gap: 14,
   },
   chipsWrap: {
     flexDirection: 'row',
@@ -963,7 +965,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   stepsList: {
-    gap: 8,
+    gap: 12,
   },
   stepRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   stepNumText: {
@@ -975,7 +977,7 @@ const styles = StyleSheet.create({
   stepText: {
     flex: 1,
     fontSize: 15,
-    lineHeight: 22,
+    lineHeight: 24,
   },
   tableWrap: {
     borderRadius: 12,
@@ -1002,7 +1004,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   compareList: {
-    gap: 10,
+    gap: 20,
   },
   compareCard: {
     gap: 8,

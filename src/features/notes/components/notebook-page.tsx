@@ -9,9 +9,10 @@ import { useToast } from '@/components/toast-context';
 import { type OpenPageMenu, PageMenu } from '@/features/notes/components/page-menu';
 import { getEditorLabels } from '@/features/notes/editor/labels';
 import PageEditor, { type EditorRequest } from '@/features/notes/editor/page-editor';
+import { iconForEditor, parseCover, shiftCover } from '@/components/look/look';
 import { rememberPage, useNotebookContext } from '@/features/notes/notebook-context';
 import type { PageEntry } from '@/features/notes/page-store';
-import { type NotePageRecord, PAGE_COVERS } from '@/features/notes/types';
+import type { NotePageRecord } from '@/features/notes/types';
 import { usePageEntry } from '@/features/notes/use-notebook';
 import { t, tStored, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
@@ -102,7 +103,7 @@ export function NotebookPage({ pageId }: { pageId: string }) {
 
 function OpenedPage({ page, entry }: { page: NotePageRecord; entry: PageEntry }) {
   const toast = useToast();
-  const { pages, isDesktop, freshPageId, startPage, editPage, openPage } = useNotebookContext();
+  const { pages, isDesktop, freshPageId, startPage, editPage, openPage, updatePage } = useNotebookContext();
   const [content] = useState(entry.content);
   const [menu, setMenu] = useState<OpenPageMenu | null>(null);
   const [request, setRequest] = useState<EditorRequest | null>(null);
@@ -126,12 +127,12 @@ function OpenedPage({ page, entry }: { page: NotePageRecord; entry: PageEntry })
         loadKey={String(epoch)}
         title={tStored(entry.title)}
         content={content}
-        icon={page.icon}
-        cover={page.coverColor ? PAGE_COVERS[page.coverColor].dark : null}
+        icon={iconForEditor(page.icon)}
+        cover={parseCover(page.coverColor)}
         fullWidth={page.fullWidth}
         isDesktop={isDesktop}
         focusTitle={freshPageId === pageId && !entry.title}
-        pages={(pages ?? []).map(({ id, title, icon }) => ({ id, title: tStored(title), icon }))}
+        pages={(pages ?? []).map(({ id, title, icon }) => ({ id, title: tStored(title), icon: iconForEditor(icon) }))}
         labels={getEditorLabels()}
         request={request}
         onChange={async (id, loadKey, draft) => editPage(id, Number(loadKey), draft)}
@@ -144,6 +145,7 @@ function OpenedPage({ page, entry }: { page: NotePageRecord; entry: PageEntry })
         }}
         onPickIcon={pick('icon')}
         onPickCover={pick('cover')}
+        onMoveCover={async (y) => updatePage(pageId, { coverColor: shiftCover(page.coverColor, y) })}
         onTitleVisible={async (visible) => setTitleVisible(visible)}
         onCopied={async () => toast.show({ title: t('Скопировано'), tone: 'success', icon: 'copy' })}
       />

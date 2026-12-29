@@ -5,13 +5,14 @@ import { AppIcon } from '@/components/app-icon';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useToast } from '@/components/toast-context';
 import { NotebookDialog } from '@/features/notes/components/notebook-dialog';
+import { PageIcon } from '@/components/look/page-icon';
 import { useNotebookContext } from '@/features/notes/notebook-context';
 import {
   deleteNotePageForever,
   listTrash,
   restoreNotePage,
 } from '@/features/notes/notes-repository';
-import { resolveNotePageIcon, type TrashedPageRecord } from '@/features/notes/types';
+import { type TrashedPageRecord } from '@/features/notes/types';
 import { t, tStored, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
 import { formatDateKeyRu } from '@/utils/date-key';
@@ -104,7 +105,7 @@ export function TrashModal({ onClose }: { onClose: () => void }) {
         <ScrollView style={styles.list}>
           {trash?.pages.map((page) => (
             <View key={page.id} style={styles.row}>
-              <AppIcon name={resolveNotePageIcon(page.icon)} size={16} color={colors.muted} />
+              <PageIcon icon={page.icon} size={17} />
               <View style={styles.texts}>
                 <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                   {titleOf(page)}

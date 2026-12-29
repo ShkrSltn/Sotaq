@@ -275,7 +275,7 @@ export function FocusSidebarWidget() {
 
           <View style={styles.cardHeaderRight}>
             <Text style={[styles.todayMeta, { color: colors.muted }]}>
-              {focus.stats.todayMinutes > 0 ? `${t('{n}м', { n: focus.stats.todayMinutes })}` : t('0м')}
+              {t('сегодня {n}м', { n: focus.stats.todayMinutes })}
             </Text>
             <RipplePressable
               accessibilityLabel={t('Открыть страницу фокуса')}

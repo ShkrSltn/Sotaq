@@ -1,9 +1,21 @@
 import { type Href, router, useFocusEffect } from 'expo-router';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  type PressableProps,
+  ScrollView,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ViewStyle,
+} from 'react-native';
 
-import { AppIcon, ICONS, type IconName } from '@/components/app-icon';
+import { AppIcon, type IconName } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
+import { PageIcon } from '@/components/look/page-icon';
 import { ScreenLoader } from '@/components/screen-loader';
 import { useToast } from '@/components/toast-context';
 import { useDatabase } from '@/db/provider';
@@ -51,12 +63,31 @@ function getGreetingByHour(hour: number): string {
   return t('Доброй ночи');
 }
 
+type Hover = { hovered?: boolean; pressed: boolean };
+
+/** Every line that does something lights up under the pointer. */
+function Row({ style, ...props }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable
+      {...props}
+      style={({ hovered, pressed }: Hover) => [
+        styles.listRow,
+        style,
+        hovered || pressed ? { backgroundColor: colors.surfaceActive } : null,
+      ]}
+    />
+  );
+}
+
 function Section({
+  icon,
   title,
   meta,
   href,
   children,
 }: {
+  icon: IconName;
   title: string;
   meta?: string;
   href: Href;
@@ -64,11 +95,15 @@ function Section({
 }) {
   const colors = useThemeColors();
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.line }]}>
       <Pressable
         accessibilityRole="link"
         onPress={() => router.navigate(href)}
-        style={styles.sectionHeader}>
+        style={({ hovered, pressed }: Hover) => [
+          styles.sectionHeader,
+          hovered || pressed ? { backgroundColor: colors.surfaceActive } : null,
+        ]}>
+        <AppIcon name={icon} size={16} color={colors.accent} />
         <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
         {meta ? <Text style={[styles.sectionMeta, { color: colors.muted }]}>{meta}</Text> : null}
         <View style={styles.spacer} />
@@ -244,9 +279,9 @@ export default function HomeScreen() {
   );
 
   const agenda = canCalendar ? (
-    <Section title={t('Расписание')} href={'/calendar' as Href}>
+    <Section icon="calendarDays" title={t('Расписание на сегодня')} href={'/calendar' as Href}>
       {allDayEvents.map((event) => (
-        <View key={event.id} style={styles.eventRow}>
+        <View key={event.id} style={[styles.listRow, styles.eventRow]}>
           <Text style={[styles.eventTime, { color: colors.muted }]}>{t('Весь день')}</Text>
           <Text style={[styles.rowTitle, { color: colors.text }]} numberOfLines={2}>
             {event.title}
@@ -264,19 +299,19 @@ export default function HomeScreen() {
             return (
               <View key={event.id}>
                 {index === nowMarkerIndex ? nowMarker : null}
-                <Pressable
+                <Row
                   onPress={() => router.navigate('/calendar' as Href)}
-                  style={[styles.eventRow, past ? styles.past : null]}>
-                  <Text style={[styles.eventTime, { color: colors.muted }]}>
+                  style={styles.eventRow}>
+                  <Text style={[styles.eventTime, past ? styles.past : null, { color: colors.muted }]}>
                     {formatMinutesToClock(event.startMinute)}
                   </Text>
-                  <Text style={[styles.rowTitle, { color: colors.text }]} numberOfLines={2}>
+                  <Text style={[styles.rowTitle, { color: past ? colors.muted : colors.text }]} numberOfLines={2}>
                     {event.title}
                   </Text>
-                  <Text style={[styles.rowMeta, { color: colors.muted }]}>
+                  <Text style={[styles.rowMeta, past ? styles.past : null, { color: colors.muted }]}>
                     {t('до {time}', { time: formatMinutesToClock(event.endMinute) })}
                   </Text>
-                </Pressable>
+                </Row>
               </View>
             );
           })}
@@ -288,7 +323,8 @@ export default function HomeScreen() {
 
   const due = canKanban ? (
     <Section
-      title={t('Срок подошёл')}
+      icon="kanban"
+      title={t('Задачи с доски')}
       meta={planItems.length > 0 ? String(planItems.length) : undefined}
       href="/board">
       {planItems.length === 0 ? (
@@ -297,10 +333,7 @@ export default function HomeScreen() {
         </Text>
       ) : (
         planItems.map((item) => (
-          <RipplePressable
-            key={item.key}
-            onPress={() => router.navigate('/board')}
-            style={styles.listRow}>
+          <Row key={item.key} onPress={() => router.navigate('/board')}>
             <View
               style={[styles.projectMark, { backgroundColor: item.projectColor ?? colors.line }]}
             />
@@ -308,9 +341,11 @@ export default function HomeScreen() {
               {item.title}
             </Text>
             <Text style={[styles.rowMeta, { color: item.isOverdue ? colors.danger : colors.muted }]}>
-              {item.isOverdue && item.dueDate ? formatDateKeyRu(item.dueDate) : t('Сегодня')}
+              {item.isOverdue && item.dueDate
+                ? t('просрочено с {date}', { date: formatDateKeyRu(item.dueDate) })
+                : t('срок сегодня')}
             </Text>
-          </RipplePressable>
+          </Row>
         ))
       )}
     </Section>
@@ -318,8 +353,13 @@ export default function HomeScreen() {
 
   const habitList = canHabits ? (
     <Section
+      icon="flame"
       title={t('Привычки')}
-      meta={habits.length > 0 ? `${habitsDone}/${habits.length}` : undefined}
+      meta={
+        habits.length > 0
+          ? t('{done} из {total}', { done: habitsDone, total: habits.length })
+          : undefined
+      }
       href={'/habits' as Href}>
       {habits.length === 0 ? (
         <Text style={[styles.empty, { color: colors.muted }]}>
@@ -327,13 +367,12 @@ export default function HomeScreen() {
         </Text>
       ) : (
         habits.map((habit) => (
-          <RipplePressable
+          <Row
             key={habit.id}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: habit.completedToday }}
             accessibilityLabel={habit.title}
-            onPress={() => void bumpHabit(habit)}
-            style={styles.listRow}>
+            onPress={() => void bumpHabit(habit)}>
             <View
               style={[
                 styles.check,
@@ -345,6 +384,7 @@ export default function HomeScreen() {
                 <AppIcon name="check" size={13} strokeWidth={3} color="#FFFFFF" />
               ) : null}
             </View>
+            <PageIcon icon={habit.icon} fallback="flame" size={16} color={habit.color} />
             <Text
               style={[styles.rowTitle, { color: habit.completedToday ? colors.muted : colors.text }]}
               numberOfLines={1}>
@@ -352,10 +392,10 @@ export default function HomeScreen() {
             </Text>
             {habit.targetPerDay > 1 ? (
               <Text style={[styles.rowMeta, { color: colors.muted }]}>
-                {habit.todayCount}/{habit.targetPerDay}
+                {t('{done} из {total}', { done: habit.todayCount, total: habit.targetPerDay })}
               </Text>
             ) : null}
-          </RipplePressable>
+          </Row>
         ))
       )}
     </Section>
@@ -364,7 +404,7 @@ export default function HomeScreen() {
   const goalMinutes = Math.max(1, focus.settings.dailyGoalMinutes);
   const focusPct = Math.min(100, Math.round((focus.stats.todayMinutes / goalMinutes) * 100));
   const focusBlock = canFocus ? (
-    <Section title={t('Фокус')} href={'/focus' as Href}>
+    <Section icon="timer" title={t('Фокус')} href={'/focus' as Href}>
       <View style={styles.focusRow}>
         <View style={styles.focusText}>
           <Text style={[styles.focusValue, { color: colors.text }]}>
@@ -373,7 +413,9 @@ export default function HomeScreen() {
               : formatDurationCompact(focus.stats.todayMinutes)}
           </Text>
           <Text style={[styles.rowMeta, { color: colors.muted }]}>
-            {t('из {goal} за день', { goal: formatDurationCompact(goalMinutes) })}
+            {focus.sessionStarted
+              ? t('до конца сессии')
+              : t('сегодня, цель {goal}', { goal: formatDurationCompact(goalMinutes) })}
           </Text>
         </View>
         <RipplePressable
@@ -395,21 +437,16 @@ export default function HomeScreen() {
 
   const notesBlock =
     canNotes && recentNotes.length > 0 ? (
-      <Section title={t('Недавние страницы')} href={'/notes' as Href}>
+      <Section icon="notes" title={t('Недавние страницы тетради')} href={'/notes' as Href}>
         {recentNotes.slice(0, 4).map((note) => (
-          <RipplePressable
+          <Row
             key={note.id}
-            onPress={() => router.navigate(`/notes?page=${note.id}` as Href)}
-            style={styles.listRow}>
-            <AppIcon
-              name={note.icon in ICONS ? (note.icon as IconName) : 'notes'}
-              size={17}
-              color={colors.muted}
-            />
+            onPress={() => router.navigate(`/notes?page=${note.id}` as Href)}>
+            <PageIcon icon={note.icon} size={18} />
             <Text style={[styles.rowTitle, { color: colors.text }]} numberOfLines={1}>
               {note.title.trim() || t('Без названия')}
             </Text>
-          </RipplePressable>
+          </Row>
         ))}
       </Section>
     ) : null;
@@ -461,6 +498,7 @@ export default function HomeScreen() {
                 borderColor: draftFocused ? colors.accent : colors.line,
               },
             ]}>
+            <AppIcon name="bookmark" size={17} color={colors.muted} />
             <TextInput
               value={draft}
               onChangeText={setDraft}
@@ -471,7 +509,7 @@ export default function HomeScreen() {
               returnKeyType="done"
               maxLength={300}
               accessibilityLabel={t('Быстрая заметка')}
-              placeholder={t('Записать мысль в быстрые заметки')}
+              placeholder={compact ? t('Быстрая заметка') : t('Записать мысль в быстрые заметки')}
               placeholderTextColor={colors.muted}
               style={[styles.captureInput, { color: colors.text }]}
             />
@@ -576,6 +614,7 @@ const styles = StyleSheet.create({
   capture: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
     height: 48,
     paddingLeft: 16,
     paddingRight: 6,
@@ -599,29 +638,34 @@ const styles = StyleSheet.create({
   columns: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 56,
+    gap: 20,
   },
   mainColumn: {
     flex: 3,
     minWidth: 0,
-    gap: 36,
+    gap: 20,
   },
   sideColumn: {
     flex: 2,
     minWidth: 0,
-    gap: 36,
+    gap: 20,
   },
   stack: {
-    gap: 28,
+    gap: 16,
   },
   section: {
-    gap: 6,
+    gap: 2,
+    padding: 8,
+    borderWidth: 1,
+    borderRadius: 12,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    minHeight: 32,
+    minHeight: 38,
+    paddingHorizontal: 10,
+    borderRadius: 8,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   sectionTitle: {
@@ -639,16 +683,17 @@ const styles = StyleSheet.create({
   empty: {
     fontSize: 14,
     lineHeight: 21,
+    paddingHorizontal: 10,
     paddingVertical: 8,
   },
   eventRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 16,
-    paddingVertical: 10,
+    gap: 12,
+    paddingVertical: 9,
   },
   past: {
-    opacity: 0.5,
+    opacity: 0.7,
   },
   eventTime: {
     width: 68,
@@ -658,8 +703,9 @@ const styles = StyleSheet.create({
   nowRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 12,
     height: 22,
+    paddingHorizontal: 10,
   },
   nowTime: {
     fontWeight: '600',
@@ -673,9 +719,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 42,
-    marginHorizontal: -8,
-    paddingHorizontal: 8,
+    minHeight: 40,
+    paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 8,
   },
@@ -707,6 +752,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    paddingHorizontal: 10,
     paddingVertical: 6,
   },
   focusText: {
@@ -736,6 +782,8 @@ const styles = StyleSheet.create({
   },
   track: {
     height: 4,
+    marginHorizontal: 10,
+    marginBottom: 8,
     borderRadius: 2,
     overflow: 'hidden',
   },

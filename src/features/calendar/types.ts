@@ -1,4 +1,3 @@
-import type { IconName } from '@/components/app-icon';
 import {
   type KanbanBoardData,
   type KanbanCardRecord,
@@ -67,9 +66,9 @@ export type CalendarItem = {
   badgeLabel: string;
   accentColor: string;
   listName?: string | null;
-  listIcon?: IconName;
+  listIcon?: string;
   boardTitle?: string;
-  boardIcon?: IconName;
+  boardIcon?: string;
   projectName?: string | null;
   projectColor?: string | null;
   todo?: TodoItemRecord;

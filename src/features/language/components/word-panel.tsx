@@ -1,4 +1,4 @@
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { MenuList, MenuSurface } from '@/components/action-menu';
@@ -55,6 +55,8 @@ export function WordPanel({
   const [menu, setMenu] = useState<AnchorRect | null>(null);
   const [generating, setGenerating] = useState(false);
   const [adding, setAdding] = useState(false);
+
+  const review = word.status === 'new' && !word.lastReviewedAt ? '' : reviewLabel(word);
 
   const save = (patch: WordPatch) => void store.updateWord(langId, word.id, patch);
 
@@ -120,51 +122,57 @@ export function WordPanel({
           style={styles.term}
           onSave={(term) => save({ term: term.slice(0, 200) })}
         />
-        <View style={styles.details}>
-          <View style={styles.detail}>
+        <View style={styles.fields}>
+          <Field label={t('Перевод')}>
             <EditableText
-              label={t('Чтение')}
+              label={t('Перевод')}
+              value={word.translation}
+              placeholder={t('Добавить перевод')}
+              style={[styles.value, styles.translation]}
+              onSave={(translation) => save({ translation })}
+            />
+          </Field>
+          <Field label={t('Произношение')}>
+            <EditableText
+              label={t('Произношение')}
               value={word.reading}
-              placeholder={t('Транскрипция')}
-              style={[styles.small, { color: colors.muted }]}
+              placeholder={t('Добавить транскрипцию')}
+              style={styles.value}
               onSave={(reading) => save({ reading })}
             />
-          </View>
-          <View style={styles.detail}>
+          </Field>
+          <Field label={t('Часть речи')}>
             <EditableText
               label={t('Часть речи')}
               value={word.partOfSpeech}
-              placeholder={t('Часть речи')}
-              style={[styles.small, { color: colors.muted }]}
+              placeholder={t('Указать часть речи')}
+              style={styles.value}
               onSave={(partOfSpeech) => save({ partOfSpeech })}
             />
-          </View>
+          </Field>
+          <Field label={t('Статус')} tall={!isDesktop}>
+            <View style={styles.status}>
+              <StatusPicker status={word.status} onChange={(status) => save({ status })} />
+            </View>
+          </Field>
+          {review ? (
+            <Field label={t('Повторить')}>
+              <Text style={[styles.value, styles.plain, { color: colors.text }]}>{review}</Text>
+            </Field>
+          ) : null}
+          <Field label={t('Пояснение')}>
+            <EditableText
+              label={t('Пояснение')}
+              value={word.explanation}
+              placeholder={t('Добавить пояснение')}
+              style={styles.value}
+              onSave={(explanation) => save({ explanation })}
+            />
+          </Field>
         </View>
-        <EditableText
-          label={t('Перевод')}
-          value={word.translation}
-          placeholder={t('Добавить перевод')}
-          style={styles.translation}
-          onSave={(translation) => save({ translation })}
-        />
-
-        <View style={styles.status}>
-          <StatusPicker status={word.status} onChange={(status) => save({ status })} />
-          <Text style={[styles.small, { color: colors.muted }]}>
-            {word.status === 'new' && !word.lastReviewedAt ? '' : reviewLabel(word)}
-          </Text>
-        </View>
-
-        <EditableText
-          label={t('Пояснение')}
-          value={word.explanation}
-          placeholder={t('Добавить пояснение')}
-          style={styles.explanation}
-          onSave={(explanation) => save({ explanation })}
-        />
 
         <View style={styles.examples}>
-          <Text style={[styles.small, { color: colors.muted }]}>{t('Примеры')}</Text>
+          <Text style={[styles.heading, { color: colors.text }]}>{t('Примеры')}</Text>
           {word.examples.map((example) => (
             <Example
               key={example.id}
@@ -210,6 +218,26 @@ export function WordPanel({
           />
         </MenuSurface>
       ) : null}
+    </View>
+  );
+}
+
+/** A value never stands without its name. */
+function Field({
+  label,
+  tall = false,
+  children,
+}: {
+  label: string;
+  /** The value is a row of large buttons. */
+  tall?: boolean;
+  children: ReactNode;
+}) {
+  const colors = useThemeColors();
+  return (
+    <View style={[styles.fieldRow, tall ? styles.fieldRowTall : null]}>
+      <Text style={[styles.fieldLabel, { color: colors.muted }]}>{label}</Text>
+      <View style={styles.fill}>{children}</View>
     </View>
   );
 }
@@ -353,17 +381,21 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 640, paddingHorizontal: 32, paddingBottom: 48 },
   contentMobile: { paddingHorizontal: 20 },
   term: { fontSize: 26, lineHeight: 34, fontWeight: '600' },
-  details: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 24 },
-  detail: { minWidth: 110, maxWidth: '100%' },
+  fields: { marginTop: 16, gap: 4 },
+  fieldRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
+  fieldRowTall: { alignItems: 'center' },
+  fieldLabel: { width: 104, fontSize: 13, lineHeight: 22, paddingVertical: 5 },
+  value: { fontSize: 15, lineHeight: 22, paddingVertical: 5 },
+  plain: { fontSize: 14 },
+  heading: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
   small: { fontSize: 13, lineHeight: 18 },
-  translation: { fontSize: 18, lineHeight: 26, marginTop: 10 },
-  status: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 14, marginLeft: -8 },
-  explanation: { fontSize: 15, lineHeight: 23, marginTop: 16 },
-  examples: { marginTop: 26, gap: 12 },
+  translation: { fontWeight: '600' },
+  status: { minHeight: 32, justifyContent: 'center', marginLeft: -8 },
+  examples: { marginTop: 28, gap: 14 },
   example: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   exampleSide: { flexDirection: 'row' },
   hidden: { opacity: 0 },
-  sentence: { fontSize: 15, lineHeight: 22 },
+  sentence: { fontSize: 15, lineHeight: 24 },
   sentenceTranslation: { fontSize: 14, lineHeight: 20 },
   exampleActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   form: { gap: 8 },

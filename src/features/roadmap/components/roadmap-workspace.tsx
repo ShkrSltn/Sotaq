@@ -308,7 +308,7 @@ export function RoadmapWorkspace() {
                     ]}
                   />
                 </View>
-                <Text style={[styles.progressText, { color: colors.muted }]}>{progressPct}%</Text>
+                <Text style={[styles.progressText, { color: colors.muted }]}>{t('пройдено {n}%', { n: progressPct })}</Text>
               </View>
             ) : null}
           </View>
@@ -326,6 +326,7 @@ export function RoadmapWorkspace() {
                   }
                   style={StyleSheet.flatten([
                     styles.iconToolBtn,
+                    isDesktop ? styles.textToolBtn : null,
                     { backgroundColor: colors.surface, borderColor: colors.line },
                   ])}>
                   <AppIcon
@@ -333,6 +334,11 @@ export function RoadmapWorkspace() {
                     size="xs"
                     color={colors.text}
                   />
+                  {isDesktop ? (
+                    <Text style={[styles.toolText, { color: colors.text }]}>
+                      {activeRoadmap.layoutDirection === 'vertical' ? t('Сверху вниз') : t('Слева направо')}
+                    </Text>
+                  ) : null}
                 </RipplePressable>
 
                 {isDesktop ? (
@@ -374,6 +380,7 @@ export function RoadmapWorkspace() {
                   }}
                   style={StyleSheet.flatten([
                     styles.iconToolBtn,
+                    isDesktop ? styles.textToolBtn : null,
                     {
                       backgroundColor: aiEnabled
                         ? withAlpha(colors.modules.roadmap, 0.18)
@@ -388,6 +395,11 @@ export function RoadmapWorkspace() {
                     size="xs"
                     color={aiEnabled ? colors.modules.roadmap : colors.muted}
                   />
+                  {isDesktop ? (
+                    <Text style={[styles.toolText, { color: aiEnabled ? colors.text : colors.muted }]}>
+                      {aiEnabled ? t('ИИ включён') : t('ИИ выключен')}
+                    </Text>
+                  ) : null}
                 </RipplePressable>
               </>
             ) : null}
@@ -652,6 +664,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  textToolBtn: { width: 'auto', flexDirection: 'row', gap: 7, paddingHorizontal: 11 },
+  toolText: { fontSize: 13, fontWeight: '500' },
   zoomGroup: {
     flexDirection: 'row',
     alignItems: 'center',

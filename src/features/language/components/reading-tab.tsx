@@ -1,4 +1,4 @@
-import { type ComponentRef, type RefObject, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, type RefObject, useRef, useState } from 'react';
 import {
   FlatList,
   type GestureResponderEvent,
@@ -14,7 +14,7 @@ import {
 
 import { MenuList, MenuSurface } from '@/components/action-menu';
 import { type AnchorRect, measureAnchor } from '@/components/anchored-popover';
-import { AppIcon } from '@/components/app-icon';
+import { AppIcon, type IconName } from '@/components/app-icon';
 import { useToast } from '@/components/toast-context';
 import { AddBox, PendingList } from '@/features/language/components/add-box';
 import {
@@ -166,6 +166,11 @@ export function ReadingTab({
           <AddBox store={store} langId={language.id} place="read" inputRef={addRef} />
           <PendingList store={store} items={pending} />
         </View>
+        {visible.length > 0 ? (
+          <Text style={[styles.listTitle, { color: colors.muted }]}>
+            {search ? t('Найдено: {count}', { count: visible.length }) : t('Мои тексты: {count}', { count: visible.length })}
+          </Text>
+        ) : null}
         <View style={styles.fill}>{list}</View>
       </View>
       {selected && data ? (
@@ -229,6 +234,9 @@ function TextPanel({
       token && !wordOf(token) ? [[normalize(token.lemma || token.surface), token] as const] : [],
     ),
   );
+  const statuses = new Set(pieces.map(({ token }) => token && wordOf(token)?.status));
+  /** Statuses that are underlined in this text. */
+  const marked = (['new', 'learning'] as const).filter((status) => statuses.has(status));
   const hasGrammar = Boolean(text.grammarSummary) || text.rules.length > 0;
 
   const run = (action: () => void) => () => {
@@ -301,36 +309,46 @@ function TextPanel({
           )}
         </Text>
 
-        <View style={styles.toggles}>
-          {text.translation ? (
-            <Toggle
-              label={t('Перевод')}
-              open={showTranslation}
-              onPress={() => {
-                saveChoice('sotaq_lang_text_translation', showTranslation ? '0' : '1');
-                setShowTranslation(!showTranslation);
-              }}
-            />
+        <View style={styles.legend}>
+          <Text style={[styles.legendText, { color: colors.muted }]}>
+            {t('Нажмите на слово, чтобы увидеть перевод')}
+          </Text>
+          {marked.length > 0 ? (
+            <Text style={[styles.legendText, { color: colors.muted }]}>{t('Подчёркнуты:')}</Text>
           ) : null}
-          {hasGrammar ? (
-            <Toggle
-              label={t('Грамматика')}
-              open={showGrammar}
-              onPress={() => {
-                saveChoice('sotaq_lang_text_grammar', showGrammar ? '0' : '1');
-                setShowGrammar(!showGrammar);
-              }}
-            />
-          ) : null}
+          {marked.map((status) => (
+            <View key={status} style={styles.legendItem}>
+              <StatusDot status={status} />
+              <Text style={[styles.legendText, { color: colors.muted }]}>
+                {t(VOCAB_STATUS_META[status].label)}
+              </Text>
+            </View>
+          ))}
         </View>
 
-        {showTranslation && text.translation ? (
-          <Text selectable style={[styles.extra, { color: colors.text }]}>
-            {text.translation}
-          </Text>
+        {text.translation ? (
+          <Block
+            icon="language"
+            title={t('Перевод')}
+            open={showTranslation}
+            onToggle={() => {
+              saveChoice('sotaq_lang_text_translation', showTranslation ? '0' : '1');
+              setShowTranslation(!showTranslation);
+            }}>
+            <Text selectable style={[styles.extra, { color: colors.text }]}>
+              {text.translation}
+            </Text>
+          </Block>
         ) : null}
-        {showGrammar && hasGrammar ? (
-          <View style={styles.grammar}>
+        {hasGrammar ? (
+          <Block
+            icon="study"
+            title={t('Грамматика в тексте')}
+            open={showGrammar}
+            onToggle={() => {
+              saveChoice('sotaq_lang_text_grammar', showGrammar ? '0' : '1');
+              setShowGrammar(!showGrammar);
+            }}>
             {text.grammarSummary ? (
               <Text selectable style={[styles.extra, { color: colors.text }]}>
                 {text.grammarSummary}
@@ -345,14 +363,21 @@ function TextPanel({
                 style={({ hovered }: { hovered?: boolean }) => [
                   styles.rule,
                   isDesktop ? null : styles.ruleMobile,
-                  hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+                  { backgroundColor: hovered && rule.ruleKey ? colors.surfaceActive : colors.surfaceSubtle },
                 ]}>
-                <Text style={[styles.ruleLevel, { color: colors.muted }]}>{rule.level ?? ''}</Text>
+                {rule.level ? (
+                  <Text style={[styles.ruleLevel, { color: colors.accent }]}>{rule.level}</Text>
+                ) : null}
                 <Text style={[styles.ruleTitle, { color: colors.text }]}>{rule.title}</Text>
-                {rule.ruleKey ? <AppIcon name="chevronRight" size={14} color={colors.muted} /> : null}
+                {rule.ruleKey ? (
+                  <>
+                    <Text style={[styles.legendText, { color: colors.muted }]}>{t('Открыть правило')}</Text>
+                    <AppIcon name="chevronRight" size={14} color={colors.muted} />
+                  </>
+                ) : null}
               </Pressable>
             ))}
-          </View>
+          </Block>
         ) : null}
       </ScrollView>
 
@@ -457,22 +482,40 @@ function TokenText({
   );
 }
 
-function Toggle({ label, open, onPress }: { label: string; open: boolean; onPress: () => void }) {
+/** A part of the text's analysis: its name is always visible, the content folds. */
+function Block({
+  icon,
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
   return (
-    <Pressable
-      role="button"
-      aria-expanded={open}
-      onPress={onPress}
-      style={({ hovered }: { hovered?: boolean }) => [
-        styles.toggle,
-        isDesktop ? null : styles.toggleMobile,
-        hovered ? { backgroundColor: colors.surfaceSubtle } : null,
-      ]}>
-      <AppIcon name={open ? 'chevronDown' : 'chevronRight'} size={14} color={colors.muted} />
-      <Text style={[styles.toggleText, { color: open ? colors.text : colors.muted }]}>{label}</Text>
-    </Pressable>
+    <View style={[styles.block, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+      <Pressable
+        role="button"
+        aria-expanded={open}
+        onPress={onToggle}
+        style={({ hovered }: { hovered?: boolean }) => [
+          styles.blockHeader,
+          isDesktop ? null : styles.toggleMobile,
+          hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+        ]}>
+        <AppIcon name={icon} size={15} color={colors.accent} />
+        <Text style={[styles.blockTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.legendText, { color: colors.muted }]}>{open ? t('Скрыть') : t('Показать')}</Text>
+        <AppIcon name={open ? 'chevronUp' : 'chevronDown'} size={14} color={colors.muted} />
+      </Pressable>
+      {open ? <View style={styles.blockBody}>{children}</View> : null}
+    </View>
   );
 }
 
@@ -552,10 +595,10 @@ const styles = StyleSheet.create({
   split: { flex: 1, minHeight: 0, flexDirection: 'row' },
   listPaneDesktop: { minWidth: 300, maxWidth: 420, borderRightWidth: StyleSheet.hairlineWidth },
   textPane: { flex: 1.7, minWidth: 0, minHeight: 0 },
-  top: { gap: 8, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 },
+  top: { gap: 8, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 },
   topMobile: { paddingTop: 8 },
-  listContent: { paddingHorizontal: 12, paddingBottom: 24, gap: 2 },
-  row: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8, gap: 2 },
+  listContent: { paddingHorizontal: 12, paddingBottom: 24, gap: 4 },
+  row: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 8, gap: 4 },
   rowText: { fontSize: 14, lineHeight: 20, fontWeight: '500' },
   rowTranslation: { fontSize: 13, lineHeight: 18 },
   bar: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 12 },
@@ -565,16 +608,21 @@ const styles = StyleSheet.create({
   text: { fontSize: 22, lineHeight: 40 },
   textMobile: { fontSize: 20, lineHeight: 36 },
   token: { borderRadius: 4, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null) },
-  toggles: { flexDirection: 'row', gap: 4, marginTop: 20, marginLeft: -8 },
-  toggle: { height: 32, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderRadius: 6 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 4, marginTop: 10, marginBottom: 24 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendText: { fontSize: 13, lineHeight: 18 },
+  block: { borderWidth: 1, borderRadius: 10, marginBottom: 12, overflow: 'hidden' },
+  blockHeader: { height: 42, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14 },
+  blockTitle: { flex: 1, fontSize: 14, fontWeight: '600' },
+  blockBody: { gap: 10, paddingHorizontal: 14, paddingTop: 2, paddingBottom: 14 },
+  listTitle: { paddingHorizontal: 24, paddingBottom: 6, fontSize: 13, fontWeight: '500' },
   toggleMobile: { height: 44 },
   toggleText: { fontSize: 13, fontWeight: '500' },
-  extra: { fontSize: 16, lineHeight: 25, marginTop: 10 },
-  grammar: { gap: 6 },
-  rule: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 6 },
+  extra: { fontSize: 15, lineHeight: 24 },
+  rule: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
   ruleMobile: { minHeight: 44 },
-  ruleLevel: { width: 22, fontSize: 13, fontWeight: '500' },
-  ruleTitle: { flexShrink: 1, fontSize: 14, lineHeight: 20 },
+  ruleLevel: { fontSize: 13, fontWeight: '600' },
+  ruleTitle: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20 },
   card: { padding: 10, gap: 4 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   cardTerm: { flexShrink: 1, fontSize: 17, fontWeight: '600' },

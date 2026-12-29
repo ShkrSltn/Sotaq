@@ -25,6 +25,7 @@ import {
     measureAnchor,
 } from "@/components/anchored-popover";
 import { AppIcon } from "@/components/app-icon";
+import { PageIcon } from "@/components/look/page-icon";
 import { DragTrashZone } from "@/components/drag-trash-zone";
 import { KeyboardAvoidingModalView } from "@/components/keyboard-avoiding-modal-view";
 import { RipplePressable } from "@/components/ripple-pressable";
@@ -1127,14 +1128,14 @@ export function CalendarWorkspace() {
                         },
                       ])}
                     >
-                      <AppIcon
-                        name={
+                      <PageIcon
+                        icon={
                           boardFilter === "all"
                             ? "kanban"
                             : (allBoards.find((b) => b.id === boardFilter)
                                 ?.icon ?? "kanban")
                         }
-                        size="xs"
+                        size={14}
                         color={
                           boardFilter !== "all" || filterMenuOpen
                             ? colors.text
@@ -2010,7 +2011,7 @@ export function CalendarWorkspace() {
                         { color: colors.text },
                       ]}
                     >
-                      {t("Входящие")}
+                      {t("Задачи без даты")}
                     </Text>
                     <View
                       style={[
@@ -2065,7 +2066,7 @@ export function CalendarWorkspace() {
                     value={unscheduledDraft}
                     onChangeText={setUnscheduledDraft}
                     onSubmitEditing={handleUnscheduledQuickAdd}
-                    placeholder={t("Без даты…")}
+                    placeholder={t("Добавить задачу…")}
                     placeholderTextColor={colors.muted}
                     style={[styles.inboxQuickInput, { color: colors.text }]}
                   />
@@ -2204,7 +2205,7 @@ export function CalendarWorkspace() {
                     active ? { backgroundColor: colors.surfaceActive } : null,
                   ])}
                 >
-                  <AppIcon name={board.icon} size={12} color={colors.muted} />
+                  <PageIcon icon={board.icon} fallback="kanban" size={13} color={colors.muted} />
                   <Text
                     style={[styles.menuRowText, { color: colors.text }]}
                     numberOfLines={1}
@@ -2377,7 +2378,7 @@ export function CalendarWorkspace() {
                 ]}
               >
                 <Text style={[styles.mobileSheetTitle, { color: colors.text }]}>
-                  {t("Входящие ({n})", { n: inboxCount })}
+                  {t("Без даты ({n})", { n: inboxCount })}
                 </Text>
                 <RipplePressable
                   onPress={() => setMobileInboxOpen(false)}

@@ -1,4 +1,3 @@
-import type { IconName } from '@/components/app-icon';
 import type { DbHandle } from '@/db/client';
 import { computeHabitStreaks } from '@/features/habits/habits-repository';
 import type { HabitWithStats } from '@/features/habits/types';
@@ -179,7 +178,7 @@ export async function loadHomeDashboard(
       title: h.title,
       description: '',
       color: h.color,
-      icon: h.icon as IconName,
+      icon: h.icon,
       targetPerWeek: 7,
       targetPerDay: 1,
       position: idx,

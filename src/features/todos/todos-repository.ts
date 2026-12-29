@@ -1,9 +1,7 @@
-import type { IconName } from '@/components/app-icon';
 import type { DbHandle } from '@/db/client';
 import {
   type QuickNoteColorKey,
   resolveQuickNoteColor,
-  resolveTodoListIcon,
   type TodoItemRecord,
   type TodoListRecord,
   type TodoPriority,
@@ -13,7 +11,7 @@ import { apiClient } from '@/services/api-client';
 function normalizeList(raw: TodoListRecord): TodoListRecord {
   return {
     ...raw,
-    icon: resolveTodoListIcon(raw.icon),
+    icon: raw.icon || 'list',
   };
 }
 
@@ -45,7 +43,7 @@ export async function createTodoList(
   _db: DbHandle,
   _userId: string,
   title: string,
-  icon: IconName = 'list',
+  icon: string = 'list',
 ): Promise<TodoListRecord> {
   const res = await apiClient.post<{ list: TodoListRecord }>('/todos/lists', {
     title: title.trim(),
@@ -57,7 +55,7 @@ export async function createTodoList(
 export async function updateTodoList(
   _db: DbHandle,
   listId: string,
-  patch: { title?: string; icon?: IconName },
+  patch: { title?: string; icon?: string },
 ): Promise<void> {
   await apiClient.patch(`/todos/lists/${encodeURIComponent(listId)}`, patch);
 }

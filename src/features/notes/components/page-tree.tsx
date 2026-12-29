@@ -6,8 +6,9 @@ import { AppIcon, type IconName } from '@/components/app-icon';
 import { DragTrashZone } from '@/components/drag-trash-zone';
 import { WebDragBox } from '@/components/web-drag-box';
 import { type OpenPageMenu, PageMenu } from '@/features/notes/components/page-menu';
+import { PageIcon } from '@/components/look/page-icon';
 import { useNotebookContext } from '@/features/notes/notebook-context';
-import { type NotePageRecord, resolveNotePageIcon } from '@/features/notes/types';
+import { type NotePageRecord } from '@/features/notes/types';
 import { t, tStored, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
 
@@ -172,7 +173,7 @@ export function PageTree({ scrollRef }: { scrollRef: RefObject<number> }) {
                 onPress={() => openPage(page.id)}
                 onLongPress={isDesktop ? undefined : () => openMenu(key, page.id)}
                 style={styles.main}>
-                <AppIcon name={resolveNotePageIcon(page.icon)} size={isDesktop ? 15 : 18} color={colors.muted} />
+                <PageIcon icon={page.icon} size={isDesktop ? 17 : 20} />
                 <Text numberOfLines={1} style={[styles.title, isDesktop ? null : styles.titleMobile, { color }]}>
                   {tStored(page.title.trim()) || t('Без названия')}
                 </Text>
@@ -305,20 +306,20 @@ const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  top: { padding: 8, paddingBottom: 4 },
+  top: { padding: 8, paddingBottom: 6, gap: 2 },
   bottom: { padding: 8 },
   command: { height: 32, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 9, borderRadius: 6 },
   commandMobile: { height: 46, gap: 13 },
   hint: { fontSize: 12 },
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 8, paddingBottom: 12 },
-  section: { marginBottom: 10 },
-  caption: { fontSize: 12, paddingHorizontal: 9, paddingTop: 8, paddingBottom: 4 },
+  section: { marginBottom: 12, gap: 2 },
+  caption: { fontSize: 12, paddingHorizontal: 9, paddingTop: 10, paddingBottom: 6 },
   rowBox: { position: 'relative', borderRadius: 6 },
-  row: { height: 30, flexDirection: 'row', alignItems: 'center', borderRadius: 6, paddingRight: 3 },
+  row: { height: 32, flexDirection: 'row', alignItems: 'center', borderRadius: 6, paddingRight: 3 },
   rowMobile: { height: 46 },
   dragging: { opacity: 0.4 },
-  chevron: { width: 20, height: 24, alignItems: 'center', justifyContent: 'center' },
+  chevron: { width: 20, height: 26, alignItems: 'center', justifyContent: 'center' },
   chevronMobile: { width: 30, height: 44 },
   main: { flex: 1, minWidth: 0, height: '100%', flexDirection: 'row', alignItems: 'center', gap: 8, ...pointer },
   title: { flex: 1, fontSize: 14 },

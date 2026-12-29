@@ -62,7 +62,7 @@ export function AddBox({
     ? t('Новое слово без перевода')
     : place === 'read'
       ? t('Вставьте текст, чтобы разобрать')
-      : t('Слово или фраза на любом языке');
+      : t('Добавить слово или фразу');
 
   return (
     <View
@@ -71,6 +71,9 @@ export function AddBox({
         isDesktop ? null : styles.boxMobile,
         { backgroundColor: colors.surface, borderColor: focused ? colors.accent : colors.line },
       ]}>
+      <View style={[styles.lead, isDesktop ? null : styles.leadMobile]}>
+        <AppIcon name="plus" size={16} color={focused ? colors.accent : colors.muted} />
+      </View>
       <TextInput
         ref={inputRef}
         multiline
@@ -195,12 +198,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10,
     minHeight: 42,
+    gap: 8,
     paddingLeft: 12,
     paddingRight: 5,
   },
   boxMobile: { minHeight: 48, paddingRight: 2 },
   input: { flex: 1, minWidth: 0, fontSize: 14, lineHeight: 20, paddingVertical: 10, maxHeight: 180, borderWidth: 0 },
   inputMobile: { fontSize: 16, lineHeight: 22, paddingVertical: 12 },
+  /** Stays at the first line while the text grows. */
+  lead: { height: 40, alignSelf: 'flex-start', justifyContent: 'center' },
+  leadMobile: { height: 46 },
   side: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 5 },
   kind: { height: 30, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderRadius: 6 },
   kindText: { fontSize: 13 },

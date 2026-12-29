@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   doublePrecision,
   index,
   integer,
@@ -369,6 +370,24 @@ export const notePages = pgTable(
     deletedAt: text('deleted_at'),
   },
   (table) => [index('idx_note_pages_user_parent').on(table.userId, table.parentId, table.position)],
+);
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
+/** Page covers and icons of pages, boards, lists and habits uploaded by the user, already reduced by the app. */
+export const noteImages = pgTable(
+  'note_images',
+  {
+    /** Random and long: the image is served to anyone who knows it, <img> cannot send a token. */
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    data: bytea('data').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => [index('idx_note_images_user').on(table.userId, table.createdAt)],
 );
 
 export const noteBlocks = pgTable(

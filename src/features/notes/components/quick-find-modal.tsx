@@ -3,9 +3,10 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 
 import { AppIcon } from '@/components/app-icon';
 import { NotebookDialog } from '@/features/notes/components/notebook-dialog';
+import { PageIcon } from '@/components/look/page-icon';
 import { useNotebookContext } from '@/features/notes/notebook-context';
 import { type PageSearchResult, searchNotePages } from '@/features/notes/notes-repository';
-import { type NotePageRecord, resolveNotePageIcon } from '@/features/notes/types';
+import { type NotePageRecord } from '@/features/notes/types';
 import { t, tStored, useLocale } from '@/i18n';
 import { useThemeColors, useViewport } from '@/theme/colors';
 
@@ -166,7 +167,7 @@ export function QuickFindModal({ onClose }: { onClose: () => void }) {
             at,
             () => choose(at),
             <>
-              <AppIcon name={resolveNotePageIcon(page.icon)} size={16} color={colors.muted} />
+              <PageIcon icon={page.icon} size={17} />
               <View style={styles.texts}>
                 <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
                   <Highlighted text={titleOf(page)} query={clean} />

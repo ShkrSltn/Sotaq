@@ -135,7 +135,7 @@ export function Segments<T extends string>({
   onChange,
   label,
 }: {
-  options: readonly { key: T; label: string; count?: number; color?: string }[];
+  options: readonly { key: T; label: string; count?: number; color?: string; dot?: string }[];
   value: T | null;
   onChange: (key: T) => void;
   label: string;
@@ -165,6 +165,7 @@ export function Segments<T extends string>({
                   ? { backgroundColor: colors.surfaceSubtle }
                   : null,
             ]}>
+            {option.dot ? <View style={[styles.dot, { backgroundColor: option.dot }]} /> : null}
             <Text style={[styles.segmentLabel, { color: active ? colors.text : colors.muted }]}>
               {option.label}
               {option.count !== undefined ? (
@@ -337,7 +338,7 @@ const styles = StyleSheet.create({
   textButtonMobile: { height: 44, paddingHorizontal: 16 },
   textButtonLabel: { fontSize: 13, fontWeight: '500' },
   segments: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  segment: { height: 28, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 6 },
+  segment: { height: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10, borderRadius: 6 },
   segmentMobile: { height: 44 },
   segmentLabel: { fontSize: 13, fontWeight: '500' },
   dot: { width: 7, height: 7, borderRadius: 4 },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -12,14 +12,15 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon, type IconName } from '@/components/app-icon';
+import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
+import { IconField } from '@/components/look/icon-field';
 import { RipplePressable } from '@/components/ripple-pressable';
 import {
   HABIT_COLORS,
-  HABIT_ICONS,
   type HabitWithStats,
 } from '@/features/habits/types';
+import { useAutoFocus } from '@/hooks/use-auto-focus';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
@@ -36,7 +37,7 @@ type Props = {
     title: string;
     description: string;
     color: string;
-    icon: IconName;
+    icon: string;
     targetPerWeek: number;
     targetPerDay: number;
   }) => Promise<void>;
@@ -75,24 +76,14 @@ function HabitDialogContent({
   const [color, setColor] = useState(
     mode === 'edit' && habit ? habit.color : defaultColor ?? HABIT_COLORS[0],
   );
-  const [icon, setIcon] = useState<IconName>(mode === 'edit' && habit ? habit.icon : 'flame');
+  const [icon, setIcon] = useState(mode === 'edit' && habit ? habit.icon : 'flame');
   const [targetPerDay, setTargetPerDay] = useState<number>(
     mode === 'edit' && habit ? Math.max(1, habit.targetPerDay ?? 1) : 1,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') {
-      return;
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const titleInput = useRef<ComponentRef<typeof TextInput>>(null);
+  useAutoFocus(titleInput);
 
   async function handleSubmit() {
     const clean = title.trim();
@@ -166,22 +157,26 @@ function HabitDialogContent({
             ) : null}
 
             <Text style={[styles.label, { color: colors.muted }]}>{t('Название')}</Text>
-            <TextInput
-              autoFocus
-              value={title}
-              onChangeText={setTitle}
-              onSubmitEditing={handleSubmit}
-              placeholder={t('Например: Читать 20 минут')}
-              placeholderTextColor={colors.muted}
-              style={[
-                styles.input,
-                {
-                  color: colors.text,
-                  backgroundColor: colors.surfaceSubtle,
-                  borderColor: colors.line,
-                },
-              ]}
-            />
+            <View style={styles.titleRow}>
+              <IconField icon={icon} standard="flame" color={color} onChange={setIcon} />
+              <TextInput
+                ref={titleInput}
+                value={title}
+                onChangeText={setTitle}
+                onSubmitEditing={handleSubmit}
+                placeholder={t('Например: Читать 20 минут')}
+                placeholderTextColor={colors.muted}
+                style={[
+                  styles.input,
+                  styles.titleInput,
+                  {
+                    color: colors.text,
+                    backgroundColor: colors.surfaceSubtle,
+                    borderColor: colors.line,
+                  },
+                ]}
+              />
+            </View>
 
             <Text style={[styles.label, { color: colors.muted }]}>{t('Описание')}</Text>
             <TextInput
@@ -273,27 +268,6 @@ function HabitDialogContent({
                       },
                     ])}>
                     {active ? <AppIcon name="check" size="xs" color="#FFFFFF" /> : null}
-                  </RipplePressable>
-                );
-              })}
-            </View>
-
-            <Text style={[styles.label, { color: colors.muted }]}>{t('Иконка')}</Text>
-            <View style={styles.paletteRow}>
-              {HABIT_ICONS.map((ic) => {
-                const active = icon === ic;
-                return (
-                  <RipplePressable
-                    key={ic}
-                    onPress={() => setIcon(ic)}
-                    style={StyleSheet.flatten([
-                      styles.iconTile,
-                      {
-                        backgroundColor: active ? colors.surfaceActive : colors.surfaceSubtle,
-                        borderColor: active ? colors.text : colors.line,
-                      },
-                    ])}>
-                    <AppIcon name={ic} size="sm" color={active ? color : colors.muted} />
                   </RipplePressable>
                 );
               })}
@@ -469,6 +443,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
+  titleRow: { flexDirection: 'row', gap: 8 },
+  titleInput: { flex: 1, minWidth: 0 },
   descInput: {
     minHeight: 72,
     lineHeight: 20,
@@ -539,14 +515,6 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconTile: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },

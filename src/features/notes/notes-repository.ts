@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 
-import type { NotePageRecord, PageCoverKey, TrashedPageRecord } from '@/features/notes/types';
+import type { NotePageRecord, TrashedPageRecord } from '@/features/notes/types';
 import { apiClient } from '@/services/api-client';
 
 export type PageContent = { title: string; content: JSONContent; revision: number };
@@ -9,7 +9,7 @@ export type PagePatch = {
   title?: string;
   icon?: string;
   isFavorite?: boolean;
-  coverColor?: PageCoverKey | null;
+  coverColor?: string | null;
   fullWidth?: boolean;
 };
 

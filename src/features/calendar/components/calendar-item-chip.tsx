@@ -7,6 +7,7 @@ import {
   measureAnchor,
 } from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
+import { PageIcon } from '@/components/look/page-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { WebDragBox, type WebDomDragEvent } from '@/components/web-drag-box';
 import {
@@ -127,9 +128,10 @@ export function CalendarItemChip({
             </Pressable>
           ) : (
             <View style={styles.kanbanIconWrap}>
-              <AppIcon
-                name={item.isDone ? 'checkCircle' : item.boardIcon ?? 'kanban'}
-                size={12}
+              <PageIcon
+                icon={item.isDone ? 'checkCircle' : item.boardIcon ?? 'kanban'}
+                fallback="kanban"
+                size={13}
                 color={item.isDone ? colors.success : item.projectColor ?? colors.muted}
               />
             </View>
@@ -192,7 +194,7 @@ export function CalendarItemChip({
                 {item.listName ? (
                   <View style={styles.listMetaInline}>
                     {item.listIcon ? (
-                      <AppIcon name={item.listIcon} size={10} color={colors.muted} />
+                      <PageIcon icon={item.listIcon} fallback="kanban" size={12} color={colors.muted} />
                     ) : null}
                     <Text style={[styles.badgeText, { color: colors.muted }]} numberOfLines={1}>
                       {item.listName}

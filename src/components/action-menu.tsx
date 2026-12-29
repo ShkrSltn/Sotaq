@@ -10,6 +10,8 @@ export type MenuAction = {
   key: string;
   label: string;
   icon: IconName;
+  /** Drawn instead of `icon`. */
+  image?: ReactNode;
   filled?: boolean;
   checked?: boolean;
   danger?: boolean;
@@ -20,11 +22,15 @@ export type MenuAction = {
 export function MenuSurface({
   anchor,
   height,
+  width = 248,
+  align = anchor.x > 600 ? 'right' : 'left',
   onClose,
   children,
 }: {
   anchor: AnchorRect;
   height: number;
+  width?: number;
+  align?: 'left' | 'right';
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -37,9 +43,9 @@ export function MenuSurface({
       <AnchoredPopover
         visible
         anchor={anchor}
-        width={248}
+        width={width}
         estimatedHeight={height}
-        align={anchor.x > 600 ? 'right' : 'left'}
+        align={align}
         colors={colors}
         onClose={onClose}>
         {children}
@@ -102,12 +108,14 @@ export function MenuList({ items }: { items: MenuAction[] }) {
             isDesktop ? null : styles.itemMobile,
             hovered || focused ? { backgroundColor: colors.surfaceActive } : null,
           ]}>
-          <AppIcon
-            name={item.icon}
-            size={16}
-            color={item.danger ? colors.danger : colors.muted}
-            fill={item.filled ? colors.muted : 'none'}
-          />
+          {item.image ?? (
+            <AppIcon
+              name={item.icon}
+              size={16}
+              color={item.danger ? colors.danger : colors.muted}
+              fill={item.filled ? colors.muted : 'none'}
+            />
+          )}
           <Text
             numberOfLines={1}
             style={[

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { PageIcon } from '@/components/look/page-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import type { HabitWithStats } from '@/features/habits/types';
 import type { ThemeColors } from '@/theme/colors';
@@ -138,7 +139,7 @@ export function HabitTodayList({
                     ) : null}
                   </View>
 
-                  <AppIcon name={habit.icon} size="sm" color={habit.color} />
+                  <PageIcon icon={habit.icon} fallback="flame" size={16} color={habit.color} />
 
                   <View style={styles.habitTextCol}>
                     <Text

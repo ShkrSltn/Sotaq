@@ -113,7 +113,7 @@ const LiveCountdownPill = memo(function LiveCountdownPill({
       ? t("До старта {year}", { year })
       : yearStatus === "past"
         ? t("{year} завершён", { year })
-        : t("У тебя осталось");
+        : t("До конца года осталось");
 
   return (
     <View
@@ -306,7 +306,7 @@ export function YearChronometer({
               onPress={() => setOverrideNight(!isNight)}
               style={({ hovered }: { hovered?: boolean }) => [
                 styles.skyToggle,
-                hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+                { backgroundColor: hovered ? colors.surfaceActive : colors.surfaceSubtle },
               ]}
             >
               <Text style={[styles.skyToggleText, { color: colors.muted }]}>
@@ -499,6 +499,20 @@ export function YearChronometer({
         >
           {t("Янв")}
         </Text>
+        <View style={styles.legend}>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendLine, { backgroundColor: celestialStroke }]} />
+            <Text style={[styles.endpoint, { color: colors.muted }]}>
+              {t("Год прошёл на {n}%", { n: Math.round(elapsedPercent) })}
+            </Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendLine, { backgroundColor: goalColor }]} />
+            <Text style={[styles.endpoint, { color: colors.muted }]}>
+              {t("Цели выполнены на {n}%", { n: Math.round(goalsProgressPercent) })}
+            </Text>
+          </View>
+        </View>
         <Text
           style={[styles.endpoint, { color: withAlpha(colors.muted, 0.72) }]}
         >
@@ -630,6 +644,16 @@ const styles = StyleSheet.create({
     marginTop: -4,
     zIndex: 2,
   },
+  legend: {
+    flexShrink: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "center",
+    columnGap: 16,
+  },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 7 },
+  legendLine: { width: 14, height: 3, borderRadius: 2 },
   endpoint: {
     fontSize: 12,
     fontWeight: "500",

@@ -16,6 +16,7 @@ import { useIsClient } from '@/hooks/use-is-client';
 import { hydrateLocale, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
 import { applyWebGlobalStyles } from '@/theme/web-global-styles';
+import { watchIconHints } from '@/theme/web-icon-hints';
 
 export const unstable_settings = {
   initialRouteName: 'index',
@@ -154,6 +155,7 @@ export default function RootLayout() {
   useEffect(() => {
     applyWebGlobalStyles(colors);
   }, [colors]);
+  useEffect(watchIconHints, []);
 
   return (
     <GestureHandlerRootView style={[styles.screen, { backgroundColor: colors.background }]}>

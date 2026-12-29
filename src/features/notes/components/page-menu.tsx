@@ -1,29 +1,25 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import type { AnchorRect } from '@/components/anchored-popover';
-import { AppIcon } from '@/components/app-icon';
 import {
   type MenuAction,
   MenuList,
   MenuSurface,
 } from '@/components/action-menu';
+import { COVER_PICKER_WIDTH, CoverPicker } from '@/components/look/cover-picker';
+import { ICON_PICKER_WIDTH, IconPicker } from '@/components/look/icon-picker';
+import { PageIcon } from '@/components/look/page-icon';
 import { useNotebookContext } from '@/features/notes/notebook-context';
 import {
   collectSubtree,
   type NotePageRecord,
-  PAGE_COVERS,
-  PAGE_ICONS,
-  type PageCoverKey,
-  resolveNotePageIcon,
 } from '@/features/notes/types';
 import { t, tStored } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
 
 export type PageMenuView = 'main' | 'move' | 'icon' | 'cover';
 export type OpenPageMenu = { pageId: string; anchor: AnchorRect; view?: PageMenuView };
-
-const COVER_KEYS = Object.keys(PAGE_COVERS) as PageCoverKey[];
 
 type Props = {
   menu: OpenPageMenu | null;
@@ -64,6 +60,7 @@ function PageMenuContent({
     ...(place === 'list'
       ? [
           { key: 'rename', label: t('Переименовать'), icon: 'edit' as const, onPress: run(() => onRename?.(page)) },
+          { key: 'icon', label: t('Иконка'), icon: 'smile' as const, onPress: () => setView('icon') },
           {
             key: 'favorite',
             label: page.isFavorite ? t('Убрать из избранного') : t('В избранное'),
@@ -106,7 +103,8 @@ function PageMenuContent({
       .map((target) => ({
         key: target.id,
         label: tStored(target.title.trim()) || t('Без названия'),
-        icon: resolveNotePageIcon(target.icon),
+        icon: 'notes' as const,
+        image: <PageIcon icon={target.icon} size={16} />,
         onPress: run(() => movePage(page.id, target.id)),
       })),
   ];
@@ -124,71 +122,23 @@ function PageMenuContent({
     );
   }
 
-  const icon = resolveNotePageIcon(page.icon);
-  const isSet = view === 'icon' ? icon !== 'notes' : page.coverColor !== null;
+  if (view === 'icon') {
+    return (
+      <MenuSurface anchor={menu.anchor} height={430} width={ICON_PICKER_WIDTH} align="left" onClose={onClose}>
+        <IconPicker icon={page.icon} onPick={(icon) => run(() => updatePage(page.id, { icon }))()} />
+      </MenuSurface>
+    );
+  }
   return (
-    <MenuSurface anchor={menu.anchor} height={210} onClose={onClose}>
-      <View style={styles.grid}>
-        {view === 'icon'
-          ? PAGE_ICONS.filter((name) => name !== 'notes').map((name) => (
-              <Pressable
-                key={name}
-                role="button"
-                aria-label={name}
-                onPress={run(() => updatePage(page.id, { icon: name }))}
-                style={({ hovered }: { hovered?: boolean }) => [
-                  styles.icon,
-                  isDesktop ? null : styles.iconMobile,
-                  hovered || name === icon ? { backgroundColor: colors.surfaceActive } : null,
-                ]}>
-                <AppIcon name={name} size={18} color={name === icon ? colors.accent : colors.text} />
-              </Pressable>
-            ))
-          : COVER_KEYS.map((key) => (
-              <Pressable
-                key={key}
-                role="button"
-                aria-label={t(PAGE_COVERS[key].label)}
-                onPress={run(() => updatePage(page.id, { coverColor: key }))}
-                style={[
-                  styles.cover,
-                  {
-                    backgroundColor: PAGE_COVERS[key].dark,
-                    borderColor: page.coverColor === key ? colors.accent : colors.line,
-                  },
-                ]}>
-                <Text style={[styles.coverLabel, { color: colors.text }]}>{t(PAGE_COVERS[key].label)}</Text>
-              </Pressable>
-            ))}
-      </View>
-      {isSet ? (
-        <MenuList
-          items={[
-            {
-              key: 'none',
-              label: view === 'icon' ? t('Убрать иконку') : t('Убрать обложку'),
-              icon: 'close',
-              onPress: run(() => updatePage(page.id, view === 'icon' ? { icon: 'notes' } : { coverColor: null })),
-            },
-          ]}
-        />
-      ) : null}
+    <MenuSurface anchor={menu.anchor} height={366} width={COVER_PICKER_WIDTH} onClose={onClose}>
+      <CoverPicker
+        cover={page.coverColor}
+        onPick={(coverColor) => run(() => updatePage(page.id, { coverColor }))()}
+      />
     </MenuSurface>
   );
 }
 
 const styles = StyleSheet.create({
   empty: { padding: 12, fontSize: 14 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4 },
-  icon: { width: 34, height: 34, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  iconMobile: { width: 46, height: 46 },
-  cover: {
-    width: '48%',
-    height: 40,
-    borderRadius: 6,
-    borderWidth: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  coverLabel: { fontSize: 13 },
 });

@@ -7,7 +7,7 @@ export type HabitRecord = {
   title: string;
   description: string;
   color: string;
-  icon: IconName;
+  icon: string;
   targetPerWeek: number;
   targetPerDay: number;
   position: number;
@@ -55,17 +55,6 @@ export const HABIT_COLORS = [
   '#EC4899',
   '#14B8A6',
 ] as const;
-
-export const HABIT_ICONS: readonly IconName[] = [
-  'flame',
-  'checkCircle',
-  'star',
-  'sun',
-  'study',
-  'language',
-  'timer',
-  'sparkles',
-];
 
 export type HabitMapStyle = 'voronoi' | 'crystal' | 'grid';
 

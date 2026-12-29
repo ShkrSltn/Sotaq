@@ -242,26 +242,19 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
               ? styles.hiddenSlot
               : null,
           ]}>
-          <View style={styles.styleToggle}>
+          <View style={[styles.styleToggle, { backgroundColor: colors.surface, borderColor: colors.line }]}>
             <Pressable
               onPress={() => focus.setTimerStyle('countdown')}
               style={({ hovered }: { hovered?: boolean }) => [
                 styles.styleToggleBtn,
-                hovered && focus.timerStyle !== 'countdown'
-                  ? { backgroundColor: withAlpha(colors.text, 0.05) }
-                  : null,
+                focus.timerStyle === 'countdown'
+                  ? { backgroundColor: colors.surfaceActive }
+                  : hovered
+                    ? { backgroundColor: colors.surfaceSubtle }
+                    : null,
               ]}>
               {({ hovered }: { hovered?: boolean }) => (
                 <>
-                  <View
-                    style={[
-                      styles.styleDot,
-                      {
-                        backgroundColor:
-                          focus.timerStyle === 'countdown' ? accentColor : 'transparent',
-                      },
-                    ]}
-                  />
                   <Text
                     style={[
                       styles.styleToggleText,
@@ -272,33 +265,24 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
                             : colors.muted,
                       },
                     ]}>
-                    {t('Таймер')}
+                    {t('По таймеру')}
                   </Text>
                 </>
               )}
             </Pressable>
 
-            <View style={[styles.styleDivider, { backgroundColor: colors.line }]} />
-
             <Pressable
               onPress={() => focus.setTimerStyle('flowtime')}
               style={({ hovered }: { hovered?: boolean }) => [
                 styles.styleToggleBtn,
-                hovered && focus.timerStyle !== 'flowtime'
-                  ? { backgroundColor: withAlpha(colors.text, 0.05) }
-                  : null,
+                focus.timerStyle === 'flowtime'
+                  ? { backgroundColor: colors.surfaceActive }
+                  : hovered
+                    ? { backgroundColor: colors.surfaceSubtle }
+                    : null,
               ]}>
               {({ hovered }: { hovered?: boolean }) => (
                 <>
-                  <View
-                    style={[
-                      styles.styleDot,
-                      {
-                        backgroundColor:
-                          focus.timerStyle === 'flowtime' ? accentColor : 'transparent',
-                      },
-                    ]}
-                  />
                   <Text
                     style={[
                       styles.styleToggleText,
@@ -309,7 +293,7 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
                             : colors.muted,
                       },
                     ]}>
-                    {t('Поток')}
+                    {t('Поток без ограничения')}
                   </Text>
                 </>
               )}
@@ -615,6 +599,9 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
                 />
               );
             })}
+            <Text style={[styles.cycleText, { color: colors.muted }]}>
+              {t('{n} из 4 сессий до долгого отдыха', { n: focus.completedInCycle })}
+            </Text>
           </View>
 
           {/* Abandon confirmation (only if trying to quit mid-session) */}
@@ -831,25 +818,19 @@ const styles = StyleSheet.create({
   styleToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 2,
+    padding: 3,
+    borderWidth: 1,
+    borderRadius: 9,
   },
   styleToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
-  },
-  styleDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-  },
-  styleDivider: {
-    width: 1,
-    height: 11,
   },
   styleToggleText: {
     fontSize: 12,
@@ -1029,6 +1010,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
+  cycleText: { marginLeft: 4, fontSize: 13 },
   cycleDot: {
     width: 7,
     height: 7,

@@ -15,11 +15,14 @@ import {
   CONTROLLABLE_FEATURE_KEYS,
   type ControllableFeatureKey,
 } from '@/features/auth/types';
+import { FocusHeaderActions } from '@/features/focus/components/focus-header-actions';
 import {
   FocusAbandonGuardModal,
   FocusMobileTrigger,
   FocusSidebarWidget,
 } from '@/features/focus/components/focus-widget';
+import { QuietFade } from '@/features/focus/components/quiet-fade';
+import { useFocusQuietBlock, wakeFocusQuiet } from '@/features/focus/focus-quiet';
 import {
   type FeatureDefinition,
   findFeatureByPathname,
@@ -62,6 +65,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     key: ControllableFeatureKey;
     position: 'before' | 'after';
   } | null>(null);
+
+  useFocusQuietBlock(sectionsOpen || pagesModalOpen);
 
   const controllableSet = new Set<string>(CONTROLLABLE_FEATURE_KEYS);
 
@@ -182,7 +187,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             paddingBottom: insets.bottom,
           },
         ]}>
-        <View
+        <QuietFade
           style={[
             styles.sidebar,
             sidebarCollapsed ? styles.sidebarCollapsed : null,
@@ -435,7 +440,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </View>
             )}
           </View>
-        </View>
+        </QuietFade>
 
         <View style={styles.desktopMain}>{children}</View>
         <FocusAbandonGuardModal />
@@ -448,12 +453,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <View
+      onTouchEnd={Platform.OS === 'web' ? undefined : wakeFocusQuiet}
       style={[
         styles.mobileRoot,
         { backgroundColor: colors.background },
         applyMobileKeyboardPadding ? { paddingBottom: keyboard.height } : null,
       ]}>
-      <View
+      <QuietFade
         style={[
           styles.mobileHeader,
           {
@@ -480,14 +486,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </View>
 
         <View style={styles.mobileHeaderRight}>
-          {canAccess('focus') ? <FocusMobileTrigger /> : null}
+          {currentFeature?.key === 'focus' ? (
+            <FocusHeaderActions />
+          ) : canAccess('focus') ? (
+            <FocusMobileTrigger />
+          ) : null}
         </View>
-      </View>
+      </QuietFade>
 
       <View style={styles.mobileContent}>{children}</View>
 
       {!keyboard.isVisible ? (
-        <View
+        <QuietFade
           style={[
             styles.mobileTabBar,
             {
@@ -532,7 +542,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t('Разделы')}
           </Text>
         </RipplePressable>
-      </View>
+      </QuietFade>
       ) : null}
 
       <MobileSectionsSheet

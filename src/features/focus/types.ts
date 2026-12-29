@@ -3,6 +3,15 @@ import { t } from '@/i18n';
 
 export type FocusMode = 'focus' | 'short_break' | 'long_break';
 
+/** What the user picks on the page. Flow is a focus session without a time limit. */
+export type FocusStage = 'focus' | 'flow' | 'break';
+
+export const FOCUS_STAGES: readonly { key: FocusStage; label: string }[] = [
+  { key: 'focus', label: 'Фокус' },
+  { key: 'flow', label: 'Поток' },
+  { key: 'break', label: 'Перерыв' },
+];
+
 export type FocusLinkTarget = {
   type: 'todo' | 'kanban_card';
   id: string;
@@ -203,15 +212,6 @@ export type FocusStats = {
   weekMinutes: number;
   weekSessions: number;
   recentSessions: FocusSessionRecord[];
-};
-
-export const FOCUS_MODE_META: Record<
-  FocusMode,
-  { label: string; shortLabel: string; defaultMinutes: number }
-> = {
-  focus: { label: 'Фокус', shortLabel: 'Фокус', defaultMinutes: 25 },
-  short_break: { label: 'Короткий перерыв', shortLabel: 'Перерыв', defaultMinutes: 5 },
-  long_break: { label: 'Длинный перерыв', shortLabel: 'Отдых', defaultMinutes: 15 },
 };
 
 export const FOCUS_DURATION_PRESETS = [15, 25, 45, 50] as const;

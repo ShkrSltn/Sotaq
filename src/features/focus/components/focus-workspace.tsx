@@ -1,12 +1,8 @@
-import { type ComponentRef, useRef, useState } from 'react';
+import { type Href, router, useGlobalSearchParams, useLocalSearchParams, usePathname } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import {
-  AnchoredPopover,
-  type AnchorRect,
-  measureAnchor,
-} from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
 import { RipplePressable } from '@/components/ripple-pressable';
 import {
@@ -15,21 +11,23 @@ import {
   FocusHeatmapCard,
   ProductivityBreakdownCard,
 } from '@/features/focus/components/focus-charts';
+import { FocusHeaderActions } from '@/features/focus/components/focus-header-actions';
 import { FocusStudioStage } from '@/features/focus/components/focus-studio-stage';
 import { TaskPickerModal } from '@/features/focus/components/focus-widget';
+import { QuietFade } from '@/features/focus/components/quiet-fade';
 import { useFocus } from '@/features/focus/focus-context';
 import {
-  FOCUS_GOAL_PRESETS,
   type FocusSessionRecord,
   formatDurationCompact,
 } from '@/features/focus/types';
 import { type ThemeColors, useThemeColors, useViewport } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
-const SHORT_BREAK_PRESETS = [3, 5, 10] as const;
-const LONG_BREAK_PRESETS = [10, 15, 20, 30] as const;
+const VIEWS = [
+  { key: 'stats', label: 'Статистика' },
+  { key: 'history', label: 'История' },
+] as const;
 
-type FocusSectionTab = 'timer' | 'stats' | 'history';
 type HistoryFilter = 'all' | 'completed' | 'abandoned';
 
 function resolveStateColor(
@@ -74,13 +72,15 @@ export function FocusWorkspace() {
   const focus = useFocus();
   const { analytics } = focus;
 
-  const [activeTab, setActiveTab] = useState<FocusSectionTab>('timer');
-  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsAnchor, setSettingsAnchor] = useState<AnchorRect | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const params = useLocalSearchParams<{ view?: string }>();
+  const view = VIEWS.find((item) => item.key === params.view)?.key ?? null;
+  // Statistics open above the timer, which stays mounted underneath
+  const pathname = usePathname();
+  const { view: topView } = useGlobalSearchParams<{ view?: string }>();
+  const isTimerOnTop = pathname === '/focus' && !topView;
 
-  const settingsBtnRef = useRef<ComponentRef<typeof View>>(null);
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const stateColor = resolveStateColor(analytics.stateMeta.tone, colors);
   const stateBg = resolveStateBg(analytics.stateMeta.tone, colors);
@@ -478,313 +478,78 @@ export function FocusWorkspace() {
     </View>
   );
 
-  const sectionTabs: readonly { key: FocusSectionTab; label: string; badge?: number }[] = [
-    { key: 'timer', label: t('Таймер') },
-    { key: 'stats', label: t('Статистика') },
-    {
-      key: 'history',
-      label: t('История'),
-      badge: analytics.recentSessions.length > 0 ? analytics.recentSessions.length : undefined,
-    },
-  ];
+  if (!view) {
+    return (
+      <View style={[styles.screen, isDesktop ? styles.timerDesktop : styles.timerMobile]}>
+        {isDesktop ? (
+          <QuietFade style={styles.header}>
+            <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Фокус')}</Text>
+            <FocusHeaderActions />
+          </QuietFade>
+        ) : null}
+        <FocusStudioStage
+          colors={colors}
+          isDesktop={isDesktop}
+          allowQuiet={isTimerOnTop && !pickerOpen}
+          onOpenTaskPicker={() => setPickerOpen(true)}
+        />
+        <TaskPickerModal
+          visible={pickerOpen}
+          selectedId={focus.linkedTarget?.id ?? null}
+          onSelect={focus.linkTarget}
+          onClose={() => setPickerOpen(false)}
+        />
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.screen}>
-      {/* Mobile Pinned Segmented Tabs */}
-      {!isDesktop ? (
-        <View style={[styles.mobileTabsBar, { borderBottomColor: colors.line }]}>
-          <View style={[styles.mobileTabsTrack, { backgroundColor: colors.surfaceSubtle }]}>
-            {sectionTabs.map((tab) => {
-              const active = activeTab === tab.key;
-              return (
-                <RipplePressable
-                  key={tab.key}
-                  onPress={() => setActiveTab(tab.key)}
-                  style={StyleSheet.flatten([
-                    styles.mobileTabBtn,
-                    active ? { backgroundColor: colors.surface } : null,
-                  ])}>
-                  <Text
-                    style={[
-                      styles.mobileTabText,
-                      { color: active ? colors.text : colors.muted },
-                    ]}>
-                    {t(tab.label)}
-                  </Text>
-                </RipplePressable>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
-
-      {!isDesktop && activeTab === 'timer' ? (
-        <View style={styles.mobileTimerStageHost}>
-          <FocusStudioStage
-            colors={colors}
-            isDesktop={false}
-            onOpenTaskPicker={() => setPickerOpen(true)}
-          />
-        </View>
-      ) : (
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          activeTab === 'timer' ? styles.contentTimerFull : null,
-          isDesktop ? styles.contentDesktop : styles.contentMobile,
-        ]}>
-        <View style={[styles.inner, activeTab === 'timer' ? styles.innerTimerFull : null]}>
-          {/* Desktop Header + Unified Section Tabs */}
-          {isDesktop ? (
-            <View style={styles.desktopHeader}>
-              <View>
-                <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Фокус')}</Text>
-              </View>
-
-              <View style={styles.desktopHeaderRight}>
-                <View
-                  style={[
-                    styles.desktopTabsTrack,
-                    { backgroundColor: colors.surface, borderColor: colors.line },
-                  ]}>
-                  {sectionTabs.map((tab) => {
-                    const active = activeTab === tab.key;
-                    return (
-                      <RipplePressable
-                        key={tab.key}
-                        onPress={() => setActiveTab(tab.key)}
-                        style={StyleSheet.flatten([
-                          styles.desktopTabBtn,
-                          active ? { backgroundColor: colors.surfaceActive } : null,
-                        ])}>
-                        <Text
-                          style={[
-                            styles.desktopTabText,
-                            { color: active ? colors.text : colors.muted },
-                          ]}>
-                          {t(tab.label)}
-                        </Text>
-                        {tab.badge !== undefined ? (
-                          <Text style={[styles.desktopTabCount, { color: colors.muted }]}>
-                            {tab.badge}
-                          </Text>
-                        ) : null}
-                      </RipplePressable>
-                    );
-                  })}
-                </View>
-
-                <View ref={settingsBtnRef} collapsable={false}>
-                  <RipplePressable
-                    accessibilityLabel={t('Настройки фокуса')}
-                    onPress={() => {
-                      measureAnchor(settingsBtnRef.current, (rect) => {
-                        setSettingsAnchor(rect);
-                        setSettingsOpen(true);
-                      });
-                    }}
-                    style={StyleSheet.flatten([
-                      styles.headerSettingsBtn,
-                      { backgroundColor: colors.surface, borderColor: colors.line },
-                    ])}>
-                    <AppIcon name="more" size="sm" color={colors.muted} />
-                  </RipplePressable>
-                </View>
-              </View>
-            </View>
-          ) : null}
-
-          {activeTab === 'timer' ? (
-            <FocusStudioStage
-              colors={colors}
-              isDesktop={isDesktop}
-              onOpenTaskPicker={() => setPickerOpen(true)}
-            />
-          ) : activeTab === 'stats' ? (
-            <View style={styles.statsStack}>
-              {disciplineCard}
-              {chartsBlock}
-            </View>
-          ) : (
-            <View style={isDesktop ? styles.historyDesktopWrap : undefined}>{historyBlock}</View>
-          )}
-        </View>
-      </ScrollView>
-      )}
-
-      <AnchoredPopover
-        visible={settingsOpen}
-        anchor={settingsAnchor}
-        width={304}
-        estimatedHeight={276}
-        align="right"
-        colors={colors}
-        onClose={() => setSettingsOpen(false)}>
-        <View style={styles.settingsPopover}>
-          <View style={styles.settingBlock}>
-            <Text style={[styles.settingLabel, { color: colors.muted }]}>{t('Дневная цель фокуса')}</Text>
-            <View style={styles.chipRow}>
-              {FOCUS_GOAL_PRESETS.map((mins) => {
-                const active = focus.settings.dailyGoalMinutes === mins;
-                return (
-                  <RipplePressable
-                    key={mins}
-                    onPress={() => focus.updateSettings({ dailyGoalMinutes: mins })}
-                    style={StyleSheet.flatten([
-                      styles.settingChip,
-                      {
-                        backgroundColor: active ? colors.accent : colors.surfaceSubtle,
-                        borderColor: active ? colors.accent : colors.line,
-                      },
-                    ])}>
-                    <Text
-                      style={[
-                        styles.settingChipText,
-                        { color: active ? colors.accentText : colors.text },
-                      ]}>
-                      {t('{n}м', { n: mins })}
-                    </Text>
-                  </RipplePressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={styles.settingBlock}>
-            <Text style={[styles.settingLabel, { color: colors.muted }]}>{t('Короткий перерыв')}</Text>
-            <View style={styles.chipRow}>
-              {SHORT_BREAK_PRESETS.map((mins) => {
-                const active = focus.settings.shortBreakMinutes === mins;
-                return (
-                  <RipplePressable
-                    key={mins}
-                    onPress={() => focus.updateSettings({ shortBreakMinutes: mins })}
-                    style={StyleSheet.flatten([
-                      styles.settingChip,
-                      {
-                        backgroundColor: active ? colors.accent : colors.surfaceSubtle,
-                        borderColor: active ? colors.accent : colors.line,
-                      },
-                    ])}>
-                    <Text
-                      style={[
-                        styles.settingChipText,
-                        { color: active ? colors.accentText : colors.text },
-                      ]}>
-                      {t('{n}м', { n: mins })}
-                    </Text>
-                  </RipplePressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={styles.settingBlock}>
-            <Text style={[styles.settingLabel, { color: colors.muted }]}>{t('Длинный отдых')}</Text>
-            <View style={styles.chipRow}>
-              {LONG_BREAK_PRESETS.map((mins) => {
-                const active = focus.settings.longBreakMinutes === mins;
-                return (
-                  <RipplePressable
-                    key={mins}
-                    onPress={() => focus.updateSettings({ longBreakMinutes: mins })}
-                    style={StyleSheet.flatten([
-                      styles.settingChip,
-                      {
-                        backgroundColor: active ? colors.accent : colors.surfaceSubtle,
-                        borderColor: active ? colors.accent : colors.line,
-                      },
-                    ])}>
-                    <Text
-                      style={[
-                        styles.settingChipText,
-                        { color: active ? colors.accentText : colors.text },
-                      ]}>
-                      {t('{n}м', { n: mins })}
-                    </Text>
-                  </RipplePressable>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={[styles.toggleRow, { borderTopColor: colors.line, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth }]}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={isDesktop ? styles.contentDesktop : styles.contentMobile}>
+      <View style={styles.inner}>
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
             <RipplePressable
+              accessibilityRole="button"
+              accessibilityLabel={t('Назад к таймеру')}
               onPress={() =>
-                focus.updateSettings({ soundEnabled: !focus.settings.soundEnabled })
+                router.canGoBack() ? router.back() : router.replace('/focus' as Href)
               }
-              style={StyleSheet.flatten([
-                styles.togglePill,
-                {
-                  backgroundColor: focus.settings.soundEnabled
-                    ? colors.surfaceActive
-                    : colors.surfaceSubtle,
-                  borderColor: focus.settings.soundEnabled ? colors.text : colors.line,
-                },
-              ])}>
-              <AppIcon
-                name={focus.settings.soundEnabled ? 'volume' : 'volumeOff'}
-                size="xs"
-                color={colors.text}
-              />
-              <Text style={[styles.togglePillText, { color: colors.text }]}>
-                {t('Звук {state}', {
-                  state: focus.settings.soundEnabled ? t('вкл') : t('выкл'),
-                })}
-              </Text>
+              style={styles.backBtn}>
+              <AppIcon name="arrowLeft" size={19} color={colors.muted} />
             </RipplePressable>
-
-            <RipplePressable
-              onPress={() =>
-                focus.updateSettings({ autoStartBreaks: !focus.settings.autoStartBreaks })
-              }
-              style={StyleSheet.flatten([
-                styles.togglePill,
-                {
-                  backgroundColor: focus.settings.autoStartBreaks
-                    ? colors.surfaceActive
-                    : colors.surfaceSubtle,
-                  borderColor: focus.settings.autoStartBreaks ? colors.text : colors.line,
-                },
-              ])}>
-              <AppIcon name="play" size="xs" color={colors.text} />
-              <Text style={[styles.togglePillText, { color: colors.text }]}>
-                {t('Авто-перерыв: {state}', {
-                  state: focus.settings.autoStartBreaks ? t('да') : t('нет'),
-                })}
-              </Text>
-            </RipplePressable>
-          </View>
-
-          <RipplePressable
-            onPress={() => focus.setAutoLogToCalendar(!focus.autoLogToCalendar)}
-            style={StyleSheet.flatten([
-              styles.togglePillFull,
-              {
-                backgroundColor: focus.autoLogToCalendar
-                  ? colors.surfaceActive
-                  : colors.surfaceSubtle,
-                borderColor: focus.autoLogToCalendar ? colors.text : colors.line,
-              },
-            ])}>
-            <AppIcon name="calendar" size="xs" color={colors.text} />
-            <Text style={[styles.togglePillText, { color: colors.text }]}>
-              {t('Записывать в календарь: {state}', {
-                state: focus.autoLogToCalendar ? t('да') : t('нет'),
+            <View role="tablist" style={styles.tabs}>
+              {VIEWS.map((item) => {
+                const active = item.key === view;
+                return (
+                  <RipplePressable
+                    key={item.key}
+                    role="tab"
+                    aria-selected={active}
+                    onPress={() => router.setParams({ view: item.key })}
+                    style={[styles.tab, active ? { backgroundColor: colors.surfaceActive } : null]}>
+                    <Text style={[styles.tabText, { color: active ? colors.text : colors.muted }]}>
+                      {t(item.label)}
+                    </Text>
+                  </RipplePressable>
+                );
               })}
-            </Text>
-          </RipplePressable>
+            </View>
+          </View>
+          {isDesktop ? <FocusHeaderActions /> : null}
         </View>
-      </AnchoredPopover>
 
-      <TaskPickerModal
-        visible={pickerOpen}
-        selectedId={focus.linkedTarget?.id ?? null}
-        onSelect={focus.linkTarget}
-        onClose={() => setPickerOpen(false)}
-      />
-    </View>
+        {view === 'stats' ? (
+          <View style={styles.statsStack}>
+            {disciplineCard}
+            {chartsBlock}
+          </View>
+        ) : (
+          <View style={isDesktop ? styles.historyDesktopWrap : undefined}>{historyBlock}</View>
+        )}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -795,113 +560,42 @@ const styles = StyleSheet.create({
   statsStack: {
     gap: 16,
   },
-  desktopHeaderRight: {
+  header: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    gap: 12,
   },
-  headerSettingsBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  backBtn: {
+    width: 44,
+    height: 44,
+    marginLeft: -12,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  togglePillFull: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  mobileTabsBar: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  mobileTimerStageHost: {
-    flex: 1,
-    paddingHorizontal: 14,
-    overflow: 'hidden',
-  },
-  mobileTabsTrack: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: 8,
-    gap: 3,
-  },
-  mobileTabBtn: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  mobileTabText: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingBottom: 36,
-  },
-  contentTimerFull: {
-    flexGrow: 1,
-    paddingBottom: 16,
-  },
-  innerTimerFull: {
-    flex: 1,
-  },
+  tabs: { flexDirection: 'row', gap: 4 },
+  tab: { height: 38, paddingHorizontal: 14, borderRadius: 10, justifyContent: 'center' },
+  tabText: { fontSize: 14, fontWeight: '500' },
+  timerDesktop: { paddingHorizontal: 28, paddingTop: 16, paddingBottom: 16 },
+  timerMobile: { paddingHorizontal: 14, overflow: 'hidden' },
   contentDesktop: {
     paddingHorizontal: 28,
-    paddingTop: 22,
+    paddingTop: 16,
+    paddingBottom: 36,
   },
   contentMobile: {
     paddingHorizontal: 14,
-    paddingTop: 14,
+    paddingTop: 2,
+    paddingBottom: 28,
   },
   inner: {
     width: '100%',
     maxWidth: 1120,
     alignSelf: 'center',
     gap: 16,
-  },
-  desktopHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 16,
-    flexWrap: 'wrap',
-  },
-  desktopTabsTrack: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 3,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 3,
-  },
-  desktopTabBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  desktopTabText: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  desktopTabCount: {
-    fontSize: 11,
-    fontWeight: '500',
-    fontVariant: ['tabular-nums'],
   },
   pageTitle: {
     fontSize: 22,
@@ -924,51 +618,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 880,
     alignSelf: 'center',
-  },
-  settingsPopover: {
-    padding: 9,
-    gap: 11,
-  },
-  settingBlock: {
-    gap: 6,
-  },
-  settingLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  settingChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  settingChipText: {
-    fontSize: 12,
-    fontWeight: '500',
-    fontVariant: ['tabular-nums'],
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  togglePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  togglePillText: {
-    fontSize: 12,
-    fontWeight: '500',
   },
   svgRotateUp: {
     transform: [{ rotate: '-90deg' }],

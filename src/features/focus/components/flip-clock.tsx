@@ -112,7 +112,6 @@ function RollingDigitPair({
 type Props = {
   clockText: string; // "MM:SS"
   progress: number; // 0..1
-  modeLabel: string;
   isDesktop: boolean;
   colors: ThemeColors;
   accentColor: string;
@@ -121,7 +120,6 @@ type Props = {
 export function FlipClock({
   clockText,
   progress,
-  modeLabel,
   isDesktop,
   colors,
   accentColor,
@@ -131,9 +129,10 @@ export function FlipClock({
   const mm = minutes ?? "00";
   const ss = seconds ?? "00";
 
+  // Short screens keep the start button in view at the expense of the dial
   const mobileDialSize = Math.min(
     308,
-    Math.max(244, Math.round(Math.min(winW - 40, winH * 0.39))),
+    Math.max(172, Math.round(Math.min(winW - 40, winH * (winH < 640 ? 0.31 : 0.38)))),
   );
   const dialSize = isDesktop ? 356 : mobileDialSize;
   const center = dialSize / 2;
@@ -218,10 +217,6 @@ export function FlipClock({
 
       {/* Center Modern Typography */}
       <View style={styles.centerContent}>
-        <Text style={[styles.microTag, { color: accentColor }]}>
-          {modeLabel}
-        </Text>
-
         <View style={styles.digitsRow}>
           <RollingDigitPair
             value={mm}
@@ -261,11 +256,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
-  },
-  microTag: {
-    fontSize: 11,
-    fontWeight: "600",
-    marginBottom: 2,
   },
   digitsRow: {
     flexDirection: "row",

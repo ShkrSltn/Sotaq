@@ -23,20 +23,18 @@ import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-
 import { RipplePressable } from '@/components/ripple-pressable';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
+import { FocusModeSwitch } from '@/features/focus/components/focus-mode-switch';
 import { useFocus } from '@/features/focus/focus-context';
 import { listLinkableFocusTargets } from '@/features/focus/focus-repository';
 import {
   FOCUS_DURATION_PRESETS,
-  FOCUS_MODE_META,
+  FOCUS_STAGES,
   type FocusLinkTarget,
-  type FocusMode,
   formatClock,
   formatDurationCompact,
 } from '@/features/focus/types';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
-
-const MODES: readonly FocusMode[] = ['focus', 'short_break', 'long_break'];
 
 function formatSessionsLabel(count: number): string {
 
@@ -232,10 +230,8 @@ export function FocusSidebarWidget() {
     });
   }
 
-  const progress =
-    focus.totalSeconds > 0
-      ? Math.min(100, Math.round(((focus.totalSeconds - focus.secondsLeft) / focus.totalSeconds) * 100))
-      : 0;
+  const progress = Math.round(focus.progress * 100);
+  const flowStarted = focus.stage === 'flow' && focus.sessionStarted;
 
   const accentColor =
     focus.mode === 'short_break'
@@ -269,7 +265,7 @@ export function FocusSidebarWidget() {
               ]}
             />
             <Text style={[styles.modeLabel, { color: colors.muted }]}>
-              {t(FOCUS_MODE_META[focus.mode].shortLabel)}
+              {t(FOCUS_STAGES.find((item) => item.key === focus.stage)?.label ?? '')}
             </Text>
           </RipplePressable>
 
@@ -299,7 +295,7 @@ export function FocusSidebarWidget() {
         {/* Clock + Quick Controls */}
         <View style={styles.clockRow}>
           <Text style={[styles.clockText, { color: colors.text }]}>
-            {formatClock(focus.secondsLeft)}
+            {formatClock(focus.displaySeconds)}
           </Text>
 
           <View style={styles.controlsRow}>
@@ -318,10 +314,10 @@ export function FocusSidebarWidget() {
             </RipplePressable>
 
             <RipplePressable
-              accessibilityLabel={t('Сбросить таймер')}
-              onPress={focus.reset}
+              accessibilityLabel={flowStarted ? t('Завершить') : t('Сбросить таймер')}
+              onPress={flowStarted ? focus.finishFlowSession : focus.reset}
               style={styles.smallCtrlBtn}>
-              <AppIcon name="reset" size={12} color={colors.muted} />
+              <AppIcon name={flowStarted ? 'check' : 'reset'} size={12} color={colors.muted} />
             </RipplePressable>
 
             <RipplePressable
@@ -396,37 +392,14 @@ export function FocusSidebarWidget() {
         visible={expanded}
         anchor={expandAnchor}
         width={236}
-        estimatedHeight={focus.mode === 'focus' ? 128 : 92}
+        estimatedHeight={focus.stage === 'focus' ? 134 : 98}
         align="left"
         colors={colors}
         onClose={() => setExpanded(false)}>
         <View style={styles.sidebarPopoverBody}>
-          <View style={styles.modeTabs}>
-            {MODES.map((m) => {
-              const active = focus.mode === m;
-              return (
-                <RipplePressable
-                  key={m}
-                  onPress={() => focus.setMode(m)}
-                  style={StyleSheet.flatten([
-                    styles.modeTab,
-                    {
-                      backgroundColor: active ? colors.surfaceActive : 'transparent',
-                    },
-                  ])}>
-                  <Text
-                    style={[
-                      styles.modeTabText,
-                      { color: active ? colors.text : colors.muted },
-                    ]}>
-                    {t(FOCUS_MODE_META[m].shortLabel)}
-                  </Text>
-                </RipplePressable>
-              );
-            })}
-          </View>
+          <FocusModeSwitch compact />
 
-          {focus.mode === 'focus' ? (
+          {focus.stage === 'focus' ? (
             <View style={styles.presetsRow}>
               {FOCUS_DURATION_PRESETS.map((mins) => {
                 const active = focus.focusMinutes === mins;
@@ -489,6 +462,7 @@ export function FocusMobileTrigger() {
   const focus = useFocus();
   const insets = useSafeAreaInsets();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const flowStarted = focus.stage === 'flow' && focus.sessionStarted;
   const [pickerOpen, setPickerOpen] = useState(false);
 
   return (
@@ -507,13 +481,13 @@ export function FocusMobileTrigger() {
           size={13}
           color={focus.isRunning ? colors.accentText : colors.muted}
         />
-        {focus.isRunning || focus.secondsLeft !== focus.totalSeconds ? (
+        {focus.sessionStarted ? (
           <Text
             style={[
               styles.mobilePillText,
               { color: focus.isRunning ? colors.accentText : colors.text },
             ]}>
-            {formatClock(focus.secondsLeft)}
+            {formatClock(focus.displaySeconds)}
           </Text>
         ) : null}
       </RipplePressable>
@@ -548,41 +522,21 @@ export function FocusMobileTrigger() {
             </View>
 
             <View style={styles.mobileSheetBody}>
-              <View style={styles.modeTabs}>
-                {MODES.map((m) => {
-                  const active = focus.mode === m;
-                  return (
-                    <RipplePressable
-                      key={m}
-                      onPress={() => focus.setMode(m)}
-                      style={StyleSheet.flatten([
-                        styles.modeTab,
-                        { backgroundColor: active ? colors.surfaceActive : colors.surfaceSubtle },
-                      ])}>
-                      <Text
-                        style={[
-                          styles.modeTabText,
-                          { color: active ? colors.text : colors.muted },
-                        ]}>
-                        {t(FOCUS_MODE_META[m].shortLabel)}
-                      </Text>
-                    </RipplePressable>
-                  );
-                })}
-              </View>
+              <FocusModeSwitch />
 
               <Text style={[styles.mobileBigClock, { color: colors.text }]}>
-                {formatClock(focus.secondsLeft)}
+                {formatClock(focus.displaySeconds)}
               </Text>
 
               <View style={styles.mobileControlsRow}>
                 <RipplePressable
-                  onPress={focus.reset}
+                  accessibilityLabel={flowStarted ? t('Завершить') : t('Сбросить таймер')}
+                  onPress={flowStarted ? focus.finishFlowSession : focus.reset}
                   style={StyleSheet.flatten([
                     styles.mobileCircleBtn,
                     { backgroundColor: colors.surfaceSubtle },
                   ])}>
-                  <AppIcon name="reset" size="md" color={colors.text} />
+                  <AppIcon name={flowStarted ? 'check' : 'reset'} size="md" color={colors.text} />
                 </RipplePressable>
 
                 <RipplePressable
@@ -611,7 +565,7 @@ export function FocusMobileTrigger() {
                 </RipplePressable>
               </View>
 
-              {focus.mode === 'focus' ? (
+              {focus.stage === 'focus' ? (
                 <View style={styles.presetsRow}>
                   {FOCUS_DURATION_PRESETS.map((mins) => {
                     const active = focus.focusMinutes === mins;
@@ -874,20 +828,6 @@ const styles = StyleSheet.create({
   sidebarPopoverBody: {
     padding: 8,
     gap: 10,
-  },
-  modeTabs: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  modeTab: {
-    flex: 1,
-    paddingVertical: 5,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  modeTabText: {
-    fontSize: 11,
-    fontWeight: '500',
   },
   presetsRow: {
     flexDirection: 'row',

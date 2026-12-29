@@ -23,6 +23,7 @@ import {
   saveFocusSession,
   upsertFocusSettings,
 } from '@/features/focus/focus-repository';
+import { setAmbientActive } from '@/features/focus/focus-ambient';
 import { toDateKey } from '@/features/kanban/types';
 import { t, useLocale } from '@/i18n';
 import {
@@ -32,6 +33,7 @@ import {
   type FocusLinkTarget,
   type FocusMode,
   type FocusSettings,
+  type FocusStage,
   type FocusStats,
 } from '@/features/focus/types';
 
@@ -82,6 +84,7 @@ export type CompletedFocusRitual = {
 export type PendingAbandonAction = {
   kind: 'reset' | 'skip' | 'mode';
   nextMode?: FocusMode;
+  nextStyle?: FocusTimerStyle;
   elapsedSeconds: number;
 };
 
@@ -144,6 +147,13 @@ const EMPTY_ANALYTICS = createEmptyFocusAnalytics(DEFAULT_FOCUS_SETTINGS.dailyGo
 
 type FocusContextValue = {
   mode: FocusMode;
+  stage: FocusStage;
+  /** What the clock shows: time left, or time spent in flow. */
+  displaySeconds: number;
+  /** 0..1; in flow, the share of the current hour. */
+  progress: number;
+  /** When the running countdown ends, ms. */
+  endsAt: number | null;
   timerStyle: FocusTimerStyle;
   focusMinutes: number;
   settings: FocusSettings;
@@ -167,7 +177,7 @@ type FocusContextValue = {
   reset: () => void;
   skip: () => void;
   setMode: (nextMode: FocusMode) => void;
-  setTimerStyle: (style: FocusTimerStyle) => void;
+  setStage: (stage: FocusStage) => void;
   finishFlowSession: () => Promise<void>;
   setFocusMinutes: (minutes: number) => void;
   updateSettings: (patch: Partial<FocusSettings>) => Promise<void>;
@@ -197,6 +207,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   const [secondsLeft, setSecondsLeft] = useState(DEFAULT_FOCUS_SETTINGS.focusMinutes * 60);
   const [flowElapsedSeconds, setFlowElapsedSeconds] = useState(0);
   const [customTotalSeconds, setCustomTotalSeconds] = useState<number | null>(null);
+  const [countdownEnd, setCountdownEnd] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [sessionStarted, setSessionStarted] = useState(false);
   const [completedInCycle, setCompletedInCycle] = useState(0);
@@ -220,6 +231,12 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     autoLogRef.current = autoLogToCalendar;
   }, [autoLogToCalendar]);
+
+  const startCountdown = useCallback((seconds: number) => {
+    const end = Date.now() + seconds * 1000;
+    endTsRef.current = end;
+    setCountdownEnd(end);
+  }, []);
 
   const setAutoLogToCalendar = useCallback((enabled: boolean) => {
     autoLogRef.current = enabled;
@@ -257,6 +274,19 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
   const isFlowFocus = mode === 'focus' && timerStyle === 'flowtime';
   const totalSeconds = customTotalSeconds ?? durationForMode(mode);
+  const stage: FocusStage = mode !== 'focus' ? 'break' : isFlowFocus ? 'flow' : 'focus';
+  const displaySeconds = isFlowFocus ? flowElapsedSeconds : secondsLeft;
+  const progress = isFlowFocus
+    ? (flowElapsedSeconds % 3600) / 3600
+    : totalSeconds > 0
+      ? Math.max(0, Math.min(1, (totalSeconds - secondsLeft) / totalSeconds))
+      : 0;
+  const endsAt = isRunning && !isFlowFocus ? countdownEnd : null;
+
+  useEffect(() => {
+    setAmbientActive(isRunning && mode === 'focus');
+    return () => setAmbientActive(false);
+  }, [isRunning, mode]);
 
   const showBanner = useCallback(
     (text: string, tone: 'success' | 'danger' | 'neutral' = 'success') => {
@@ -362,7 +392,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
             setModeState(nextBreakMode);
             setSecondsLeft(nextDur);
             startedAtRef.current = nowIso();
-            endTsRef.current = Date.now() + nextDur * 1000;
+            startCountdown(nextDur);
             setSessionStarted(true);
             setIsRunning(true);
             showBanner(t('Фокус завершён! +дисциплина и комбо'), 'success');
@@ -393,6 +423,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       mode,
       secondsLeft,
       showBanner,
+      startCountdown,
       userId,
     ],
   );
@@ -415,7 +446,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     }
 
     if (!endTsRef.current) {
-      endTsRef.current = Date.now() + secondsLeft * 1000;
+      startCountdown(secondsLeft);
     }
     const interval = setInterval(() => {
       if (!endTsRef.current) {
@@ -431,7 +462,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     }, 400);
 
     return () => clearInterval(interval);
-  }, [isRunning, isFlowFocus, finishCurrentSession, secondsLeft]);
+  }, [isRunning, isFlowFocus, finishCurrentSession, secondsLeft, startCountdown]);
 
   const start = useCallback(() => {
     if (isRunning) {
@@ -444,11 +475,11 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     if (isFlowFocus) {
       flowStartTsRef.current = Date.now();
     } else {
-      endTsRef.current = Date.now() + secondsLeft * 1000;
+      startCountdown(secondsLeft);
     }
     setSessionStarted(true);
     setIsRunning(true);
-  }, [isRunning, isFlowFocus, secondsLeft]);
+  }, [isRunning, isFlowFocus, secondsLeft, startCountdown]);
 
   const pause = useCallback(() => {
     if (!isRunning) {
@@ -526,27 +557,13 @@ export function FocusProvider({ children }: { children: ReactNode }) {
         setSecondsLeft(durationForMode(nextMode, cfg));
       } else if (action.kind === 'mode' && action.nextMode) {
         setModeState(action.nextMode);
+        if (action.nextStyle) {
+          setTimerStyleState(action.nextStyle);
+        }
         setSecondsLeft(durationForMode(action.nextMode, cfg));
       }
     },
     [durationForMode, mode],
-  );
-
-  const setTimerStyle = useCallback(
-    (nextStyle: FocusTimerStyle) => {
-      if (nextStyle === timerStyle || isRunning || sessionStarted) {
-        return;
-      }
-      setCompletedRitual(null);
-      setTimerStyleState(nextStyle);
-      flowBaseSecondsRef.current = 0;
-      flowStartTsRef.current = null;
-      setFlowElapsedSeconds(0);
-      if (nextStyle === 'countdown' && mode === 'focus') {
-        setSecondsLeft(durationForMode('focus', settingsRef.current));
-      }
-    },
-    [durationForMode, isRunning, mode, sessionStarted, timerStyle],
   );
 
   const finishFlowSession = useCallback(async () => {
@@ -636,10 +653,10 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     setCustomTotalSeconds(breakSec);
     setSecondsLeft(breakSec);
     startedAtRef.current = nowIso();
-    endTsRef.current = Date.now() + breakSec * 1000;
+    startCountdown(breakSec);
     setSessionStarted(true);
     setIsRunning(true);
-  }, [completedRitual, durationForMode]);
+  }, [completedRitual, durationForMode, startCountdown]);
 
   const startExtraMinutes = useCallback((minutes: number) => {
     setCompletedRitual(null);
@@ -649,22 +666,19 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     setCustomTotalSeconds(sec);
     setSecondsLeft(sec);
     startedAtRef.current = nowIso();
-    endTsRef.current = Date.now() + sec * 1000;
+    startCountdown(sec);
     setSessionStarted(true);
     setIsRunning(true);
-  }, []);
+  }, [startCountdown]);
 
   const requestOrRunAction = useCallback(
-    (kind: 'reset' | 'skip' | 'mode', nextMode?: FocusMode) => {
-      if (kind === 'mode' && nextMode === mode) {
-        return;
-      }
+    (kind: 'reset' | 'skip' | 'mode', nextMode?: FocusMode, nextStyle?: FocusTimerStyle) => {
       const elapsed = getActiveFocusElapsed();
       if (userId && mode === 'focus' && sessionStarted && elapsed >= ABANDON_GRACE_SECONDS) {
-        setPendingAbandon({ kind, nextMode, elapsedSeconds: elapsed });
+        setPendingAbandon({ kind, nextMode, nextStyle, elapsedSeconds: elapsed });
         return;
       }
-      executeCleanTransition({ kind, nextMode, elapsedSeconds: elapsed });
+      executeCleanTransition({ kind, nextMode, nextStyle, elapsedSeconds: elapsed });
     },
     [executeCleanTransition, getActiveFocusElapsed, mode, sessionStarted, userId],
   );
@@ -679,9 +693,25 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
   const setMode = useCallback(
     (nextMode: FocusMode) => {
-      requestOrRunAction('mode', nextMode);
+      if (nextMode !== mode) {
+        requestOrRunAction('mode', nextMode);
+      }
     },
-    [requestOrRunAction],
+    [mode, requestOrRunAction],
+  );
+
+  const setStage = useCallback(
+    (nextStage: FocusStage) => {
+      if (nextStage === stage) {
+        return;
+      }
+      if (nextStage === 'break') {
+        requestOrRunAction('mode', 'short_break');
+      } else {
+        requestOrRunAction('mode', 'focus', nextStage === 'flow' ? 'flowtime' : 'countdown');
+      }
+    },
+    [requestOrRunAction, stage],
   );
 
   const confirmAbandon = useCallback(async () => {
@@ -692,8 +722,11 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     }
 
     const cfg = settingsRef.current;
-    const dur = durationForMode('focus', cfg);
     const liveElapsed = Math.max(action.elapsedSeconds, getActiveFocusElapsed());
+    // Flow has no planned length: all the time spent counts
+    const dur = isFlowFocus
+      ? liveElapsed
+      : (customTotalSeconds ?? durationForMode('focus', cfg));
     const startedAt = startedAtRef.current ?? nowIso();
 
     executeCleanTransition(action);
@@ -712,10 +745,12 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       showBanner(t('Сессия брошена · комбо сброшено, дисциплина снижена'), 'danger');
     }
   }, [
+    customTotalSeconds,
     db,
     durationForMode,
     executeCleanTransition,
     getActiveFocusElapsed,
+    isFlowFocus,
     linkedTarget,
     pendingAbandon,
     showBanner,
@@ -787,6 +822,10 @@ export function FocusProvider({ children }: { children: ReactNode }) {
   const value = useMemo<FocusContextValue>(
     () => ({
       mode,
+      stage,
+      displaySeconds,
+      progress,
+      endsAt,
       timerStyle,
       focusMinutes: settings.focusMinutes,
       settings,
@@ -810,7 +849,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       reset,
       skip,
       setMode,
-      setTimerStyle,
+      setStage,
       finishFlowSession,
       setFocusMinutes,
       updateSettings,
@@ -826,6 +865,10 @@ export function FocusProvider({ children }: { children: ReactNode }) {
     }),
     [
       mode,
+      stage,
+      displaySeconds,
+      progress,
+      endsAt,
       timerStyle,
       settings,
       secondsLeft,
@@ -847,7 +890,7 @@ export function FocusProvider({ children }: { children: ReactNode }) {
       reset,
       skip,
       setMode,
-      setTimerStyle,
+      setStage,
       finishFlowSession,
       setFocusMinutes,
       updateSettings,

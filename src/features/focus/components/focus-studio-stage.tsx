@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, {
   Easing,
@@ -7,24 +8,32 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { MenuList, MenuSurface } from '@/components/action-menu';
+import { type AnchorRect, measureAnchor } from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { useDatabase } from '@/db/provider';
 import { useAuth } from '@/features/auth/auth-context';
 import { FlipClock } from '@/features/focus/components/flip-clock';
+import { FOCUS_STATS_HREF } from '@/features/focus/components/focus-header-actions';
+import { FocusModeSwitch } from '@/features/focus/components/focus-mode-switch';
+import { QuietFade } from '@/features/focus/components/quiet-fade';
+import {
+  AMBIENT_SOUNDS,
+  AMBIENT_SUPPORTED,
+  setAmbientSound,
+  useAmbientSound,
+} from '@/features/focus/focus-ambient';
 import { useFocus } from '@/features/focus/focus-context';
 import {
   FOCUS_DURATION_PRESETS,
-  FOCUS_MODE_META,
-  type FocusMode,
   formatClock,
 } from '@/features/focus/types';
+import { useFocusQuietBlock, useFocusQuietMode } from '@/features/focus/focus-quiet';
 import { createTodo, toggleTodoDone } from '@/features/todos/todos-repository';
 import { t, useLocale } from '@/i18n';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
-
-const MODES: readonly FocusMode[] = ['focus', 'short_break', 'long_break'];
 
 type BreathPhase = 'inhale' | 'hold_in' | 'exhale' | 'hold_out';
 
@@ -108,13 +117,60 @@ function BreathingHalo({
   );
 }
 
+function formatTimeOfDay(timestamp: number): string {
+  const date = new Date(timestamp);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Background sound: only a button until it is needed. */
+function AmbientButton({ colors }: { colors: ThemeColors }) {
+  const sound = useAmbientSound();
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
+  useFocusQuietBlock(anchor !== null);
+
+  return (
+    <View ref={ref} collapsable={false}>
+      <RipplePressable
+        accessibilityRole="button"
+        accessibilityLabel={t('Фоновый звук')}
+        onPress={() => measureAnchor(ref.current, setAnchor)}
+        style={[styles.transportIconBtn, { backgroundColor: colors.surfaceSubtle }]}>
+        <AppIcon
+          name={AMBIENT_SOUNDS.find((item) => item.key === sound)?.icon ?? 'volumeOff'}
+          size="sm"
+          color={sound === 'off' ? colors.muted : colors.accent}
+        />
+      </RipplePressable>
+      {anchor ? (
+        <MenuSurface anchor={anchor} width={200} height={110} onClose={() => setAnchor(null)}>
+          <MenuList
+            items={AMBIENT_SOUNDS.map((item) => ({
+              key: item.key,
+              label: t(item.label),
+              icon: item.icon,
+              checked: item.key === sound,
+              onPress: () => {
+                setAmbientSound(item.key);
+                setAnchor(null);
+              },
+            }))}
+          />
+        </MenuSurface>
+      ) : null}
+    </View>
+  );
+}
+
 type Props = {
   colors: ThemeColors;
   isDesktop: boolean;
+  /** False while something covers the timer. */
+  allowQuiet: boolean;
   onOpenTaskPicker: () => void;
 };
 
-export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props) {
+export function FocusStudioStage({ colors, isDesktop, allowQuiet, onOpenTaskPicker }: Props) {
   useLocale();
   const db = useDatabase();
   const { user } = useAuth();
@@ -126,25 +182,37 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
   const [mobileThoughtOpen, setMobileThoughtOpen] = useState(false);
   const [completingTask, setCompletingTask] = useState(false);
 
-  const isFlowFocus = focus.mode === 'focus' && focus.timerStyle === 'flowtime';
-  const isBreak = focus.mode !== 'focus';
+  const isFlowFocus = focus.stage === 'flow';
+  const isBreak = focus.stage === 'break';
+  const isPaused = focus.sessionStarted && !focus.isRunning;
+  const accentColor = isBreak ? colors.info : colors.modules.focus;
 
-  const accentColor =
-    focus.mode === 'short_break'
-      ? colors.info
-      : focus.mode === 'long_break'
-        ? colors.info
-        : colors.modules.focus;
+  useFocusQuietMode(
+    allowQuiet &&
+      focus.isRunning &&
+      !focus.completedRitual &&
+      !focus.pendingAbandon &&
+      !mobileThoughtOpen &&
+      thoughtDraft.length === 0,
+  );
 
-  const progressFraction = isFlowFocus
-    ? Math.min(1, (focus.flowElapsedSeconds % 3600) / 3600)
-    : focus.totalSeconds > 0
-      ? Math.max(0, Math.min(1, (focus.totalSeconds - focus.secondsLeft) / focus.totalSeconds))
-      : 0;
-
-  const displayedClock = isFlowFocus
-    ? formatClock(focus.flowElapsedSeconds)
-    : formatClock(focus.secondsLeft);
+  // Lengths offered before the start, for a focus session or a break
+  const lengths = isBreak
+    ? ([
+        { mode: 'short_break', label: 'Короткий {n}м', minutes: focus.settings.shortBreakMinutes },
+        { mode: 'long_break', label: 'Длинный {n}м', minutes: focus.settings.longBreakMinutes },
+      ] as const).map((item) => ({
+        key: item.mode,
+        label: t(item.label, { n: item.minutes }),
+        active: focus.mode === item.mode,
+        onPress: () => focus.setMode(item.mode),
+      }))
+    : FOCUS_DURATION_PRESETS.map((minutes) => ({
+        key: String(minutes),
+        label: t('{n}м', { n: minutes }),
+        active: focus.focusMinutes === minutes,
+        onPress: () => focus.setFocusMinutes(minutes),
+      }));
 
   const flowSuggestedBreak = Math.max(3, Math.min(30, Math.round(focus.flowElapsedSeconds / 60 / 5)));
 
@@ -178,129 +246,9 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
 
   return (
     <View style={[styles.stageRoot, isDesktop ? styles.stageRootDesktop : null]}>
-      {/* Full-width ultra-thin progress hairline */}
-      <View style={[styles.progressTrack, { backgroundColor: withAlpha(colors.line, 0.65) }]}>
-        <View
-          style={[
-            styles.progressFill,
-            {
-              width: `${Math.round(progressFraction * 1000) / 10}%`,
-              backgroundColor: accentColor,
-            },
-          ]}
-        />
-      </View>
-
-      {/* Top minimal mode & style switchers (fixed height so Focus / Break / Rest never jump) */}
-      <View
-        style={[
-          styles.topControls,
-          !isDesktop ? styles.topControlsMobile : null,
-          focus.isRunning ? styles.dimmedControls : null,
-        ]}>
-        <View style={styles.modeRow}>
-          {MODES.map((m) => {
-            const active = focus.mode === m;
-            return (
-              <View key={m} style={styles.modeItem}>
-                <Pressable
-                  onPress={() => focus.setMode(m)}
-                  style={({ hovered }: { hovered?: boolean }) => [
-                    styles.modeLink,
-                    hovered && !active ? { backgroundColor: colors.surfaceSubtle } : null,
-                  ]}>
-                  {({ hovered }: { hovered?: boolean }) => (
-                    <Text
-                      style={[
-                        styles.modeLinkText,
-                        { color: active || hovered ? colors.text : colors.muted },
-                      ]}>
-                      {t(FOCUS_MODE_META[m].shortLabel)}
-                    </Text>
-                  )}
-                </Pressable>
-                <View
-                  style={[
-                    styles.modeUnderline,
-                    { backgroundColor: active ? accentColor : 'transparent' },
-                  ]}
-                />
-              </View>
-            );
-          })}
-        </View>
-
-        <View
-          pointerEvents={
-            focus.mode === 'focus' && !focus.sessionStarted && !focus.completedRitual
-              ? 'auto'
-              : 'none'
-          }
-          style={[
-            styles.styleToggleSlot,
-            focus.mode !== 'focus' || focus.sessionStarted || focus.completedRitual
-              ? styles.hiddenSlot
-              : null,
-          ]}>
-          <View style={[styles.styleToggle, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-            <Pressable
-              onPress={() => focus.setTimerStyle('countdown')}
-              style={({ hovered }: { hovered?: boolean }) => [
-                styles.styleToggleBtn,
-                focus.timerStyle === 'countdown'
-                  ? { backgroundColor: colors.surfaceActive }
-                  : hovered
-                    ? { backgroundColor: colors.surfaceSubtle }
-                    : null,
-              ]}>
-              {({ hovered }: { hovered?: boolean }) => (
-                <>
-                  <Text
-                    style={[
-                      styles.styleToggleText,
-                      {
-                        color:
-                          focus.timerStyle === 'countdown' || hovered
-                            ? colors.text
-                            : colors.muted,
-                      },
-                    ]}>
-                    {t('По таймеру')}
-                  </Text>
-                </>
-              )}
-            </Pressable>
-
-            <Pressable
-              onPress={() => focus.setTimerStyle('flowtime')}
-              style={({ hovered }: { hovered?: boolean }) => [
-                styles.styleToggleBtn,
-                focus.timerStyle === 'flowtime'
-                  ? { backgroundColor: colors.surfaceActive }
-                  : hovered
-                    ? { backgroundColor: colors.surfaceSubtle }
-                    : null,
-              ]}>
-              {({ hovered }: { hovered?: boolean }) => (
-                <>
-                  <Text
-                    style={[
-                      styles.styleToggleText,
-                      {
-                        color:
-                          focus.timerStyle === 'flowtime' || hovered
-                            ? colors.text
-                            : colors.muted,
-                      },
-                    ]}>
-                    {t('Поток без ограничения')}
-                  </Text>
-                </>
-              )}
-            </Pressable>
-          </View>
-        </View>
-      </View>
+      <QuietFade style={[styles.topControls, isDesktop ? styles.topControlsDesktop : null]}>
+        <FocusModeSwitch />
+      </QuietFade>
 
       {/* Center Stage: Finish Ritual OR Studio Clock */}
       {focus.completedRitual ? (
@@ -457,19 +405,14 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
 
           {/* Modern Precision Halo Clock */}
           <FlipClock
-            clockText={displayedClock}
-            progress={progressFraction}
-            modeLabel={
-              isFlowFocus
-                ? t('Поток')
-                : t(FOCUS_MODE_META[focus.mode].shortLabel)
-            }
+            clockText={formatClock(focus.displaySeconds)}
+            progress={focus.progress}
             isDesktop={isDesktop}
             colors={colors}
             accentColor={accentColor}
           />
 
-          {/* Fixed-height contextual line under digits */}
+          {/* One line under the dial: lengths before the start, end time while running */}
           <View style={styles.subMetaSlot}>
             {isFlowFocus ? (
               <Text style={[styles.subMetaText, { color: colors.muted }]}>
@@ -477,59 +420,57 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
                   ? t('Свободный поток · перерыв ~{n}м', { n: flowSuggestedBreak })
                   : t('Свободный поток — работай, пока идёт ритм')}
               </Text>
-            ) : focus.mode === 'focus' && !focus.sessionStarted ? (
+            ) : !focus.sessionStarted ? (
               <View style={styles.presetRow}>
-                {FOCUS_DURATION_PRESETS.map((mins) => {
-                  const active = focus.focusMinutes === mins;
-                  return (
-                    <Pressable
-                      key={mins}
-                      onPress={() => focus.setFocusMinutes(mins)}
-                      style={({ hovered }: { hovered?: boolean }) => [
-                        styles.presetTextBtn,
-                        active
-                          ? { backgroundColor: withAlpha(accentColor, 0.2) }
-                          : hovered
-                            ? { backgroundColor: colors.surfaceSubtle }
-                            : null,
+                {lengths.map((item) => (
+                  <Pressable
+                    key={item.key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: item.active }}
+                    onPress={item.onPress}
+                    style={({ hovered }: { hovered?: boolean }) => [
+                      styles.presetTextBtn,
+                      item.active
+                        ? { backgroundColor: withAlpha(accentColor, 0.2) }
+                        : hovered
+                          ? { backgroundColor: colors.surfaceSubtle }
+                          : null,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.presetText,
+                        { color: item.active ? accentColor : colors.muted },
                       ]}>
-                      {({ hovered }: { hovered?: boolean }) => (
-                        <Text
-                          style={[
-                            styles.presetText,
-                            { color: active ? accentColor : hovered ? colors.text : colors.muted },
-                          ]}>
-                          {t('{n}м', { n: mins })}
-                        </Text>
-                      )}
-                    </Pressable>
-                  );
-                })}
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
-            ) : (
+            ) : focus.endsAt ? (
               <Text style={[styles.subMetaText, { color: colors.muted }]}>
-                {isBreak
-                  ? t(FOCUS_MODE_META[focus.mode].label)
-                  : `${t(focus.analytics.stateMeta.shortLabel)} · ${t('Цель {n}м', {
-                      n: focus.settings.dailyGoalMinutes,
-                    })}`}
+                {t('до {time}', { time: formatTimeOfDay(focus.endsAt) })}
               </Text>
-            )}
+            ) : null}
           </View>
 
           {/* Clean Transport Controls */}
           <View style={styles.transportRow}>
-            {!isFlowFocus && (focus.sessionStarted || focus.isRunning) ? (
-              <RipplePressable
-                accessibilityLabel={t('Сбросить')}
-                onPress={focus.reset}
-                style={StyleSheet.flatten([
-                  styles.transportIconBtn,
-                  { backgroundColor: colors.surfaceSubtle },
-                ])}>
-                <AppIcon name="reset" size="sm" color={colors.muted} />
-              </RipplePressable>
-            ) : null}
+            {/* While running, one button on each side keeps the main one centred */}
+            <QuietFade style={styles.transportSide}>
+              {AMBIENT_SUPPORTED && !isBreak ? (
+                <AmbientButton colors={colors} />
+              ) : focus.isRunning ? (
+                <View style={styles.transportIconBtn} />
+              ) : null}
+              {isPaused && !isFlowFocus ? (
+                <RipplePressable
+                  accessibilityLabel={t('Сбросить')}
+                  onPress={focus.reset}
+                  style={[styles.transportIconBtn, { backgroundColor: colors.surfaceSubtle }]}>
+                  <AppIcon name="reset" size="sm" color={colors.muted} />
+                </RipplePressable>
+              ) : null}
+            </QuietFade>
 
             <RipplePressable
               onPress={focus.toggle}
@@ -556,85 +497,72 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
               </Text>
             </RipplePressable>
 
-            {isFlowFocus && focus.sessionStarted ? (
-              <RipplePressable
-                onPress={focus.finishFlowSession}
-                style={StyleSheet.flatten([
-                  styles.finishFlowBtn,
-                  { backgroundColor: withAlpha(colors.success, 0.22), borderColor: withAlpha(colors.success, 0.5) },
-                ])}>
-                <AppIcon name="check" size="xs" color={colors.success} />
-                <Text style={[styles.finishFlowText, { color: colors.success }]}>
-                  {t('Завершить')}
-                </Text>
-              </RipplePressable>
-            ) : null}
-
-            {!isFlowFocus ? (
-              <RipplePressable
-                accessibilityLabel={t('Пропустить')}
-                onPress={focus.skip}
-                style={StyleSheet.flatten([
-                  styles.transportIconBtn,
-                  { backgroundColor: colors.surfaceSubtle },
-                ])}>
-                <AppIcon name="skip" size="sm" color={colors.muted} />
-              </RipplePressable>
+            {focus.sessionStarted ? (
+              <QuietFade style={styles.transportSide}>
+                {isFlowFocus ? (
+                  <RipplePressable
+                    accessibilityLabel={t('Завершить')}
+                    onPress={focus.finishFlowSession}
+                    style={[
+                      isPaused ? styles.finishFlowBtn : styles.finishFlowIcon,
+                      {
+                        backgroundColor: withAlpha(colors.success, 0.22),
+                        borderColor: withAlpha(colors.success, 0.5),
+                      },
+                    ]}>
+                    <AppIcon name="check" size="xs" color={colors.success} />
+                    {isPaused ? (
+                      <Text style={[styles.finishFlowText, { color: colors.success }]}>
+                        {t('Завершить')}
+                      </Text>
+                    ) : null}
+                  </RipplePressable>
+                ) : (
+                  <RipplePressable
+                    accessibilityLabel={t('Пропустить')}
+                    onPress={focus.skip}
+                    style={[styles.transportIconBtn, { backgroundColor: colors.surfaceSubtle }]}>
+                    <AppIcon name="skip" size="sm" color={colors.muted} />
+                  </RipplePressable>
+                )}
+              </QuietFade>
+            ) : AMBIENT_SUPPORTED && !isBreak ? (
+              <View style={styles.transportIconBtn} />
             ) : null}
           </View>
 
-          {/* 4-session cycle dots */}
-          <View style={styles.cycleDotsRow}>
-            {[0, 1, 2, 3].map((idx) => {
-              const filled = idx < focus.completedInCycle;
-              return (
+          <QuietFade>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push(FOCUS_STATS_HREF)}
+              style={({ hovered }: { hovered?: boolean }) => [
+                styles.goalLine,
+                hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+              ]}>
+              <Text style={[styles.goalLineText, { color: colors.muted }]}>
+                {t('Сегодня {done} из {goal} мин', {
+                  done: focus.analytics.todayCompletedMinutes,
+                  goal: focus.settings.dailyGoalMinutes,
+                })}
+              </Text>
+              <View style={[styles.goalTrack, { backgroundColor: colors.surfaceActive }]}>
                 <View
-                  key={idx}
                   style={[
-                    styles.cycleDot,
+                    styles.goalFill,
                     {
-                      backgroundColor: filled ? accentColor : withAlpha(colors.muted, 0.25),
+                      width: `${Math.min(100, focus.analytics.todayGoalProgress)}%`,
+                      backgroundColor: colors.accent,
                     },
                   ]}
                 />
-              );
-            })}
-            <Text style={[styles.cycleText, { color: colors.muted }]}>
-              {t('{n} из 4 сессий до долгого отдыха', { n: focus.completedInCycle })}
-            </Text>
-          </View>
-
-          {/* Abandon confirmation (only if trying to quit mid-session) */}
-          {focus.pendingAbandon ? (
-            <View
-              style={[
-                styles.abandonBar,
-                { backgroundColor: colors.dangerBg, borderColor: withAlpha(colors.danger, 0.35) },
-              ]}>
-              <Text style={[styles.abandonText, { color: colors.text }]}>
-                {t('Прошло {n} мин. Если выйти сейчас, сессия запишется как срыв', {
-                  n: Math.max(1, Math.floor(focus.pendingAbandon.elapsedSeconds / 60)),
-                })}
-              </Text>
-              <View style={styles.abandonActions}>
-                <Pressable onPress={focus.cancelAbandon} style={styles.abandonCancelBtn}>
-                  <Text style={[styles.abandonCancelText, { color: colors.text }]}>
-                    {t('Остаться')}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={focus.confirmAbandon}
-                  style={[styles.abandonConfirmBtn, { backgroundColor: colors.danger }]}>
-                  <Text style={styles.abandonConfirmText}>{t('Прервать')}</Text>
-                </Pressable>
               </View>
-            </View>
-          ) : null}
+            </Pressable>
+          </QuietFade>
         </View>
       )}
 
       {/* Bottom Distraction Scratchpad ("Парковка мыслей" → Быстрые заметки) */}
-      <View style={[styles.scratchpadWrap, !isDesktop ? styles.scratchpadWrapMobile : null]}>
+      <QuietFade style={[styles.scratchpadWrap, !isDesktop ? styles.scratchpadWrapMobile : null]}>
         {isDesktop ? (
           <View style={[styles.scratchpadRow, { borderBottomColor: withAlpha(colors.line, 0.8) }]}>
             <AppIcon
@@ -687,7 +615,7 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
             </Text>
           </Pressable>
         )}
-      </View>
+      </QuietFade>
 
       {/* Mobile Keyboard-Safe Bottom Sheet for Distraction Scratchpad */}
       <Modal
@@ -758,84 +686,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingBottom: 18,
   },
-  progressTrack: {
-    height: 3,
-    width: '100%',
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 2,
-  },
   topControls: {
-    flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    paddingTop: 18,
+    paddingTop: 2,
   },
-  topControlsMobile: {
-    gap: 4,
-    paddingTop: 6,
-  },
-  dimmedControls: {
-    opacity: 0.45,
-  },
-  modeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 14,
-  },
-  modeItem: {
-    alignItems: 'center',
-  },
-  modeLink: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
-  },
-  modeUnderline: {
-    height: 2,
-    width: '72%',
-    marginTop: 2,
-  },
-  modeLinkText: {
-    fontSize: 14,
-    fontWeight: '500',
-    letterSpacing: 0.2,
-  },
-  styleToggleSlot: {
-    height: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hiddenSlot: {
-    opacity: 0,
-  },
-  styleToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    padding: 3,
-    borderWidth: 1,
-    borderRadius: 9,
-  },
-  styleToggleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
-  },
-  styleToggleText: {
-    fontSize: 12,
-    fontWeight: '500',
-    letterSpacing: 0.4,
+  topControlsDesktop: {
+    paddingTop: 8,
   },
   clockCenter: {
     flex: 1,
@@ -854,7 +710,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   upperSlotMobile: {
-    height: 48,
+    height: 44,
   },
   subMetaSlot: {
     height: 32,
@@ -910,7 +766,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   breathWrapCompact: {
-    gap: 5,
+    gap: 4,
   },
   breathRingOuter: {
     width: 68,
@@ -921,9 +777,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   breathRingOuterCompact: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
   },
   breathRingInner: {
     width: 30,
@@ -931,9 +787,9 @@ const styles = StyleSheet.create({
     borderRadius: 15,
   },
   breathRingInnerCompact: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   breathPhaseText: {
     fontSize: 13,
@@ -968,8 +824,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-    marginTop: 12,
+    gap: 10,
+    marginTop: 4,
   },
   primaryPlayBtn: {
     flexDirection: 'row',
@@ -977,7 +833,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     height: 46,
-    paddingHorizontal: 30,
+    paddingHorizontal: 24,
     borderRadius: 23,
   },
   primaryPlayText: {
@@ -993,6 +849,14 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     borderWidth: 1,
   },
+  finishFlowIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   finishFlowText: {
     fontSize: 14,
     fontWeight: '600',
@@ -1004,54 +868,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cycleDotsRow: {
+  transportSide: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
-  },
-  cycleText: { marginLeft: 4, fontSize: 13 },
-  cycleDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  abandonBar: {
-    marginTop: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    maxWidth: 440,
     gap: 10,
-    alignItems: 'center',
   },
-  abandonText: {
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  abandonActions: {
+  goalLine: {
+    height: 36,
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
-  },
-  abandonCancelBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
     borderRadius: 8,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
-  abandonCancelText: {
+  goalLineText: {
     fontSize: 13,
-    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
-  abandonConfirmBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 8,
+  goalTrack: {
+    width: 72,
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
   },
-  abandonConfirmText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
+  goalFill: {
+    height: '100%',
+    borderRadius: 2,
   },
   ritualWrap: {
     alignItems: 'center',

@@ -3,6 +3,7 @@ import type {
   RoadmapNodeRecord,
   RoadmapRecord,
 } from '@/features/roadmap/types';
+import { getDisplayTone } from '@/theme/tones';
 
 export const ROOT_NODE_ID = '__roadmap_root__';
 
@@ -98,7 +99,7 @@ export function computeRoadmapTreeLayout(
     visited: Set<string>,
   ): InternalTree {
     const rawChildren = (childrenByParent.get(id) ?? []).filter((c) => !visited.has(c.id));
-    const branchColor = node?.color || inheritedColor;
+    const branchColor = node?.color ? getDisplayTone(node.color) : inheritedColor;
 
     // Count all descendants regardless of collapse
     let descTotal = 0;
@@ -132,7 +133,7 @@ export function computeRoadmapTreeLayout(
     };
   }
 
-  const root = buildTree(ROOT_NODE_ID, null, roadmap.accentColor || '#10B981', new Set([ROOT_NODE_ID]));
+  const root = buildTree(ROOT_NODE_ID, null, getDisplayTone(roadmap.accentColor || '#10B981'), new Set([ROOT_NODE_ID]));
 
   if (direction === 'vertical') {
     const measureSpan = (t: InternalTree): number => {

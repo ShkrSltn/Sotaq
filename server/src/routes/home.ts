@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 
 import { db } from '../db/index.js';
@@ -221,9 +221,15 @@ homeRouter.get('/', async (c) => {
   let totalNotesCount = 0;
   if (canNotes) {
     const pages = await db
-      .select()
+      .select({
+        id: notePages.id,
+        title: notePages.title,
+        icon: notePages.icon,
+        isFavorite: notePages.isFavorite,
+        updatedAt: notePages.updatedAt,
+      })
       .from(notePages)
-      .where(eq(notePages.userId, user.id))
+      .where(and(eq(notePages.userId, user.id), isNull(notePages.deletedAt)))
       .orderBy(desc(notePages.updatedAt));
     totalNotesCount = pages.length;
     recentNotes = pages.slice(0, 5).map((p) => ({

@@ -227,7 +227,7 @@ export function FocusWorkspace() {
 
       {/* Key Metrics Row: Today Goal · Combo · Day Streak */}
       <View style={styles.kpiRow}>
-        <View style={[styles.kpiTile, { backgroundColor: colors.surfaceSubtle }]}>
+        <View style={styles.kpiTile}>
           <Text style={[styles.kpiVal, { color: colors.text }]}>
             {t('{done}/{goal}м', {
               done: analytics.todayCompletedMinutes,
@@ -249,7 +249,7 @@ export function FocusWorkspace() {
           </View>
         </View>
 
-        <View style={[styles.kpiTile, { backgroundColor: colors.surfaceSubtle }]}>
+        <View style={styles.kpiTile}>
           <View style={styles.inlineIconVal}>
             {analytics.currentCombo > 0 ? (
               <AppIcon
@@ -282,7 +282,7 @@ export function FocusWorkspace() {
           </Text>
         </View>
 
-        <View style={[styles.kpiTile, { backgroundColor: colors.surfaceSubtle }]}>
+        <View style={styles.kpiTile}>
           <Text style={[styles.kpiVal, { color: colors.text }]}>
             {t('{n} дн.', { n: analytics.currentDayStreak })}
           </Text>
@@ -293,7 +293,7 @@ export function FocusWorkspace() {
       </View>
 
       {/* Rank & XP Progress */}
-      <View style={[styles.rankBox, { backgroundColor: colors.surfaceSubtle }]}>
+      <View style={[styles.rankBox, { borderTopColor: colors.line }]}>
         <View style={styles.rankTopRow}>
           <Text style={[styles.rankTitle, { color: colors.text }]}>
             {t('Ур.')} {analytics.rank.level} · {t(analytics.rank.title)}
@@ -325,16 +325,12 @@ export function FocusWorkspace() {
             key={badge.id}
             style={[
               styles.badgePill,
-              {
-                backgroundColor: badge.unlocked ? colors.surfaceActive : colors.surfaceSubtle,
-                borderColor: badge.unlocked ? colors.line : 'transparent',
-                opacity: badge.unlocked ? 1 : 0.45,
-              },
+              { opacity: badge.unlocked ? 1 : 0.55 },
             ]}>
             <AppIcon
-              name={badge.unlocked ? 'sparkles' : 'circle'}
+              name={badge.unlocked ? 'check' : 'circle'}
               size={11}
-              color={badge.unlocked ? colors.warning : colors.muted}
+              color={badge.unlocked ? colors.success : colors.muted}
             />
             <Text style={[styles.badgeText, { color: colors.text }]}>{t(badge.title)}</Text>
           </View>
@@ -343,100 +339,8 @@ export function FocusWorkspace() {
     </View>
   );
 
-  const statsSummaryStrip = (
-    <View style={[styles.statsSummaryGrid, isDesktop ? styles.statsSummaryDesktop : null]}>
-      <View
-        style={[
-          styles.statsSummaryTile,
-          isDesktop ? styles.statsSummaryTileDesktop : styles.statsSummaryTileMobile,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}>
-        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Сегодня')}</Text>
-        <Text style={[styles.statsSummaryVal, { color: colors.text }]}>
-          {t('{done}/{goal}м', {
-            done: analytics.todayCompletedMinutes,
-            goal: analytics.dailyGoalMinutes,
-          })}
-        </Text>
-        <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
-          {t('{n}% дневной цели', { n: analytics.todayGoalProgress })}
-        </Text>
-      </View>
-
-      <View
-        style={[
-          styles.statsSummaryTile,
-          isDesktop ? styles.statsSummaryTileDesktop : styles.statsSummaryTileMobile,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}>
-        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Дисциплина')}</Text>
-        <View style={styles.inlineIconVal}>
-          <AppIcon name={analytics.stateMeta.icon} size={15} color={stateColor} />
-          <Text style={[styles.statsSummaryVal, { color: stateColor }]}>
-            {analytics.disciplineScore}/100
-          </Text>
-        </View>
-        <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
-          {t(analytics.stateMeta.label)} · ×{analytics.xpMultiplier} XP
-        </Text>
-      </View>
-
-      <View
-        style={[
-          styles.statsSummaryTile,
-          isDesktop ? styles.statsSummaryTileDesktop : styles.statsSummaryTileMobile,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}>
-        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Комбо')}</Text>
-        <View style={styles.inlineIconVal}>
-          {analytics.currentCombo > 0 ? (
-            <AppIcon
-              name="flame"
-              size={15}
-              color={analytics.currentCombo >= 3 ? colors.success : colors.warning}
-            />
-          ) : null}
-          <Text
-            style={[
-              styles.statsSummaryVal,
-              {
-                color:
-                  analytics.currentCombo >= 3
-                    ? colors.success
-                    : analytics.consecutiveAbandons > 0
-                      ? colors.danger
-                      : colors.text,
-              },
-            ]}>
-            ×{analytics.currentCombo}
-          </Text>
-        </View>
-        <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
-          {t('Рекорд: ×{n}', { n: analytics.bestCombo })}
-        </Text>
-      </View>
-
-      <View
-        style={[
-          styles.statsSummaryTile,
-          isDesktop ? styles.statsSummaryTileDesktop : styles.statsSummaryTileMobile,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}>
-        <Text style={[styles.statsSummaryLabel, { color: colors.muted }]}>{t('Серия дней')}</Text>
-        <Text style={[styles.statsSummaryVal, { color: colors.text }]}>
-          {t('{n} дн.', { n: analytics.currentDayStreak })}
-        </Text>
-        <Text style={[styles.statsSummarySub, { color: colors.muted }]}>
-          {t('Рекорд: {n} дн.', { n: analytics.bestDayStreak })}
-        </Text>
-      </View>
-    </View>
-  );
-
   const chartsBlock = (
     <View style={styles.chartsSection}>
-      {statsSummaryStrip}
-
       <View style={[styles.chartsGrid, isDesktop ? styles.chartsGridDesktop : null]}>
         <View style={isDesktop ? styles.chartCol : undefined}>
           <DailyFocusBarChart analytics={analytics} colors={colors} />
@@ -542,21 +446,23 @@ export function FocusWorkspace() {
                   </Text>
                 </View>
 
+                {!session.completed ? (
                 <View
                   style={[
                     styles.historyBadge,
                     {
-                      backgroundColor: session.completed ? colors.successBg : colors.dangerBg,
+                      backgroundColor: colors.dangerBg,
                     },
                   ]}>
                   <Text
                     style={[
                       styles.historyBadgeText,
-                      { color: session.completed ? colors.success : colors.danger },
+                      { color: colors.danger },
                     ]}>
-                    {session.completed ? t('Завершено') : t('Срыв')}
+                    {t('Срыв')}
                   </Text>
                 </View>
+                ) : null}
 
                 <RipplePressable
                   accessibilityLabel={t('Удалить запись')}
@@ -633,8 +539,7 @@ export function FocusWorkspace() {
           {isDesktop ? (
             <View style={styles.desktopHeader}>
               <View>
-                <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Фокус и Дисциплина')}</Text>
-                <Text style={[styles.pageSubtitle, { color: colors.muted }]}>{t('Помодоро-таймер, аналитика концентрации и прогресс без срывов')}</Text>
+                <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Фокус')}</Text>
               </View>
 
               <View style={styles.desktopHeaderRight}>
@@ -898,7 +803,7 @@ const styles = StyleSheet.create({
   headerSettingsBtn: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -910,7 +815,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   mobileTabsBar: {
@@ -926,7 +831,7 @@ const styles = StyleSheet.create({
   mobileTabsTrack: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: 10,
+    borderRadius: 8,
     gap: 3,
   },
   mobileTabBtn: {
@@ -937,7 +842,7 @@ const styles = StyleSheet.create({
   },
   mobileTabText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   scroll: {
     flex: 1,
@@ -977,7 +882,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 3,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 3,
   },
@@ -991,33 +896,17 @@ const styles = StyleSheet.create({
   },
   desktopTabText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   desktopTabCount: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   pageTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '600',
     letterSpacing: -0.4,
-  },
-  pageSubtitle: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  heroGridDesktop: {
-    flexDirection: 'row',
-    gap: 16,
-    alignItems: 'stretch',
-  },
-  mobileStack: {
-    gap: 14,
-  },
-  heroCol: {
-    flex: 1,
-    minWidth: 0,
   },
   heroCard: {
     borderRadius: 16,
@@ -1031,76 +920,10 @@ const styles = StyleSheet.create({
   disciplineCardStretch: {
     justifyContent: 'space-between',
   },
-  statsSummaryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  statsSummaryDesktop: {
-    flexWrap: 'nowrap',
-    gap: 12,
-  },
-  statsSummaryTile: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 13,
-    gap: 3,
-  },
-  statsSummaryTileDesktop: {
-    flex: 1,
-    minWidth: 0,
-  },
-  statsSummaryTileMobile: {
-    width: '48%',
-    flexGrow: 1,
-  },
-  statsSummaryLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  statsSummaryVal: {
-    fontSize: 18,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  statsSummarySub: {
-    fontSize: 11,
-  },
   historyDesktopWrap: {
     width: '100%',
     maxWidth: 880,
     alignSelf: 'center',
-  },
-  heroTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  modeStrip: {
-    flex: 1,
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: 10,
-    gap: 3,
-  },
-  modeBtn: {
-    flex: 1,
-    paddingVertical: 6,
-    borderRadius: 7,
-    alignItems: 'center',
-  },
-  modeBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  settingsBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   settingsPopover: {
     padding: 9,
@@ -1111,7 +934,7 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   chipRow: {
     flexDirection: 'row',
@@ -1126,7 +949,7 @@ const styles = StyleSheet.create({
   },
   settingChipText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   toggleRow: {
@@ -1145,154 +968,10 @@ const styles = StyleSheet.create({
   },
   togglePillText: {
     fontSize: 12,
-    fontWeight: '600',
-  },
-  ringSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 4,
-  },
-  ringContainer: {
-    position: 'relative',
-    alignItems: 'center',
-    justifyContent: 'center',
+    fontWeight: '500',
   },
   svgRotateUp: {
     transform: [{ rotate: '-90deg' }],
-  },
-  ringCenter: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  stateMiniPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  stateMiniText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  heroClock: {
-    fontSize: 44,
-    fontWeight: '800',
-    letterSpacing: -1.2,
-    fontVariant: ['tabular-nums'],
-  },
-  cycleDotsRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  cycleDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  linkedWrap: {
-    width: '100%',
-  },
-  linkedPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingLeft: 12,
-    paddingRight: 6,
-    height: 38,
-    gap: 6,
-  },
-  linkedMain: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minWidth: 0,
-  },
-  linkedTitle: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  unlinkBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  linkAddBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    height: 38,
-    paddingHorizontal: 12,
-  },
-  linkAddText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  controlsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 14,
-  },
-  ctrlCircleBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctrlPlayBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 28,
-    height: 46,
-    borderRadius: 23,
-    minWidth: 148,
-  },
-  ctrlPlayText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  presetsRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  presetPill: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 9,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-  },
-  presetPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  bannerBox: {
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  bannerText: {
-    fontSize: 12,
-    fontWeight: '600',
-    textAlign: 'center',
   },
   disciplineTop: {
     flexDirection: 'row',
@@ -1312,12 +991,12 @@ const styles = StyleSheet.create({
   },
   gaugeValue: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   gaugeCaption: {
-    fontSize: 9,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   disciplineInfo: {
     flex: 1,
@@ -1345,7 +1024,7 @@ const styles = StyleSheet.create({
   },
   stateBadgeText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   multiplierPill: {
     paddingHorizontal: 8,
@@ -1354,7 +1033,7 @@ const styles = StyleSheet.create({
   },
   multiplierText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   stateDescription: {
@@ -1362,14 +1041,14 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   calloutBox: {
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 11,
     gap: 3,
   },
   calloutTitle: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   calloutText: {
     fontSize: 12,
@@ -1377,21 +1056,20 @@ const styles = StyleSheet.create({
   },
   kpiRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 20,
   },
   kpiTile: {
     flex: 1,
-    borderRadius: 11,
-    padding: 10,
     gap: 3,
   },
   kpiVal: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 22,
+    letterSpacing: -0.4,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   kpiLbl: {
-    fontSize: 11,
+    fontSize: 13,
   },
   kpiBarTrack: {
     height: 4,
@@ -1404,8 +1082,8 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   rankBox: {
-    borderRadius: 11,
-    padding: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 14,
     gap: 6,
   },
   rankTopRow: {
@@ -1416,11 +1094,11 @@ const styles = StyleSheet.create({
   },
   rankTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   rankXp: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   rankTrack: {
@@ -1438,20 +1116,17 @@ const styles = StyleSheet.create({
   badgesWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    columnGap: 16,
+    rowGap: 6,
   },
   badgePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   badgeText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
   },
   chartsSection: {
     gap: 16,
@@ -1482,7 +1157,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   cardSubtitle: {
     fontSize: 12,
@@ -1491,7 +1166,7 @@ const styles = StyleSheet.create({
   historyFilters: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: 9,
+    borderRadius: 8,
     gap: 2,
   },
   historyFilterBtn: {
@@ -1501,7 +1176,7 @@ const styles = StyleSheet.create({
   },
   historyFilterText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   emptyHistory: {
     fontSize: 13,
@@ -1531,7 +1206,7 @@ const styles = StyleSheet.create({
   },
   historyTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   historyMeta: {
     fontSize: 11,
@@ -1543,12 +1218,12 @@ const styles = StyleSheet.create({
   },
   historyBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   deleteSessionBtn: {
     width: 28,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -423,7 +423,7 @@ function BoardDialogContent({
                 <Text
                   style={[
                     styles.btnLabel,
-                    { color: confirmDelete ? '#FFFFFF' : colors.danger },
+                    { color: confirmDelete ? colors.accentText : colors.danger },
                   ]}>
                   {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                 </Text>
@@ -640,7 +640,7 @@ function ColumnDialogContent({
                 <Text
                   style={[
                     styles.btnLabel,
-                    { color: confirmDelete ? '#FFFFFF' : colors.danger },
+                    { color: confirmDelete ? colors.accentText : colors.danger },
                   ]}>
                   {confirmDelete ? t('Удалить с карточками?') : t('Удалить')}
                 </Text>
@@ -858,7 +858,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     maxWidth: 400,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 18,
     gap: 14,
@@ -882,8 +882,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
   },
   boardScroll: {
     flexGrow: 0,
@@ -899,7 +899,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 7,
     paddingRight: 12,
@@ -938,7 +938,7 @@ const styles = StyleSheet.create({
   boardIconCell: {
     width: 36,
     height: 36,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -955,7 +955,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   sectionHint: {
     fontSize: 12,
@@ -967,12 +967,12 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   addColorBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   emptyColorsBox: {
     borderRadius: 12,
@@ -991,7 +991,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   presetDots: {
@@ -1006,7 +1006,7 @@ const styles = StyleSheet.create({
   },
   presetBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   colorRowsList: {
     gap: 8,
@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create({
     gap: 9,
     paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   colorPickTrigger: {
@@ -1064,7 +1064,7 @@ const styles = StyleSheet.create({
   paletteCard: {
     width: '100%',
     maxWidth: 280,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 14,
     gap: 12,
@@ -1076,7 +1076,7 @@ const styles = StyleSheet.create({
   },
   paletteCardTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   paletteGrid: {
     flexDirection: 'row',
@@ -1098,7 +1098,7 @@ const styles = StyleSheet.create({
     borderRadius: 13,
   },
   input: {
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -1137,11 +1137,11 @@ const styles = StyleSheet.create({
   btn: {
     paddingHorizontal: 13,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   btnLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   disabled: {
     opacity: 0.4,
@@ -1152,7 +1152,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 11,
     paddingVertical: 9,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   colManagerDot: {
@@ -1163,7 +1163,7 @@ const styles = StyleSheet.create({
   colManagerTitle: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   colManagerCountPill: {
     paddingHorizontal: 7,
@@ -1172,13 +1172,13 @@ const styles = StyleSheet.create({
   },
   colManagerCountText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   colManagerIconBtn: {
     width: 28,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },

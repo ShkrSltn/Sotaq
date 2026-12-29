@@ -8,10 +8,11 @@ import {
   StyleSheet,
   type TextStyle,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
+import { MenuList, MenuSurface } from '@/components/action-menu';
+import { type AnchorRect, measureAnchor } from '@/components/anchored-popover';
 import { AppIcon } from '@/components/app-icon';
 import {
   CHEATSHEET_LEVEL_META,
@@ -20,6 +21,7 @@ import {
   type CheatSheetTopic,
   getCheatSheetForLanguage,
 } from '@/features/language/cheatsheet';
+import { readChoice, saveChoice, Segments } from '@/features/language/components/language-ui';
 import type {
   GrammarKnowledgeRuleRecord,
   LanguageRecord,
@@ -48,7 +50,7 @@ function RichText({
             <Text
               key={idx}
               style={{
-                fontWeight: '700',
+                fontWeight: '600',
                 color: highlightColor,
               }}>
               {part.slice(2, -2)}
@@ -70,6 +72,7 @@ type Props = {
   speakingId: string | null;
   personalRules?: GrammarKnowledgeRuleRecord[];
   focusRuleKey?: string | null;
+  query: string;
   onClearFocusRuleKey?: () => void;
   onDeletePersonalRule?: (rule: GrammarKnowledgeRuleRecord) => void;
   onSpeak: (id: string, text: string, langCode: string, rate?: number) => void;
@@ -82,6 +85,7 @@ export function GrammarCheatSheetView({
   speakingId,
   personalRules = [],
   focusRuleKey = null,
+  query,
   onClearFocusRuleKey,
   onDeletePersonalRule,
   onSpeak,
@@ -120,14 +124,17 @@ export function GrammarCheatSheetView({
   }, [personalRules]);
 
   const [sourceMode, setSourceMode] = useState<SourceMode>(() =>
-    personalRules.length > 0 || referenceTopics.length === 0 ? 'personal' : 'reference',
+    referenceTopics.length === 0
+      ? 'personal'
+      : readChoice('sotaq_lang_rules', ['reference', 'personal'] as const),
   );
   const [prevFocusKey, setPrevFocusKey] = useState<string | null>(focusRuleKey);
 
   const topics = sourceMode === 'personal' ? personalTopics : referenceTopics;
 
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('ALL');
-  const [query, setQuery] = useState('');
+  const [levelMenu, setLevelMenu] = useState<AnchorRect | null>(null);
+  const levelRef = useRef<ComponentRef<typeof View>>(null);
   const [activeTopicId, setActiveTopicId] = useState<string | null>(
     topics[0]?.id ?? null,
   );
@@ -137,7 +144,6 @@ export function GrammarCheatSheetView({
     setPrevFocusKey(focusRuleKey);
     setSourceMode('personal');
     setLevelFilter('ALL');
-    setQuery('');
     setActiveTopicId(focusRuleKey);
   } else if (!focusRuleKey && prevFocusKey !== null) {
     setPrevFocusKey(null);
@@ -167,7 +173,6 @@ export function GrammarCheatSheetView({
   if (language.code !== prevLangCode) {
     setPrevLangCode(language.code);
     setLevelFilter('ALL');
-    setQuery('');
     setActiveTopicId(topics[0]?.id ?? null);
   }
 
@@ -300,150 +305,51 @@ export function GrammarCheatSheetView({
     [filteredTopics],
   );
 
+  const levels = CHEATSHEET_LEVELS.filter((lvl) => topics.some((item) => item.level === lvl));
+  const filterRow = (
+    <View style={[styles.filterRow, isDesktop ? null : styles.filterRowMobile]}>
+      <Segments
+        label={t('Откуда правила')}
+        value={sourceMode}
+        onChange={(mode) => {
+          saveChoice('sotaq_lang_rules', mode);
+          setSourceMode(mode);
+          setLevelFilter('ALL');
+        }}
+        options={[
+          { key: 'reference' as SourceMode, label: t('Справочник') },
+          { key: 'personal' as SourceMode, label: t('Моя база'), count: personalRules.length },
+        ]}
+      />
+      {levels.length > 1 ? (
+        <View ref={levelRef} collapsable={false}>
+          <Pressable
+            role="button"
+            aria-label={t('Уровень')}
+            onPress={() => measureAnchor(levelRef.current, setLevelMenu)}
+            style={({ hovered }: { hovered?: boolean }) => [
+              styles.levelButton,
+              isDesktop ? null : styles.levelButtonMobile,
+              hovered ? { backgroundColor: colors.surfaceSubtle } : null,
+            ]}>
+            <Text style={[styles.levelButtonText, { color: colors.muted }]}>
+              {levelFilter === 'ALL' ? t('Все уровни') : levelFilter}
+            </Text>
+            <AppIcon name="chevronDown" size={13} color={colors.muted} />
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={styles.root}>
-      {/* Top Filter Bar: Source Mode + Search + CEFR Level Pills */}
-      <View
-        style={[
-          styles.topFilterBar,
-          { backgroundColor: colors.surface, borderColor: colors.line },
-        ]}>
-        <View
-          style={[
-            styles.modeSwitchTrack,
-            { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-          ]}>
-          <Pressable
-            onPress={() => {
-              setSourceMode('personal');
-              setLevelFilter('ALL');
-              setQuery('');
-            }}
-            style={[
-              styles.modeSwitchBtn,
-              sourceMode === 'personal' ? { backgroundColor: colors.surfaceActive } : null,
-            ]}>
-            <Text
-              style={[
-                styles.modeSwitchText,
-                { color: sourceMode === 'personal' ? colors.text : colors.muted },
-              ]}>
-              {t('Моя база')} · {personalRules.length}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              setSourceMode('reference');
-              setLevelFilter('ALL');
-              setQuery('');
-            }}
-            style={[
-              styles.modeSwitchBtn,
-              sourceMode === 'reference' ? { backgroundColor: colors.surfaceActive } : null,
-            ]}>
-            <Text
-              style={[
-                styles.modeSwitchText,
-                { color: sourceMode === 'reference' ? colors.text : colors.muted },
-              ]}>
-              {t('Справочник A1–C1')}
-            </Text>
-          </Pressable>
-        </View>
-
-        <View
-          style={[
-            styles.searchWrap,
-            { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-          ]}>
-          <AppIcon name="search" size={14} color={colors.muted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t(
-              'Поиск по шпаргалке: Dativ, Passiv, Conditional, предлоги, глаголы…',
-            )}
-            placeholderTextColor={colors.muted}
-            style={[
-              styles.searchInput,
-              { color: colors.text },
-              Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
-            ]}
-          />
-          {query.length > 0 ? (
-            <Pressable onPress={() => setQuery('')} hitSlop={8}>
-              <AppIcon name="close" size={13} color={colors.muted} />
-            </Pressable>
-          ) : null}
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.levelPillsRow}>
-          <Pressable
-            onPress={() => setLevelFilter('ALL')}
-            style={[
-              styles.levelChip,
-              {
-                backgroundColor:
-                  levelFilter === 'ALL'
-                    ? withAlpha(colors.modules.language, colors.isDark ? 0.22 : 0.14)
-                    : colors.surfaceSubtle,
-                borderColor:
-                  levelFilter === 'ALL' ? colors.modules.language : 'transparent',
-              },
-            ]}>
-            <Text
-              style={[
-                styles.levelChipText,
-                {
-                  color:
-                    levelFilter === 'ALL' ? colors.modules.language : colors.text,
-                },
-              ]}>
-              {t('Все')} · {topics.length}
-            </Text>
-          </Pressable>
-
-          {CHEATSHEET_LEVELS.map((lvl) => {
-            const meta = CHEATSHEET_LEVEL_META[lvl];
-            const cnt = topics.filter((item) => item.level === lvl).length;
-            const active = levelFilter === lvl;
-            return (
-              <Pressable
-                key={lvl}
-                onPress={() => setLevelFilter(lvl)}
-                style={[
-                  styles.levelChip,
-                  {
-                    backgroundColor: active
-                      ? withAlpha(meta.color, colors.isDark ? 0.22 : 0.14)
-                      : colors.surfaceSubtle,
-                    borderColor: active ? meta.color : 'transparent',
-                  },
-                ]}>
-                <Text
-                  style={[
-                    styles.levelChipText,
-                    { color: active ? meta.color : colors.text },
-                  ]}>
-                  {lvl} · {cnt}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
-
       {/* Main Split: Left TOC (desktop) + Right Full Grammar Reference */}
       <View style={[styles.bodyRow, isDesktop ? styles.bodyDesktop : styles.bodyMobile]}>
+        {isDesktop ? null : filterRow}
         {isDesktop ? (
-          <View
-            style={[
-              styles.tocPane,
-              { backgroundColor: colors.surface, borderColor: colors.line },
-            ]}>
+          <View style={[styles.tocPane, { borderColor: colors.line }]}>
+            {filterRow}
             <ScrollView
               ref={tocScrollRef}
               onLayout={(e) => {
@@ -489,7 +395,7 @@ export function GrammarCheatSheetView({
                             styles.tocItem,
                             {
                               backgroundColor: selected
-                                ? withAlpha(meta.color, colors.isDark ? 0.14 : 0.1)
+                                ? withAlpha(meta.color, 0.14)
                                 : hovered
                                   ? colors.surfaceSubtle
                                   : 'transparent',
@@ -499,7 +405,7 @@ export function GrammarCheatSheetView({
                             style={[
                               styles.tocNum,
                               { color: selected ? meta.color : colors.muted },
-                              selected ? { fontWeight: '700' } : null,
+                              selected ? { fontWeight: '600' } : null,
                             ]}>
                             {item.order}
                           </Text>
@@ -507,7 +413,7 @@ export function GrammarCheatSheetView({
                             style={[
                               styles.tocItemText,
                               { color: selected ? colors.text : colors.muted },
-                              selected ? { fontWeight: '600' } : null,
+                              selected ? { fontWeight: '500' } : null,
                             ]}
                             numberOfLines={2}>
                             {item.title}
@@ -526,11 +432,8 @@ export function GrammarCheatSheetView({
           ref={contentScrollRef}
           onScroll={handleContentScroll}
           scrollEventThrottle={32}
-          style={[
-            styles.cardsPane,
-            { backgroundColor: colors.surface, borderColor: colors.line },
-          ]}
-          contentContainerStyle={styles.cardsContent}
+          style={styles.cardsPane}
+          contentContainerStyle={[styles.cardsContent, isDesktop ? null : styles.cardsContentMobile]}
           showsVerticalScrollIndicator={false}>
           {topics.length === 0 ? (
             <View style={styles.emptyCardInner}>
@@ -543,7 +446,7 @@ export function GrammarCheatSheetView({
               <Text style={[styles.emptySub, { color: colors.muted }]}>
                 {sourceMode === 'personal'
                   ? t(
-                      'Разбирайте предложения в Студии — новые правила будут автоматически собираться сюда по уровням A1–C1 без повторов.',
+                      'Разбирайте тексты во вкладке «Чтение»: правила из них соберутся здесь сами, без повторов.',
                     )
                   : t(
                       'Переключитесь на Немецкий (DE) или Английский (EN), чтобы открыть справочник всех правил от A1 до C1.',
@@ -553,7 +456,7 @@ export function GrammarCheatSheetView({
           ) : filteredTopics.length === 0 ? (
             <View style={styles.noResults}>
               <Text style={[styles.noResultsText, { color: colors.muted }]}>
-                {t('По запросу ничего не найдено')}
+                {t('Ничего не нашлось')}
               </Text>
             </View>
           ) : (
@@ -615,16 +518,7 @@ export function GrammarCheatSheetView({
                   </View>
 
                   {/* 2. PLAIN HUMAN EXPLANATION */}
-                  <View
-                    style={[
-                      styles.ideaBox,
-                      {
-                        backgroundColor: withAlpha(
-                          lvlMeta.color,
-                          colors.isDark ? 0.08 : 0.05,
-                        ),
-                      },
-                    ]}>
+                  <View>
                     <RichText
                       text={topic.explanation}
                       style={[styles.explanationText, { color: colors.text }]}
@@ -656,7 +550,7 @@ export function GrammarCheatSheetView({
                               style={[
                                 styles.formulaChip,
                                 {
-                                  backgroundColor: withAlpha(lvlMeta.color, colors.isDark ? 0.14 : 0.08),
+                                  backgroundColor: withAlpha(lvlMeta.color, 0.14),
                                 },
                               ]}>
                               <Text style={[styles.formulaChipText, { color: colors.text }]}>
@@ -672,7 +566,7 @@ export function GrammarCheatSheetView({
                       style={[
                         styles.formulaBox,
                         {
-                          backgroundColor: withAlpha(lvlMeta.color, colors.isDark ? 0.12 : 0.07),
+                          backgroundColor: withAlpha(lvlMeta.color, 0.12),
                         },
                       ]}>
                       <Text style={[styles.formulaText, { color: lvlMeta.color }]}>
@@ -689,12 +583,7 @@ export function GrammarCheatSheetView({
                       </Text>
                       <View style={styles.stepsList}>
                         {topic.steps.map((step, sIdx) => (
-                          <View
-                            key={sIdx}
-                            style={[
-                              styles.stepRow,
-                              { backgroundColor: colors.surfaceSubtle },
-                            ]}>
+                          <View key={sIdx} style={styles.stepRow}>
                             <Text style={[styles.stepNumText, { color: lvlMeta.color }]}>
                               {sIdx + 1}.
                             </Text>
@@ -744,9 +633,7 @@ export function GrammarCheatSheetView({
                               styles.tableRow,
                               rIdx % 2 === 1
                                 ? {
-                                    backgroundColor: colors.isDark
-                                      ? 'rgba(255,255,255,0.02)'
-                                      : 'rgba(0,0,0,0.018)',
+                                    backgroundColor: 'rgba(255,255,255,0.02)',
                                   }
                                 : null,
                               rIdx < topic.table!.rows.length - 1
@@ -762,7 +649,7 @@ export function GrammarCheatSheetView({
                                 style={[
                                   styles.tableCell,
                                   { color: cIdx === 0 ? colors.text : colors.muted },
-                                  cIdx === 0 ? { fontWeight: '600' } : null,
+                                  cIdx === 0 ? { fontWeight: '500' } : null,
                                 ]}>
                                 {cell}
                               </Text>
@@ -834,22 +721,10 @@ export function GrammarCheatSheetView({
                               style={({ hovered }: { hovered?: boolean }) => [
                                 styles.exampleRow,
                                 {
-                                  backgroundColor: isSpeaking
-                                    ? withAlpha(colors.modules.language, colors.isDark ? 0.14 : 0.08)
-                                    : hovered
-                                      ? colors.surfaceActive
-                                      : colors.surfaceSubtle,
+                                  backgroundColor: hovered ? colors.surfaceSubtle : 'transparent',
                                 },
                               ]}>
-                              <View
-                                style={[
-                                  styles.speakBtn,
-                                  {
-                                    backgroundColor: isSpeaking
-                                      ? withAlpha(colors.modules.language, 0.22)
-                                      : colors.surface,
-                                  },
-                                ]}>
+                              <View style={styles.speakBtn}>
                                 <AppIcon
                                   name="volume"
                                   size={14}
@@ -904,95 +779,50 @@ export function GrammarCheatSheetView({
           )}
         </ScrollView>
       </View>
+      {levelMenu ? (
+        <MenuSurface anchor={levelMenu} height={230} onClose={() => setLevelMenu(null)}>
+          <MenuList
+            items={(['ALL', ...levels] as LevelFilter[]).map((lvl) => ({
+              key: lvl,
+              label:
+                lvl === 'ALL' ? t('Все уровни') : `${lvl} · ${t(CHEATSHEET_LEVEL_META[lvl].title)}`,
+              icon: lvl === 'ALL' ? 'list' : 'study',
+              checked: levelFilter === lvl,
+              onPress: () => {
+                setLevelMenu(null);
+                setLevelFilter(lvl);
+              },
+            }))}
+          />
+        </MenuSurface>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    gap: 12,
-  },
-  topFilterBar: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 10,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 10,
-  },
-  modeSwitchTrack: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 2,
-  },
-  modeSwitchBtn: {
-    paddingHorizontal: 11,
-    height: 30,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
-  },
-  modeSwitchText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
-  searchWrap: {
-    flex: 1,
-    minWidth: 220,
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 11,
+  filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: 4,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    paddingVertical: 0,
-  },
-  levelPillsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  levelChip: {
-    height: 32,
-    paddingHorizontal: 11,
-    borderRadius: 9,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  levelChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  bodyRow: {
-    flex: 1,
-    gap: 14,
-  },
+  filterRowMobile: { paddingTop: 4 },
+  levelButton: { height: 28, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, borderRadius: 6 },
+  levelButtonMobile: { height: 44 },
+  levelButtonText: { fontSize: 13, fontWeight: '500' },
+  cardsContentMobile: { paddingHorizontal: 20 },
+  root: { flex: 1, minHeight: 0 },
+  bodyRow: { flex: 1, minHeight: 0 },
   bodyDesktop: {
     flexDirection: 'row',
   },
   bodyMobile: {
     flexDirection: 'column',
   },
-  tocPane: {
-    width: 280,
-    flexGrow: 0,
-    flexShrink: 0,
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
+  tocPane: { width: 330, flexGrow: 0, flexShrink: 0, borderRightWidth: StyleSheet.hairlineWidth },
   tocContent: {
     padding: 12,
     gap: 14,
@@ -1013,8 +843,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   tocGroupTitle: {
-    fontSize: 12.5,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
   },
   tocItem: {
     flexDirection: 'row',
@@ -1022,10 +852,10 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   tocNum: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '500',
     minWidth: 20,
     fontVariant: ['tabular-nums'],
@@ -1035,19 +865,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  cardsPane: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  cardsContent: {
-    paddingHorizontal: 28,
-    paddingVertical: 8,
-  },
+  cardsPane: { flex: 1 },
+  cardsContent: { paddingHorizontal: 40, paddingVertical: 8, paddingBottom: 48 },
   topicCard: {
     paddingVertical: 26,
     gap: 16,
-    maxWidth: 820,
+    width: '100%',
+    maxWidth: 680,
   },
   topicHeaderBlock: {
     gap: 6,
@@ -1071,8 +895,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   occurrencesText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   deleteRuleBtn: {
@@ -1085,12 +909,12 @@ const styles = StyleSheet.create({
   },
   levelTag: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   topicTitle: {
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
     letterSpacing: -0.3,
     flexShrink: 1,
   },
@@ -1100,12 +924,7 @@ const styles = StyleSheet.create({
   },
   blockEyebrow: {
     fontSize: 13,
-    fontWeight: '600',
-  },
-  ideaBox: {
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    fontWeight: '500',
   },
   explanationText: {
     fontSize: 15,
@@ -1123,40 +942,33 @@ const styles = StyleSheet.create({
   formulaChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   formulaChipText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   chipConnector: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   formulaBox: {
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
   formulaText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 21,
   },
   stepsList: {
     gap: 8,
   },
-  stepRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 10,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-  },
+  stepRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   stepNumText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     minWidth: 18,
     fontVariant: ['tabular-nums'],
   },
@@ -1182,7 +994,7 @@ const styles = StyleSheet.create({
   tableHeadCell: {
     flex: 1,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   tableCell: {
     flex: 1,
@@ -1203,7 +1015,7 @@ const styles = StyleSheet.create({
   compareBad: {
     flex: 1,
     minWidth: 200,
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 13,
     paddingVertical: 10,
     gap: 4,
@@ -1211,44 +1023,37 @@ const styles = StyleSheet.create({
   compareGood: {
     flex: 1,
     minWidth: 200,
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 13,
     paddingVertical: 10,
     gap: 4,
   },
   compareBadgeBad: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   compareBadgeGood: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   compareSentence: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 21,
   },
   compareWhy: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
     paddingHorizontal: 2,
   },
   examplesList: {
     gap: 8,
   },
-  exampleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 11,
-  },
+  exampleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8 },
   speakBtn: {
     width: 32,
     height: 32,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1258,11 +1063,11 @@ const styles = StyleSheet.create({
   },
   exampleTarget: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 22,
   },
   exampleTrans: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
   },
   exampleNote: {
@@ -1277,7 +1082,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   pitfallText: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
   },
   noResults: {
@@ -1294,22 +1099,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  emptyCard: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
   },
   emptySub: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
     maxWidth: 440,

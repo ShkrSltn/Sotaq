@@ -1,8 +1,10 @@
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,20 +15,19 @@ import Animated, {
   FadeIn,
   FadeInLeft,
   FadeInRight,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon } from '@/components/app-icon';
 import { LanguagePicker } from '@/components/language-picker';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { SotaqBrandIcon } from '@/components/sotaq-brand-icon';
 import { useAuth } from '@/features/auth/auth-context';
 import { validatePassword, validateUsername } from '@/features/auth/auth-repository';
 import { t, useLocale } from '@/i18n';
-import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
+import { useThemeColors, useViewport } from '@/theme/colors';
+
+const BRAND_GLYPH = require('../../assets/images/android-icon-monochrome.png');
+const BRAND_GREEN = '#4F7262';
 
 type AuthTab = 'login' | 'register';
 type FieldName = 'displayName' | 'username' | 'password' | 'inviteCode';
@@ -56,26 +57,6 @@ export default function LoginScreen() {
   const inviteRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const activeTab: AuthTab = canRegister ? tab : 'login';
-
-  // Sliding pill indicator for Login / Register segmented control
-  const [tabsWidth, setTabsWidth] = useState(0);
-  const tabIndex = useSharedValue(activeTab === 'register' ? 1 : 0);
-
-  useEffect(() => {
-    tabIndex.value = withTiming(activeTab === 'register' ? 1 : 0, {
-      duration: 210,
-      easing: Easing.out(Easing.cubic),
-    });
-  }, [activeTab, tabIndex]);
-
-  const tabIndicatorStyle = useAnimatedStyle(() => {
-    const innerWidth = Math.max(0, tabsWidth - 6);
-    const pillWidth = innerWidth / 2;
-    return {
-      width: pillWidth,
-      transform: [{ translateX: tabIndex.value * pillWidth }],
-    };
-  }, [tabsWidth]);
 
   function switchTab(next: AuthTab) {
     if (next === activeTab) {
@@ -153,8 +134,8 @@ export default function LoginScreen() {
       styles.input,
       {
         color: colors.text,
-        backgroundColor: focused ? colors.surface : colors.surfaceSubtle,
-        borderColor: focused ? colors.text : colors.line,
+        backgroundColor: colors.surface,
+        borderColor: focused ? colors.accent : colors.line,
       },
     ];
   }
@@ -167,7 +148,14 @@ export default function LoginScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {/* Floating Top Bar: outside the centered card so the card sits dead-center */}
+      {isDesktop ? (
+        <View style={styles.brandPanel}>
+          <Image source={BRAND_GLYPH} resizeMode="contain" style={styles.brandGlyph} />
+          <Text style={styles.brandLine}>{t('Задачи, привычки и планы в одном месте.')}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.formSide}>
       <View
         style={[
           styles.topBar,
@@ -176,31 +164,28 @@ export default function LoginScreen() {
             paddingHorizontal: isDesktop ? 28 : 18,
           },
         ]}>
-        <View style={styles.topBrand}>
-          <SotaqBrandIcon size={26} />
-          <Text style={[styles.topBrandText, { color: colors.text }]}>Sotaq</Text>
-        </View>
+        {isDesktop ? (
+          <View />
+        ) : (
+          <View style={styles.topBrand}>
+            <SotaqBrandIcon size={26} />
+            <Text style={[styles.topBrandText, { color: colors.text }]}>Sotaq</Text>
+          </View>
+        )}
 
         <LanguagePicker compact />
       </View>
 
-      {/* Dead-center auth card, zero scrollbars, fixed minHeight so switching never jumps */}
-      <View style={styles.centerWrap}>
-        <View
-          style={[
-            styles.card,
-            canRegister ? styles.cardFixedHeight : null,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.line,
-              shadowColor: colors.isDark ? '#000000' : '#0F172A',
-            },
-          ]}>
+      <ScrollView
+        contentContainerStyle={styles.centerWrap}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.card}>
           <View style={styles.cardTop}>
             {/* Header */}
             <View style={styles.header}>
               <Text style={[styles.title, { color: colors.text }]}>
-                {activeTab === 'register' ? t('Создать аккаунт') : t('Добро пожаловать')}
+                {activeTab === 'register' ? t('Создать аккаунт') : t('С возвращением')}
               </Text>
               <Text style={[styles.subtitle, { color: colors.muted }]}>
                 {activeTab === 'register'
@@ -210,50 +195,6 @@ export default function LoginScreen() {
                   : t('Войдите в свой аккаунт')}
               </Text>
             </View>
-
-            {/* Animated Sliding Mode Tabs */}
-            {canRegister ? (
-              <View
-                onLayout={(e) => setTabsWidth(e.nativeEvent.layout.width)}
-                style={[
-                  styles.modeTabs,
-                  { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
-                ]}>
-                {tabsWidth > 0 ? (
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[
-                      styles.modeTabIndicator,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: colors.line,
-                      },
-                      tabIndicatorStyle,
-                    ]}
-                  />
-                ) : null}
-
-                <Pressable onPress={() => switchTab('login')} style={styles.modeTab}>
-                  <Text
-                    style={[
-                      styles.modeTabText,
-                      { color: activeTab === 'login' ? colors.text : colors.muted },
-                    ]}>
-                    {t('Вход')}
-                  </Text>
-                </Pressable>
-
-                <Pressable onPress={() => switchTab('register')} style={styles.modeTab}>
-                  <Text
-                    style={[
-                      styles.modeTabText,
-                      { color: activeTab === 'register' ? colors.text : colors.muted },
-                    ]}>
-                    {t('Регистрация')}
-                  </Text>
-                </Pressable>
-              </View>
-            ) : null}
 
             {/* Form fields with distinct directional transitions */}
             <Animated.View key={activeTab} entering={contentEntering} style={styles.form}>
@@ -352,17 +293,13 @@ export default function LoginScreen() {
             </Animated.View>
           </View>
 
-          {/* Bottom actions anchored cleanly at card bottom */}
           <View style={styles.cardBottom}>
             {error ? (
               <Animated.View
                 entering={FadeIn.duration(150)}
                 style={[
                   styles.errorBox,
-                  {
-                    backgroundColor: colors.dangerBg,
-                    borderColor: withAlpha(colors.danger, 0.28),
-                  },
+                  { backgroundColor: colors.dangerBg },
                 ]}>
                 <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text>
               </Animated.View>
@@ -379,24 +316,21 @@ export default function LoginScreen() {
               {submitting ? (
                 <ActivityIndicator size="small" color={colors.accentText} />
               ) : (
-                <View style={styles.submitInner}>
-                  <Text style={[styles.submitLabel, { color: colors.accentText }]}>
-                    {activeTab === 'register' ? t('Создать аккаунт') : t('Войти')}
-                  </Text>
-                  <AppIcon name="arrowRight" size="xs" color={colors.accentText} />
-                </View>
+                <Text style={[styles.submitLabel, { color: colors.accentText }]}>
+                  {activeTab === 'register' ? t('Создать аккаунт') : t('Войти')}
+                </Text>
               )}
             </RipplePressable>
 
             {canRegister ? (
-              <View style={[styles.footerSwitch, { borderTopColor: colors.line }]}>
+              <View style={styles.footerSwitch}>
                 <Text style={[styles.footerMuted, { color: colors.muted }]}>
                   {activeTab === 'login' ? t('Нет аккаунта?') : t('Уже есть аккаунт?')}
                 </Text>
                 <Pressable
                   hitSlop={8}
                   onPress={() => switchTab(activeTab === 'login' ? 'register' : 'login')}>
-                  <Text style={[styles.footerLink, { color: colors.text }]}>
+                  <Text style={[styles.footerLink, { color: colors.accent }]}>
                     {activeTab === 'login' ? t('Регистрация') : t('Войти')}
                   </Text>
                 </Pressable>
@@ -404,6 +338,7 @@ export default function LoginScreen() {
             ) : null}
           </View>
         </View>
+      </ScrollView>
       </View>
     </View>
   );
@@ -412,7 +347,35 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    flexDirection: 'row',
     overflow: 'hidden',
+  },
+  brandPanel: {
+    flex: 1,
+    maxWidth: 640,
+    justifyContent: 'flex-end',
+    padding: 40,
+    backgroundColor: BRAND_GREEN,
+    overflow: 'hidden',
+  },
+  brandGlyph: {
+    position: 'absolute',
+    top: -240,
+    left: -260,
+    width: 1200,
+    height: 1200,
+    opacity: 0.14,
+  },
+  brandLine: {
+    maxWidth: 380,
+    color: '#FFFFFF',
+    fontSize: 28,
+    lineHeight: 36,
+    fontWeight: '500',
+    letterSpacing: -0.5,
+  },
+  formSide: {
+    flex: 1,
   },
   topBar: {
     position: 'absolute',
@@ -429,41 +392,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  brandDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
   topBrandText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.3,
   },
   centerWrap: {
-    flex: 1,
+    flexGrow: 1,
+    paddingVertical: 80,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
   },
   card: {
     width: '100%',
-    maxWidth: 420,
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 26,
-    justifyContent: 'space-between',
-    gap: 18,
-    overflow: 'hidden',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.08,
-    shadowRadius: 28,
-    elevation: 4,
-  },
-  cardFixedHeight: {
-    minHeight: 560,
+    maxWidth: 360,
+    gap: 24,
   },
   cardTop: {
-    gap: 18,
+    gap: 24,
   },
   cardBottom: {
     gap: 14,
@@ -472,43 +419,16 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   title: {
-    fontSize: 25,
-    fontWeight: '700',
+    fontSize: 28,
+    fontWeight: '600',
     letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
   },
-  modeTabs: {
-    position: 'relative',
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  modeTabIndicator: {
-    position: 'absolute',
-    top: 3,
-    bottom: 3,
-    left: 3,
-    borderRadius: 9,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  modeTab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    zIndex: 1,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
-  },
-  modeTabText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-  },
   form: {
-    gap: 12,
+    gap: 16,
   },
   field: {
     gap: 5,
@@ -520,18 +440,18 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   togglePwdText: {
     fontSize: 12,
     fontWeight: '500',
   },
   input: {
-    height: 42,
-    borderRadius: 11,
+    height: 46,
+    borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 13,
-    fontSize: 14.5,
+    paddingHorizontal: 14,
+    fontSize: 16,
     ...(Platform.OS === 'web'
       ? ({
           outlineStyle: 'none',
@@ -542,31 +462,25 @@ const styles = StyleSheet.create({
   errorBox: {
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 8,
   },
   errorText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
     lineHeight: 17,
   },
   submitBtn: {
-    height: 44,
-    borderRadius: 11,
+    height: 46,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  submitInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   submitDisabled: {
     opacity: 0.4,
   },
   submitLabel: {
-    fontSize: 14.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   footerSwitch: {
     flexDirection: 'row',
@@ -574,13 +488,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingTop: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   footerMuted: {
     fontSize: 13,
   },
   footerLink: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

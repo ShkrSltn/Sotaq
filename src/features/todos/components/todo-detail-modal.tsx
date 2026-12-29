@@ -262,7 +262,7 @@ function TodoDetailModalContent({
               <Text
                 style={[
                   styles.deleteLabel,
-                  { color: confirmDelete ? '#FFFFFF' : colors.danger },
+                  { color: confirmDelete ? colors.accentText : colors.danger },
                 ]}>
                 {confirmDelete ? t('Точно удалить?') : t('Удалить задачу')}
               </Text>
@@ -295,12 +295,12 @@ const styles = StyleSheet.create({
   sheetDesktop: {
     maxWidth: 540,
     maxHeight: '86%',
-    borderRadius: 18,
+    borderRadius: 16,
   },
   sheetMobile: {
     maxHeight: '90%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderBottomWidth: 0,
   },
   grabberRow: {
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   statusBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   inlineIconRow: {
     flexDirection: 'row',
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   },
   statusBtnLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   closeBtn: {
     paddingHorizontal: 12,
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
   },
   closeLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   body: {
     flexGrow: 0,
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   },
   titleInput: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '600',
     paddingVertical: 4,
   },
   notesInput: {
@@ -374,11 +374,11 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   duePreview: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pillRow: {
     flexDirection: 'row',
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   dot: {
@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   kanbanBox: {
     borderRadius: 12,
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   },
   kanbanText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   kanbanActions: {
     flexDirection: 'row',
@@ -425,11 +425,11 @@ const styles = StyleSheet.create({
   smallActionBtn: {
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   smallActionText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   linkSection: {
     gap: 8,
@@ -440,12 +440,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   sendBoardText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   sendBoardChevron: {
     fontSize: 13,
@@ -473,10 +473,10 @@ const styles = StyleSheet.create({
   deleteBtn: {
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   deleteLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,6 +16,7 @@ import {
 import { FEATURES } from '@/features/registry';
 import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
+import { AppSwitch } from '@/components/app-switch';
 
 type PresetDef = {
   id: string;
@@ -229,7 +230,7 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                         styles.iconBox,
                         {
                           backgroundColor: enabled
-                            ? withAlpha(modColor, colors.isDark ? 0.16 : 0.12)
+                            ? withAlpha(modColor, 0.16)
                             : colors.surfaceSubtle,
                           opacity: enabled ? 1 : 0.5,
                         },
@@ -281,10 +282,9 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
                       </RipplePressable>
                     </View>
 
-                    <Switch
+                    <AppSwitch
                       value={enabled}
                       onValueChange={(val) => setMyPageEnabled(key, val)}
-                      trackColor={{ false: colors.line, true: colors.success }}
                     />
                     {showAfter ? (
                       <View
@@ -342,13 +342,13 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 490,
     maxHeight: '85%',
-    borderRadius: 18,
+    borderRadius: 16,
   },
   cardMobile: {
     width: '100%',
     maxHeight: '86%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
   },
   header: {
     flexDirection: 'row',
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   subtitle: {
     fontSize: 12,
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
   },
   presetText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   listCard: {
     borderRadius: 12,
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   rowDesc: {
     fontSize: 11,
@@ -475,6 +475,6 @@ const styles = StyleSheet.create({
   },
   languageSectionTitle: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

@@ -31,6 +31,8 @@ const EN: Record<string, string> = {
   'Предложение не найдено': 'Sentence not found',
   'Родительская страница не найдена': 'Parent page not found',
   'Страница не найдена': 'Page not found',
+  'Страница изменена на другом устройстве': 'The page was changed on another device',
+  'Нельзя перенести страницу внутрь неё самой': 'A page cannot be moved inside itself',
   'Целевая страница не найдена': 'Target page not found',
   'Связанная страница не найдена': 'Linked page not found',
   'Список не найден': 'List not found',
@@ -63,6 +65,9 @@ const EN: Record<string, string> = {
   'Копия': 'Copy',
   '{title} (копия)': '{title} (copy)',
   'Добро пожаловать в Заметки': 'Welcome to Notes',
+  'Добро пожаловать в Тетрадь': 'Welcome to your Notebook',
+  'Пишите мысли, конспекты и планы. Нажмите / чтобы вставить блок.':
+    'Write thoughts, notes, and plans. Press / to insert a block.',
   'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.':
     'Write thoughts, notes, and plans. Type / to insert a block.',
   'Английский': 'English',
@@ -113,6 +118,7 @@ const STORED_DEFAULTS = new Set([
   'Другое',
   'Личное',
   'Добро пожаловать в Заметки',
+  'Добро пожаловать в Тетрадь',
   'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.',
   'Копия',
   'Английский',

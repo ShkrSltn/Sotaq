@@ -89,7 +89,7 @@ function BreathingHalo({
           compact ? styles.breathRingOuterCompact : null,
           outerAnimStyle,
           {
-            backgroundColor: withAlpha(accentColor, colors.isDark ? 0.14 : 0.1),
+            backgroundColor: withAlpha(accentColor, 0.14),
             borderColor: withAlpha(accentColor, 0.45),
           },
         ]}>
@@ -97,7 +97,7 @@ function BreathingHalo({
           style={[
             styles.breathRingInner,
             compact ? styles.breathRingInnerCompact : null,
-            { backgroundColor: withAlpha(accentColor, colors.isDark ? 0.24 : 0.16) },
+            { backgroundColor: withAlpha(accentColor, 0.24) },
           ]}
         />
       </Animated.View>
@@ -133,7 +133,7 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
     focus.mode === 'short_break'
       ? colors.info
       : focus.mode === 'long_break'
-        ? colors.modules.kanban
+        ? colors.info
         : colors.modules.focus;
 
   const progressFraction = isFlowFocus
@@ -368,8 +368,8 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
                   styles.ritualBtn,
                   { backgroundColor: colors.success },
                 ])}>
-                <AppIcon name="check" size="xs" color="#FFFFFF" />
-                <Text style={[styles.ritualBtnText, { color: '#FFFFFF' }]}>
+                <AppIcon name="check" size="xs" color={colors.accentText} />
+                <Text style={[styles.ritualBtnText, { color: colors.accentText }]}>
                   {t('Задача готова')}
                 </Text>
               </RipplePressable>
@@ -480,7 +480,6 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
                 ? t('Поток')
                 : t(FOCUS_MODE_META[focus.mode].shortLabel)
             }
-            isRunning={focus.isRunning}
             isDesktop={isDesktop}
             colors={colors}
             accentColor={accentColor}
@@ -505,7 +504,7 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
                       style={({ hovered }: { hovered?: boolean }) => [
                         styles.presetTextBtn,
                         active
-                          ? { backgroundColor: withAlpha(accentColor, colors.isDark ? 0.2 : 0.12) }
+                          ? { backgroundColor: withAlpha(accentColor, 0.2) }
                           : hovered
                             ? { backgroundColor: colors.surfaceSubtle }
                             : null,
@@ -578,7 +577,7 @@ export function FocusStudioStage({ colors, isDesktop, onOpenTaskPicker }: Props)
                 onPress={focus.finishFlowSession}
                 style={StyleSheet.flatten([
                   styles.finishFlowBtn,
-                  { backgroundColor: withAlpha(colors.success, colors.isDark ? 0.22 : 0.14), borderColor: withAlpha(colors.success, 0.5) },
+                  { backgroundColor: withAlpha(colors.success, 0.22), borderColor: withAlpha(colors.success, 0.5) },
                 ])}>
                 <AppIcon name="check" size="xs" color={colors.success} />
                 <Text style={[styles.finishFlowText, { color: colors.success }]}>
@@ -817,8 +816,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   modeLinkText: {
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
     letterSpacing: 0.2,
   },
   styleToggleSlot: {
@@ -854,7 +853,7 @@ const styles = StyleSheet.create({
   },
   styleToggleText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     letterSpacing: 0.4,
   },
   clockCenter: {
@@ -893,7 +892,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderRadius: 10,
+    borderRadius: 8,
     flexShrink: 1,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
@@ -904,7 +903,7 @@ const styles = StyleSheet.create({
   },
   goalTitleText: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   goalClearBtn: {
     padding: 6,
@@ -917,11 +916,11 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingVertical: 7,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 8,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   goalAddText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '500',
   },
   breathWrap: {
@@ -957,11 +956,11 @@ const styles = StyleSheet.create({
   },
   breathPhaseText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     letterSpacing: 0.4,
   },
   breathPhaseTextCompact: {
-    fontSize: 11.5,
+    fontSize: 12,
   },
   subMetaText: {
     fontSize: 13,
@@ -981,7 +980,7 @@ const styles = StyleSheet.create({
   },
   presetText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   transportRow: {
@@ -1002,7 +1001,7 @@ const styles = StyleSheet.create({
   },
   primaryPlayText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   finishFlowBtn: {
     flexDirection: 'row',
@@ -1015,7 +1014,7 @@ const styles = StyleSheet.create({
   },
   finishFlowText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   transportIconBtn: {
     width: 44,
@@ -1046,7 +1045,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   abandonText: {
-    fontSize: 12.5,
+    fontSize: 13,
     textAlign: 'center',
   },
   abandonActions: {
@@ -1059,8 +1058,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   abandonCancelText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   abandonConfirmBtn: {
     paddingHorizontal: 14,
@@ -1069,8 +1068,8 @@ const styles = StyleSheet.create({
   },
   abandonConfirmText: {
     color: '#FFFFFF',
-    fontSize: 12.5,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
   },
   ritualWrap: {
     alignItems: 'center',
@@ -1090,7 +1089,7 @@ const styles = StyleSheet.create({
   },
   ritualTitle: {
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.4,
     textAlign: 'center',
   },
@@ -1104,13 +1103,13 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     maxWidth: '90%',
   },
   ritualTaskText: {
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   ritualActions: {
     flexDirection: 'row',
@@ -1129,18 +1128,18 @@ const styles = StyleSheet.create({
     borderRadius: 21,
   },
   ritualBtnText: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   ritualGhostBtn: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   ritualGhostText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   scratchpadWrap: {
     width: '100%',
@@ -1175,8 +1174,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
   thoughtModalSheet: {
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
     padding: 16,
     gap: 10,
@@ -1187,8 +1186,8 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   thoughtModalTitle: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   thoughtModalRow: {
     flexDirection: 'row',
@@ -1198,7 +1197,7 @@ const styles = StyleSheet.create({
   thoughtModalInput: {
     flex: 1,
     height: 42,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     fontSize: 14,
@@ -1206,7 +1205,7 @@ const styles = StyleSheet.create({
   thoughtModalSaveBtn: {
     width: 42,
     height: 42,
-    borderRadius: 11,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1223,12 +1222,12 @@ const styles = StyleSheet.create({
   },
   scratchpadInput: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: 14,
     paddingVertical: 2,
   },
   scratchpadSaved: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   scratchpadEnterBtn: {
     paddingHorizontal: 6,
@@ -1236,6 +1235,6 @@ const styles = StyleSheet.create({
   },
   scratchpadEnterText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

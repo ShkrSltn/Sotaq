@@ -275,11 +275,11 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   datePreview: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pillRow: {
     flexDirection: 'row',
@@ -292,12 +292,12 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   pillText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   calendarCard: {
     borderRadius: 12,
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
   },
   monthTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   weekdaysRow: {
     flexDirection: 'row',
@@ -327,8 +327,8 @@ const styles = StyleSheet.create({
   weekdayText: {
     width: '14.2857%',
     textAlign: 'center',
-    fontSize: 10.5,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
   },
   daysGrid: {
     flexDirection: 'row',
@@ -342,8 +342,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
 });

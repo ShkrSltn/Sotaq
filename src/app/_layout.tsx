@@ -13,9 +13,9 @@ import { DatabaseProvider, useDatabaseState } from '@/db/provider';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { FocusProvider } from '@/features/focus/focus-context';
 import { useIsClient } from '@/hooks/use-is-client';
-import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
 import { hydrateLocale, useLocale } from '@/i18n';
 import { useThemeColors } from '@/theme/colors';
+import { applyWebGlobalStyles } from '@/theme/web-global-styles';
 
 export const unstable_settings = {
   initialRouteName: 'index',
@@ -145,27 +145,19 @@ function ProtectedNavigator() {
 export default function RootLayout() {
   useLocale();
 
-  const scheme = useResolvedColorScheme();
   const colors = useThemeColors();
 
   useEffect(() => {
     void hydrateLocale();
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      const id = 'sotaq-google-fonts';
-      if (!document.getElementById(id)) {
-        const link = document.createElement('link');
-        link.id = id;
-        link.rel = 'stylesheet';
-        link.href =
-          'https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800&family=Unbounded:wght@600;700&display=swap';
-        document.head.appendChild(link);
-      }
-    }
   }, []);
+
+  useEffect(() => {
+    applyWebGlobalStyles(colors);
+  }, [colors]);
 
   return (
     <GestureHandlerRootView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style="light" />
       <DatabaseProvider>
         <AuthProvider>
           <KeyboardProvider>

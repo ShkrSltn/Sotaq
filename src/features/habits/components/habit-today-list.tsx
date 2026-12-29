@@ -100,8 +100,8 @@ export function HabitTodayList({
                   useTwoCols ? styles.tileDesktop : styles.rowMobile,
                   useTwoCols
                     ? {
-                        backgroundColor: done ? `${habit.color}12` : colors.surfaceSubtle,
-                        borderColor: done ? `${habit.color}55` : colors.line,
+                        backgroundColor: 'transparent',
+                        borderColor: 'transparent',
                       }
                     : idx > 0
                       ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }
@@ -138,9 +138,7 @@ export function HabitTodayList({
                     ) : null}
                   </View>
 
-                  <View style={[styles.iconBadge, { backgroundColor: `${habit.color}1E` }]}>
-                    <AppIcon name={habit.icon} size="xs" color={habit.color} />
-                  </View>
+                  <AppIcon name={habit.icon} size="sm" color={habit.color} />
 
                   <View style={styles.habitTextCol}>
                     <Text
@@ -168,7 +166,7 @@ export function HabitTodayList({
                   </View>
 
                   {!isMulti && habit.currentStreak > 0 ? (
-                    <View style={[styles.streakPill, { backgroundColor: colors.surface }]}>
+                    <View style={styles.streakPill}>
                       <AppIcon name="flame" size={11} color={colors.warning} />
                       <Text style={[styles.streakText, { color: colors.text }]}>
                         {habit.currentStreak}
@@ -182,8 +180,8 @@ export function HabitTodayList({
                     style={[
                       styles.multiStepper,
                       {
-                        backgroundColor: colors.surface,
-                        borderColor: done ? `${habit.color}66` : colors.line,
+                        backgroundColor: 'transparent',
+                        borderColor: colors.line,
                       },
                     ]}>
                     <Pressable
@@ -261,7 +259,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   donePill: {
     paddingHorizontal: 8,
@@ -270,7 +268,7 @@ const styles = StyleSheet.create({
   },
   donePillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   headerRight: {
     flexDirection: 'row',
@@ -289,7 +287,7 @@ const styles = StyleSheet.create({
   },
   counter: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   body: {
@@ -306,7 +304,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingRight: 6,
   },
@@ -328,16 +326,8 @@ const styles = StyleSheet.create({
   checkbox: {
     width: 21,
     height: 21,
-    borderRadius: 7,
+    borderRadius: 6,
     borderWidth: 1.8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  iconBadge: {
-    width: 25,
-    height: 25,
-    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -349,10 +339,10 @@ const styles = StyleSheet.create({
   },
   habitTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   habitDesc: {
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 15,
   },
   streakPill: {
@@ -365,7 +355,7 @@ const styles = StyleSheet.create({
   },
   streakText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   multiStepper: {
@@ -386,7 +376,7 @@ const styles = StyleSheet.create({
   },
   multiStepSign: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 15,
   },
   multiStepVal: {
@@ -394,7 +384,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 4,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   editBtn: {

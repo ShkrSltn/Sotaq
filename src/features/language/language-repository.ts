@@ -1,10 +1,10 @@
-import { type DbHandle, nowIso } from '@/db/client';
+import type { DbHandle } from '@/db/client';
+import type { ReviewPatch } from '@/features/language/review';
 import type {
   AnalyzedSentenceRecord,
   LanguageRecord,
   LanguageSnapshot,
   LanguageStat,
-  ReviewRating,
   SentenceWordLinkRecord,
   VocabExampleRecord,
   VocabStatus,
@@ -71,13 +71,6 @@ function mapSentence(raw: ApiSentenceRow): AnalyzedSentenceRecord {
   };
 }
 
-export async function ensureDefaultLanguage(
-  _db: DbHandle,
-  _userId: string,
-): Promise<LanguageRecord[]> {
-  return listLanguages(_db, _userId);
-}
-
 export async function listLanguages(_db: DbHandle, _userId: string): Promise<LanguageRecord[]> {
   const res = await apiClient.get<{ languages: LanguageRecord[] }>('/language/languages');
   return res.languages;
@@ -142,7 +135,7 @@ export async function createVocabWord(
     aiPayload?: unknown;
     examples?: { sentence: string; translation?: string; note?: string; source?: string }[];
   },
-): Promise<string> {
+): Promise<VocabWordRecord> {
   const defaultSource = input.source ?? 'manual';
   const res = await apiClient.post<{ word: ApiWordRow }>(
     `/language/languages/${encodeURIComponent(languageId)}/words`,
@@ -160,7 +153,7 @@ export async function createVocabWord(
       })),
     },
   );
-  return res.word.id;
+  return mapWord(res.word);
 }
 
 export async function updateVocabWord(
@@ -184,60 +177,8 @@ export async function updateVocabWord(
   await apiClient.patch(`/language/words/${encodeURIComponent(wordId)}`, body);
 }
 
-export async function setVocabWordStatus(
-  _db: DbHandle,
-  wordId: string,
-  status: VocabStatus,
-): Promise<void> {
-  await apiClient.patch(`/language/words/${encodeURIComponent(wordId)}`, { status });
-}
-
-export async function recordWordReview(
-  _db: DbHandle,
-  word: VocabWordRecord,
-  rating: ReviewRating,
-): Promise<{ nextStatus: VocabStatus; nextIntervalDays: number }> {
-  const now = nowIso();
-  const baseEase = word.easeFactor > 0 ? word.easeFactor : 2.5;
-  const baseInterval = word.intervalDays > 0 ? word.intervalDays : 0;
-
-  let nextStatus: VocabStatus = word.status;
-  let nextEase = baseEase;
-  let nextIntervalDays = 0;
-
-  if (rating === 'again') {
-    nextStatus = 'learning';
-    nextEase = Math.max(1.3, Number((baseEase - 0.2).toFixed(2)));
-    nextIntervalDays = 0;
-  } else if (rating === 'good') {
-    nextIntervalDays =
-      baseInterval < 1 ? 1 : Math.max(2, Math.round(baseInterval * baseEase));
-    if (word.status === 'new') {
-      nextStatus = 'learning';
-    } else if (word.status === 'learning' && (word.reviewCount >= 2 || baseInterval >= 3)) {
-      nextStatus = 'known';
-    }
-  } else {
-    nextStatus = 'known';
-    nextEase = Math.min(3.0, Number((baseEase + 0.15).toFixed(2)));
-    nextIntervalDays = Math.max(4, Math.round(Math.max(2, baseInterval) * nextEase));
-  }
-
-  const nextDate = new Date();
-  if (nextIntervalDays > 0) {
-    nextDate.setDate(nextDate.getDate() + nextIntervalDays);
-  }
-
-  await apiClient.patch(`/language/words/${encodeURIComponent(word.id)}`, {
-    status: nextStatus,
-    reviewCount: word.reviewCount + 1,
-    intervalDays: nextIntervalDays,
-    easeFactor: nextEase,
-    nextReviewAt: nextDate.toISOString(),
-    lastReviewedAt: now,
-  });
-
-  return { nextStatus, nextIntervalDays };
+export async function saveWordReview(wordId: string, patch: ReviewPatch): Promise<void> {
+  await apiClient.patch(`/language/words/${encodeURIComponent(wordId)}`, patch);
 }
 
 export async function reorderVocabWords(_db: DbHandle, orderedWordIds: string[]): Promise<void> {
@@ -266,29 +207,8 @@ export async function addVocabExamples(
   return res.examples;
 }
 
-export async function reorderVocabExamples(
-  _db: DbHandle,
-  wordId: string,
-  orderedIds: string[],
-): Promise<void> {
-  await apiClient.put(`/language/words/${encodeURIComponent(wordId)}/examples/reorder`, {
-    orderedIds,
-  });
-}
-
 export async function deleteVocabExample(_db: DbHandle, exampleId: string): Promise<void> {
   await apiClient.delete(`/language/examples/${encodeURIComponent(exampleId)}`);
-}
-
-export async function listAnalyzedSentences(
-  _db: DbHandle,
-  _userId: string,
-  languageId: string,
-): Promise<AnalyzedSentenceRecord[]> {
-  const res = await apiClient.get<{ sentences: ApiSentenceRow[] }>(
-    `/language/languages/${encodeURIComponent(languageId)}/sentences`,
-  );
-  return res.sentences.map(mapSentence);
 }
 
 export async function saveAnalyzedSentence(
@@ -314,13 +234,6 @@ export async function saveAnalyzedSentence(
     },
   );
   return mapSentence(res.sentence);
-}
-
-export async function reorderAnalyzedSentences(
-  _db: DbHandle,
-  orderedIds: string[],
-): Promise<void> {
-  await apiClient.put('/language/sentences/reorder', { orderedIds });
 }
 
 export async function linkWordToSentence(
@@ -391,20 +304,6 @@ export async function saveLessonProgress(
     patch,
   );
   return res.progress;
-}
-
-export type LanguageTabKey = 'studio' | 'cheatsheet' | 'board' | 'sentences';
-
-export async function getLanguagePrefs(): Promise<LanguageTabKey[]> {
-  const res = await apiClient.get<{ enabledTabs: LanguageTabKey[] }>('/language/prefs');
-  return res.enabledTabs;
-}
-
-export async function saveLanguagePrefs(enabledTabs: LanguageTabKey[]): Promise<LanguageTabKey[]> {
-  const res = await apiClient.put<{ enabledTabs: LanguageTabKey[] }>('/language/prefs', {
-    enabledTabs,
-  });
-  return res.enabledTabs;
 }
 
 export async function listGrammarRules(

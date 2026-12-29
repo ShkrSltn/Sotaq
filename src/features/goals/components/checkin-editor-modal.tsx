@@ -97,9 +97,7 @@ export function CheckinEditorModal({
           style={[
             StyleSheet.absoluteFill,
             {
-              backgroundColor: colors.isDark
-                ? 'rgba(0, 0, 0, 0.68)'
-                : 'rgba(15, 23, 42, 0.42)',
+              backgroundColor: 'rgba(0, 0, 0, 0.68)',
             },
           ]}
           onPress={onClose}
@@ -173,7 +171,7 @@ export function CheckinEditorModal({
                         styles.ratingCell,
                         {
                           backgroundColor: selected
-                            ? withAlpha(c, colors.isDark ? 0.22 : 0.14)
+                            ? withAlpha(c, 0.22)
                             : colors.surfaceSubtle,
                           borderColor: selected ? c : 'transparent',
                         },
@@ -291,8 +289,8 @@ const styles = StyleSheet.create({
   cardSheet: {
     maxWidth: '100%',
     maxHeight: '90%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     borderBottomWidth: 0,
@@ -320,11 +318,11 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.2,
   },
   subtitle: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
   closeBtn: {
@@ -349,11 +347,11 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   ratingVerbal: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   ratingBar: {
     flexDirection: 'row',
@@ -362,7 +360,7 @@ const styles = StyleSheet.create({
   ratingCell: {
     flex: 1,
     height: 38,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -370,14 +368,14 @@ const styles = StyleSheet.create({
   },
   ratingText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   textarea: {
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
     minHeight: 72,
     textAlignVertical: 'top',
@@ -396,25 +394,25 @@ const styles = StyleSheet.create({
   cancelBtn: {
     height: 36,
     paddingHorizontal: 14,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   cancelText: {
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   saveBtn: {
     height: 36,
     paddingHorizontal: 18,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   saveText: {
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
 });

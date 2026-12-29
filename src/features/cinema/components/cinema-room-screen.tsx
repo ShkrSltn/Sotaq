@@ -35,18 +35,20 @@ import { useCinemaRoom } from '@/features/cinema/hooks/use-cinema-room';
 import { useCinemaWebRtc } from '@/features/cinema/hooks/use-cinema-webrtc';
 import type { CinemaJoinResult } from '@/features/cinema/types';
 import { t, useLocale } from '@/i18n';
-import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
+import { useViewport, withAlpha } from '@/theme/colors';
 
 type Props = {
   code: string;
   inviteKey?: string;
 };
 
+// The room is always dark, so it uses one mid pine that carries white labels in both themes.
+const CINEMA_ACCENT = '#3F7F65';
+
 export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
   useLocale();
 
-  const colors = useThemeColors();
-  const accentColor = colors.modules.cinema;
+  const accentColor = CINEMA_ACCENT;
   const { isDesktop } = useViewport();
   const { status: authStatus, user } = useAuth();
   const { show: showToastObj } = useToast();
@@ -392,7 +394,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
                   <View
                     style={[
                       styles.connDot,
-                      { backgroundColor: room.connected ? '#34D399' : '#F59E0B' },
+                      { backgroundColor: room.connected ? '#8CC4A8' : '#D9A44A' },
                     ]}
                   />
                 </View>
@@ -412,7 +414,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
                     setRenameModalOpen(true);
                   }}
                   style={styles.topPillBtnNeutral}>
-                  <AppIcon name="edit" size={13} color="#9CA3AF" />
+                  <AppIcon name="edit" size={13} color="#9BA5A0" />
                   <Text style={styles.topPillText} numberOfLines={1}>
                     {session?.participant.displayName || t('Партнёр')}
                   </Text>
@@ -437,7 +439,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
                   <AppIcon
                     name="users"
                     size={14}
-                    color={room.allowGuestControl ? '#34D399' : '#9CA3AF'}
+                    color={room.allowGuestControl ? '#8CC4A8' : '#9BA5A0'}
                   />
                   <Text style={styles.topPillText}>
                     {room.allowGuestControl ? t('Общий пульт') : t('Только хост')}
@@ -447,7 +449,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
 
               {isHost ? (
                 <Pressable onPress={handleCopyInvite} style={styles.topPillBtnNeutral}>
-                  <AppIcon name="link" size={14} color="#34D399" />
+                  <AppIcon name="link" size={14} color="#8CC4A8" />
                   {isDesktop ? (
                     <Text style={styles.topPillText}>{t('Пригласить')}</Text>
                   ) : null}
@@ -480,7 +482,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
                   styles.topIconBtn,
                   chatOpen ? { backgroundColor: withAlpha(accentColor, 0.28) } : null,
                 ]}>
-                <AppIcon name="chat" size={16} color="#F3F4F6" />
+                <AppIcon name="chat" size={16} color="#EEF1EF" />
                 {room.unreadChatCount > 0 && !chatOpen ? (
                   <View style={[styles.unreadBadge, { backgroundColor: accentColor }]}>
                     <Text style={styles.unreadBadgeText}>
@@ -491,7 +493,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
               </Pressable>
 
               <Pressable onPress={handleToggleFullscreen} style={styles.topIconBtn}>
-                <AppIcon name="maximize" size={15} color="#E5E7EB" />
+                <AppIcon name="maximize" size={15} color="#E2E6E3" />
               </Pressable>
 
               <View style={styles.topDivider} />
@@ -630,7 +632,7 @@ export function CinemaRoomScreen({ code, inviteKey = '' }: Props) {
               value={guestNameInput}
               onChangeText={setGuestNameInput}
               placeholder={t('Как вас подписать в зале?')}
-              placeholderTextColor="#6B7280"
+              placeholderTextColor="#717B76"
               autoFocus
               style={styles.gateInput}
               onSubmitEditing={() => {
@@ -655,7 +657,7 @@ const styles = StyleSheet.create({
   theaterRoot: {
     flex: 1,
     flexDirection: 'row',
-    backgroundColor: '#050608',
+    backgroundColor: '#070908',
   },
   mainStageColumn: {
     flex: 1,
@@ -672,7 +674,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(10, 11, 16, 0.82)',
+    backgroundColor: 'rgba(12,15,14, 0.82)',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.07)',
     zIndex: 30,
@@ -693,9 +695,9 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   roomTitleText: {
-    color: '#F9FAFB',
+    color: '#F5F7F5',
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     flexShrink: 1,
   },
   connDot: {
@@ -704,8 +706,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   roomSubText: {
-    color: '#9CA3AF',
-    fontSize: 11.5,
+    color: '#9BA5A0',
+    fontSize: 12,
   },
   topRight: {
     flexDirection: 'row',
@@ -715,7 +717,7 @@ const styles = StyleSheet.create({
   topIconBtn: {
     width: 34,
     height: 34,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.07)',
@@ -724,7 +726,7 @@ const styles = StyleSheet.create({
   topPillBtn: {
     height: 34,
     paddingHorizontal: 11,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -739,33 +741,33 @@ const styles = StyleSheet.create({
   exitBtn: {
     height: 34,
     paddingHorizontal: 13,
-    borderRadius: 10,
+    borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#DC2626',
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   exitBtnHover: {
-    backgroundColor: '#B91C1C',
+    backgroundColor: '#9E463C',
   },
   exitBtnText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   gateSecondaryBtn: {
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
   gateSecondaryBtnText: {
-    color: '#9CA3AF',
+    color: '#9BA5A0',
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   topPillBtnNeutral: {
     height: 34,
     paddingHorizontal: 11,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
     backgroundColor: 'rgba(255,255,255,0.06)',
@@ -774,9 +776,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   topPillText: {
-    color: '#F3F4F6',
-    fontSize: 12.5,
-    fontWeight: '600',
+    color: '#EEF1EF',
+    fontSize: 13,
+    fontWeight: '500',
   },
   quickReactionsInline: {
     flexDirection: 'row',
@@ -807,12 +809,12 @@ const styles = StyleSheet.create({
   },
   unreadBadgeText: {
     color: '#FFFFFF',
-    fontSize: 9.5,
-    fontWeight: '800',
+    fontSize: 11,
+    fontWeight: '600',
   },
   centerScreen: {
     flex: 1,
-    backgroundColor: '#090A0F',
+    backgroundColor: '#0C0F0E',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -829,42 +831,42 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.72)',
   },
   loadingText: {
-    color: '#9CA3AF',
+    color: '#9BA5A0',
     fontSize: 14,
   },
   gateCard: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: 22,
+    borderRadius: 16,
     padding: 26,
     gap: 12,
     alignItems: 'center',
-    backgroundColor: '#14161F',
+    backgroundColor: '#1A1E1C',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
   gateIconBadge: {
     width: 56,
     height: 56,
-    borderRadius: 18,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   gateEyebrow: {
-    color: '#6B7280',
-    fontSize: 10.5,
-    fontWeight: '700',
+    color: '#717B76',
+    fontSize: 11,
+    fontWeight: '600',
     letterSpacing: 1.2,
   },
   gateTitle: {
-    color: '#F9FAFB',
-    fontSize: 21,
-    fontWeight: '700',
+    color: '#F5F7F5',
+    fontSize: 20,
+    fontWeight: '600',
     textAlign: 'center',
   },
   gateSub: {
-    color: '#9CA3AF',
-    fontSize: 13.5,
+    color: '#9BA5A0',
+    fontSize: 14,
     lineHeight: 19,
     textAlign: 'center',
   },
@@ -877,12 +879,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.35)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
-    color: '#F9FAFB',
-    fontSize: 14.5,
+    color: '#F5F7F5',
+    fontSize: 14,
   },
   gateError: {
-    color: '#F87171',
-    fontSize: 12.5,
+    color: '#E08A7F',
+    fontSize: 13,
     textAlign: 'center',
   },
   gatePrimaryBtn: {
@@ -897,7 +899,7 @@ const styles = StyleSheet.create({
   },
   gatePrimaryBtnText: {
     color: '#FFFFFF',
-    fontSize: 14.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

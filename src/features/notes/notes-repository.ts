@@ -1,148 +1,82 @@
-import type { DbHandle } from '@/db/client';
-import type {
-  NoteBlockColor,
-  NoteBlockRecord,
-  NoteBlockType,
-  NotePageRecord,
-  PageCoverKey,
-} from '@/features/notes/types';
+import type { JSONContent } from '@tiptap/core';
+
+import type { NotePageRecord, PageCoverKey, TrashedPageRecord } from '@/features/notes/types';
 import { apiClient } from '@/services/api-client';
 
-function normalizeBlock(raw: NoteBlockRecord): NoteBlockRecord {
-  return {
-    ...raw,
-    type: (raw.type || 'paragraph') as NoteBlockType,
-    blockColor: (raw.blockColor || 'default') as NoteBlockColor,
-  };
+export type PageContent = { title: string; content: JSONContent; revision: number };
+export type PageSearchResult = { pageId: string; snippet: string | null };
+export type PagePatch = {
+  title?: string;
+  icon?: string;
+  isFavorite?: boolean;
+  coverColor?: PageCoverKey | null;
+  fullWidth?: boolean;
+};
+
+const pagePath = (pageId: string) => `/notes/pages/${encodeURIComponent(pageId)}`;
+
+export async function listNotePages(): Promise<NotePageRecord[]> {
+  return (await apiClient.get<{ pages: NotePageRecord[] }>('/notes/pages')).pages;
 }
 
-export async function ensureInitialNotes(
-  _db: DbHandle,
-  _userId: string,
-): Promise<NotePageRecord[]> {
-  return listNotePages(_db, _userId);
-}
-
-export async function ensureDemoNotePages(
-  _db: DbHandle,
-  _userId: string,
-): Promise<NotePageRecord[]> {
-  return listNotePages(_db, _userId);
-}
-
-export async function listNotePages(_db: DbHandle, _userId: string): Promise<NotePageRecord[]> {
-  const res = await apiClient.get<{ pages: NotePageRecord[] }>('/notes/pages');
-  return res.pages;
-}
-
-export async function searchNotePageIds(
-  _db: DbHandle,
-  _userId: string,
-  query: string,
-): Promise<Set<string>> {
-  const trimmed = query.trim();
-  if (!trimmed) {
-    return new Set();
-  }
-  const res = await apiClient.get<{ pageIds: string[] }>(
-    `/notes/search?q=${encodeURIComponent(trimmed)}`,
+export async function searchNotePages(query: string): Promise<PageSearchResult[]> {
+  const res = await apiClient.get<{ results: PageSearchResult[] }>(
+    `/notes/search?q=${encodeURIComponent(query)}`,
   );
-  return new Set(res.pageIds);
+  return res.results;
 }
 
-export async function createNotePage(
-  _db: DbHandle,
-  _userId: string,
-  input?: {
-    parentId?: string | null;
-    title?: string;
-    icon?: string;
-    coverColor?: PageCoverKey | null;
-  },
-): Promise<NotePageRecord> {
-  const res = await apiClient.post<{ page: NotePageRecord }>('/notes/pages', {
-    parentId: input?.parentId ?? null,
-    title: input?.title ?? '',
-    icon: input?.icon ?? 'notes',
-    coverColor: input?.coverColor ?? null,
-  });
-  return res.page;
+/** Repeating the call with the same `id` is safe: the server returns the page it already has. */
+export async function createNotePage(input: {
+  id: string;
+  parentId: string | null;
+  title: string;
+  icon: string;
+}): Promise<NotePageRecord> {
+  return (await apiClient.post<{ page: NotePageRecord }>('/notes/pages', input)).page;
 }
 
-export async function updateNotePage(
-  _db: DbHandle,
-  pageId: string,
-  patch: {
-    title?: string;
-    icon?: string;
-    isFavorite?: boolean;
-    coverColor?: PageCoverKey | null;
-    fullWidth?: boolean;
-  },
-): Promise<void> {
-  await apiClient.patch(`/notes/pages/${encodeURIComponent(pageId)}`, patch);
+export async function updateNotePage(pageId: string, patch: PagePatch): Promise<void> {
+  await apiClient.patch(pagePath(pageId), patch);
 }
 
-export async function duplicateNotePage(
-  _db: DbHandle,
-  _userId: string,
-  pageId: string,
-): Promise<NotePageRecord | null> {
-  try {
-    const res = await apiClient.post<{ page: NotePageRecord }>(
-      `/notes/pages/${encodeURIComponent(pageId)}/duplicate`,
-    );
-    return res.page;
-  } catch {
-    return null;
-  }
+export async function duplicateNotePage(pageId: string): Promise<NotePageRecord> {
+  return (await apiClient.post<{ page: NotePageRecord }>(`${pagePath(pageId)}/duplicate`)).page;
 }
 
 export async function moveNotePage(
-  _db: DbHandle,
-  _userId: string,
   pageId: string,
   targetParentId: string | null,
   targetIndex?: number,
-): Promise<boolean> {
-  await apiClient.put(`/notes/pages/${encodeURIComponent(pageId)}/move`, {
-    targetParentId,
-    targetIndex,
-  });
-  return true;
-}
-
-export async function deleteNotePage(_db: DbHandle, pageId: string): Promise<void> {
-  await apiClient.delete(`/notes/pages/${encodeURIComponent(pageId)}`);
-}
-
-export async function loadPageBlocks(
-  _db: DbHandle,
-  pageId: string,
-): Promise<NoteBlockRecord[]> {
-  const res = await apiClient.get<{ blocks: NoteBlockRecord[] }>(
-    `/notes/pages/${encodeURIComponent(pageId)}/blocks`,
-  );
-  return res.blocks.map(normalizeBlock);
-}
-
-export async function savePageBlocks(
-  _db: DbHandle,
-  pageId: string,
-  blocks: NoteBlockRecord[],
 ): Promise<void> {
-  await apiClient.put(`/notes/pages/${encodeURIComponent(pageId)}/blocks`, {
-    blocks: blocks.map((b, idx) => ({
-      id: b.id,
-      type: b.type,
-      content: b.content,
-      checked: b.checked,
-      collapsed: b.collapsed,
-      toggleBody: b.toggleBody,
-      indentLevel: b.indentLevel,
-      blockColor: b.blockColor === 'default' ? null : b.blockColor,
-      linkedPageId: b.linkedPageId ?? null,
-      position: idx,
-    })),
-  });
+  await apiClient.put(`${pagePath(pageId)}/move`, { targetParentId, targetIndex });
+}
+
+export async function loadPageContent(pageId: string): Promise<PageContent> {
+  return apiClient.get<PageContent>(`${pagePath(pageId)}/content`);
+}
+
+/** Fails with 409 when someone saved the page after `baseRevision`. */
+export async function savePageContent(
+  pageId: string,
+  input: { baseRevision: number; title: string; content: JSONContent },
+): Promise<{ revision: number; updatedAt: string }> {
+  return apiClient.put(`${pagePath(pageId)}/content`, input);
+}
+
+/** Moves the page and its nested pages to the trash. */
+export async function trashNotePage(pageId: string): Promise<void> {
+  await apiClient.delete(pagePath(pageId));
+}
+
+export async function restoreNotePage(pageId: string): Promise<void> {
+  await apiClient.post(`${pagePath(pageId)}/restore`);
+}
+
+export async function listTrash(): Promise<{ pages: TrashedPageRecord[]; keepDays: number }> {
+  return apiClient.get('/notes/trash');
+}
+
+export async function deleteNotePageForever(pageId: string): Promise<void> {
+  await apiClient.delete(`/notes/trash/${encodeURIComponent(pageId)}`);
 }

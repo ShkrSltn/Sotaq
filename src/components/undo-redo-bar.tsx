@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   btn: {
     width: 32,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -135,6 +135,6 @@ const styles = StyleSheet.create({
   },
   toastText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

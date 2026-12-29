@@ -47,20 +47,26 @@ export type NotePageRecord = {
   updatedAt: string;
 };
 
-export type NoteBlockRecord = {
-  id: string;
-  pageId: string;
-  type: NoteBlockType;
-  content: string;
-  checked: boolean;
-  collapsed: boolean;
-  toggleBody: string;
-  indentLevel: number;
-  blockColor: NoteBlockColor;
-  linkedPageId: string | null;
-  position: number;
-  updatedAt: string;
-};
+export type TrashedPageRecord = NotePageRecord & { deletedAt: string; nestedCount: number };
+
+/** The page and everything nested in it. */
+export function collectSubtree(
+  pages: readonly { id: string; parentId: string | null }[],
+  rootId: string,
+): Set<string> {
+  const ids = new Set([rootId]);
+  let grown = true;
+  while (grown) {
+    grown = false;
+    for (const page of pages) {
+      if (page.parentId && ids.has(page.parentId) && !ids.has(page.id)) {
+        ids.add(page.id);
+        grown = true;
+      }
+    }
+  }
+  return ids;
+}
 
 export type BlockTypeMeta = {
   type: NoteBlockType;
@@ -72,8 +78,6 @@ export type BlockTypeMeta = {
   shortcut?: string;
   keywords: string[];
 };
-
-export const MAX_INDENT_LEVEL = 4;
 
 export const BLOCK_TYPE_CATALOG: readonly BlockTypeMeta[] = [
   {
@@ -132,7 +136,6 @@ export const BLOCK_TYPE_CATALOG: readonly BlockTypeMeta[] = [
     shortLabel: 'Стр.',
     description: 'Создать вложенную страницу прямо здесь',
     icon: 'filePlus',
-    shortcut: '/page',
     keywords: ['page', 'subpage', 'страница', 'подстраница', 'документ'],
   },
   {
@@ -284,14 +287,14 @@ export const BLOCK_COLORS: Record<
 
 export const PAGE_COVERS: Record<
   PageCoverKey,
-  { label: string; light: string; dark: string; accent: string }
+  { label: string; dark: string; accent: string }
 > = {
-  slate: { label: 'Графит', light: '#DDE2EA', dark: '#23262E', accent: '#6B7280' },
-  ocean: { label: 'Океан', light: '#CFE3FA', dark: '#17283D', accent: '#3B82F6' },
-  forest: { label: 'Лес', light: '#CBEAD9', dark: '#162D23', accent: '#22A06B' },
-  amber: { label: 'Песок', light: '#F5E2BE', dark: '#342715', accent: '#D99B26' },
-  berry: { label: 'Рубин', light: '#F6D3D1', dark: '#361B1D', accent: '#E05246' },
-  violet: { label: 'Индиго', light: '#DFD6FA', dark: '#261D3B', accent: '#8B5CF6' },
+  slate: { label: 'Графит', dark: '#23262E', accent: '#6B7280' },
+  ocean: { label: 'Океан', dark: '#17283D', accent: '#3B82F6' },
+  forest: { label: 'Лес', dark: '#162D23', accent: '#22A06B' },
+  amber: { label: 'Песок', dark: '#342715', accent: '#D99B26' },
+  berry: { label: 'Рубин', dark: '#361B1D', accent: '#E05246' },
+  violet: { label: 'Индиго', dark: '#261D3B', accent: '#8B5CF6' },
 };
 
 export const PAGE_ICONS: readonly IconName[] = [
@@ -351,45 +354,4 @@ export function resolveNotePageIcon(raw: string | null | undefined): IconName {
     return raw as IconName;
   }
   return LEGACY_EMOJI_TO_ICON[raw] ?? 'notes';
-}
-
-export const NOTION_DROP_BLUE = '#3B82F6';
-
-export function detectMarkdownShortcut(
-  rawText: string,
-): { type: NoteBlockType; rest: string } | null {
-  if (rawText === '---') {
-    return { type: 'divider', rest: '' };
-  }
-  if (rawText === '```') {
-    return { type: 'code', rest: '' };
-  }
-  if (rawText.startsWith('#### ')) {
-    return { type: 'h4', rest: rawText.slice(5) };
-  }
-  if (rawText.startsWith('### ')) {
-    return { type: 'h3', rest: rawText.slice(4) };
-  }
-  if (rawText.startsWith('## ')) {
-    return { type: 'h2', rest: rawText.slice(3) };
-  }
-  if (rawText.startsWith('# ')) {
-    return { type: 'h1', rest: rawText.slice(2) };
-  }
-  if (rawText.startsWith('- ') || rawText.startsWith('* ')) {
-    return { type: 'bullet', rest: rawText.slice(2) };
-  }
-  if (rawText.startsWith('1. ')) {
-    return { type: 'numbered', rest: rawText.slice(3) };
-  }
-  if (rawText.startsWith('[] ')) {
-    return { type: 'todo', rest: rawText.slice(3) };
-  }
-  if (rawText.startsWith('[ ] ')) {
-    return { type: 'todo', rest: rawText.slice(4) };
-  }
-  if (rawText.startsWith('> ')) {
-    return { type: 'quote', rest: rawText.slice(2) };
-  }
-  return null;
 }

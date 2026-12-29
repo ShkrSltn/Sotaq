@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   statusBadge: {
     paddingHorizontal: 8,
@@ -275,14 +275,14 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   fieldGroup: {
     gap: 8,
   },
   input: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
     paddingVertical: 9,
@@ -295,11 +295,11 @@ const styles = StyleSheet.create({
   },
   modelLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   modelInput: {
     flex: 1,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   secondaryBtn: {
     paddingHorizontal: 11,
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   dangerBtn: {
     paddingHorizontal: 10,
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   },
   dangerBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   disabled: {
     opacity: 0.4,
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   },
   feedbackText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   securityNote: {
     fontSize: 11,

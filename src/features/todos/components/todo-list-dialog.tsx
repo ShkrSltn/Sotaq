@@ -134,7 +134,7 @@ function TodoListDialogContent({
                 <Text
                   style={[
                     styles.btnLabel,
-                    { color: confirmDelete ? '#FFFFFF' : colors.danger },
+                    { color: confirmDelete ? colors.accentText : colors.danger },
                   ]}>
                   {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                 </Text>
@@ -186,20 +186,20 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 400,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 18,
     gap: 14,
   },
   title: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 7,
     paddingRight: 12,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   },
   iconLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   iconGrid: {
     flexDirection: 'row',
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   iconCell: {
     width: 38,
     height: 38,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -252,11 +252,11 @@ const styles = StyleSheet.create({
   btn: {
     paddingHorizontal: 13,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   btnLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   disabled: {
     opacity: 0.4,

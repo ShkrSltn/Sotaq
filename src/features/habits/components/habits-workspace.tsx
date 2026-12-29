@@ -809,10 +809,7 @@ export function HabitsWorkspace() {
                         {/* Month KPI Tiles */}
                         <View style={styles.footerStatsRow}>
                           <View
-                            style={[
-                              styles.footerStatTile,
-                              { backgroundColor: colors.surfaceSubtle },
-                            ]}>
+                            style={styles.footerStatTile}>
                             <Text style={[styles.footerStatVal, { color: colors.text }]}>
                               {monthBreakdown.activeDays}/{monthBreakdown.totalDays}
                             </Text>
@@ -822,22 +819,16 @@ export function HabitsWorkspace() {
                           </View>
 
                           <View
-                            style={[
-                              styles.footerStatTile,
-                              { backgroundColor: colors.surfaceSubtle },
-                            ]}>
-                            <Text style={[styles.footerStatVal, { color: colors.warning }]}>
+                            style={styles.footerStatTile}>
+                            <Text style={[styles.footerStatVal, { color: colors.text }]}>
                               {t('{n} дн.', { n: yearStats.currentStreak })}
                             </Text>
                             <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('текущая серия')}</Text>
                           </View>
 
                           <View
-                            style={[
-                              styles.footerStatTile,
-                              { backgroundColor: colors.surfaceSubtle },
-                            ]}>
-                            <Text style={[styles.footerStatVal, { color: colors.success }]}>
+                            style={styles.footerStatTile}>
+                            <Text style={[styles.footerStatVal, { color: colors.text }]}>
                               {t('{n} дн.', { n: yearStats.bestStreak })}
                             </Text>
                             <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('лучшая серия')}</Text>
@@ -846,7 +837,7 @@ export function HabitsWorkspace() {
 
                         {/* Per-habit breakdown for this month */}
                         <View style={styles.perHabitSection}>
-                          <Text style={[styles.perHabitHeading, { color: colors.muted }]}>{t('ПРИВЫЧКИ В ЭТОМ МЕСЯЦЕ')}</Text>
+                          <Text style={[styles.perHabitHeading, { color: colors.muted }]}>{t('Привычки в этом месяце')}</Text>
                           <View style={styles.perHabitList}>
                             {monthBreakdown.perHabit.map(({ habit, count, pct }) => {
                               const isSelected = activeSelectedHabitId === habit.id;
@@ -861,8 +852,8 @@ export function HabitsWorkspace() {
                                     {
                                       backgroundColor: isSelected
                                         ? `${habit.color}18`
-                                        : colors.surfaceSubtle,
-                                      borderColor: isSelected ? habit.color : 'transparent',
+                                        : 'transparent',
+                                      borderColor: 'transparent',
                                     },
                                   ])}>
                                   <View style={styles.perHabitRowTop}>
@@ -951,7 +942,7 @@ export function HabitsWorkspace() {
                             styles.footerStatTile,
                             { backgroundColor: colors.surfaceSubtle },
                           ]}>
-                          <Text style={[styles.footerStatVal, { color: colors.warning }]}>
+                          <Text style={[styles.footerStatVal, { color: colors.text }]}>
                             {t('{n} дн.', { n: yearStats.currentStreak })}
                           </Text>
                           <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('серия')}</Text>
@@ -962,7 +953,7 @@ export function HabitsWorkspace() {
                             styles.footerStatTile,
                             { backgroundColor: colors.surfaceSubtle },
                           ]}>
-                          <Text style={[styles.footerStatVal, { color: colors.success }]}>
+                          <Text style={[styles.footerStatVal, { color: colors.text }]}>
                             {t('{n} дн.', { n: yearStats.bestStreak })}
                           </Text>
                           <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('рекорд')}</Text>
@@ -997,7 +988,7 @@ export function HabitsWorkspace() {
                     ]}>
                     <View style={styles.footerMottoCol}>
                       <Text style={[styles.footerMottoTitle, { color: colors.text }]}>
-                        {t('НЕ РАЗРЫВАЙ ЦЕПЬ · {year}', { year })}
+                        {t('Не разрывай цепь · {year}', { year })}
                       </Text>
                       <Text style={[styles.footerMottoSub, { color: colors.muted }]}>
                         {selectedHabit
@@ -1022,7 +1013,7 @@ export function HabitsWorkspace() {
 
                       <View
                         style={[styles.footerStatTile, { backgroundColor: colors.surfaceSubtle }]}>
-                        <Text style={[styles.footerStatVal, { color: colors.warning }]}>
+                        <Text style={[styles.footerStatVal, { color: colors.text }]}>
                           {t('{n} дн.', { n: yearStats.currentStreak })}
                         </Text>
                         <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('текущая серия')}</Text>
@@ -1030,7 +1021,7 @@ export function HabitsWorkspace() {
 
                       <View
                         style={[styles.footerStatTile, { backgroundColor: colors.surfaceSubtle }]}>
-                        <Text style={[styles.footerStatVal, { color: colors.success }]}>
+                        <Text style={[styles.footerStatVal, { color: colors.text }]}>
                           {t('{n} дн.', { n: yearStats.bestStreak })}
                         </Text>
                         <Text style={[styles.footerStatLbl, { color: colors.muted }]}>{t('лучшая серия')}</Text>
@@ -1357,7 +1348,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '600',
     letterSpacing: -0.3,
   },
   subtitle: {
@@ -1366,7 +1357,7 @@ const styles = StyleSheet.create({
   periodNav: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     height: 34,
     overflow: 'hidden',
@@ -1387,14 +1378,14 @@ const styles = StyleSheet.create({
   },
   periodLabelText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   modeSwitch: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 3,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     height: 34,
     gap: 2,
@@ -1403,13 +1394,13 @@ const styles = StyleSheet.create({
   modeSwitchBtn: {
     paddingHorizontal: 10,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   modeSwitchText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   toolbarRight: {
     flexDirection: 'row',
@@ -1423,18 +1414,18 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 34,
     paddingHorizontal: 13,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   addBtnMobile: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   scroll: {
     flex: 1,
@@ -1474,7 +1465,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   emptyDesc: {
     fontSize: 13,
@@ -1488,12 +1479,12 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     height: 38,
-    borderRadius: 10,
+    borderRadius: 8,
     marginTop: 6,
   },
   emptyCtaText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   pillsRow: {
     flexDirection: 'row',
@@ -1523,12 +1514,12 @@ const styles = StyleSheet.create({
   },
   habitPillText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     flexShrink: 1,
   },
   pillStreak: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   pillEditBtn: {
@@ -1563,7 +1554,7 @@ const styles = StyleSheet.create({
   },
   monthSideTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '600',
     letterSpacing: -0.3,
   },
   monthSideSub: {
@@ -1581,21 +1572,21 @@ const styles = StyleSheet.create({
   },
   toYearBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   perHabitSection: {
     gap: 8,
   },
   perHabitHeading: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     letterSpacing: 0.6,
   },
   perHabitList: {
     gap: 7,
   },
   perHabitRow: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
     paddingVertical: 8,
@@ -1617,11 +1608,11 @@ const styles = StyleSheet.create({
   perHabitName: {
     flex: 1,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   perHabitCount: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   perHabitBarTrack: {
@@ -1647,7 +1638,7 @@ const styles = StyleSheet.create({
   },
   footerMottoTitle: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '600',
     letterSpacing: 0.5,
   },
   footerMottoSub: {
@@ -1659,22 +1650,20 @@ const styles = StyleSheet.create({
   },
   footerStatTile: {
     flex: 1,
-    borderRadius: 11,
-    padding: 11,
     gap: 2,
   },
   footerStatVal: {
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 22,
+    letterSpacing: -0.4,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   footerStatPct: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   footerStatLbl: {
-    fontSize: 11,
-    fontWeight: '500',
+    fontSize: 13,
   },
   modalRoot: {
     flex: 1,
@@ -1702,8 +1691,8 @@ const styles = StyleSheet.create({
   },
   dayModalMobile: {
     width: '100%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
   },
   dayModalHeader: {
     flexDirection: 'row',
@@ -1720,11 +1709,11 @@ const styles = StyleSheet.create({
   },
   dayModalTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   dayModalSubtitle: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   dayModalClose: {
     width: 28,
@@ -1743,7 +1732,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 12,
     paddingVertical: 11,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   dayModalRowBody: {
@@ -1760,31 +1749,31 @@ const styles = StyleSheet.create({
   },
   dayModalRowTitle: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   dayModalRowDesc: {
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 15,
     marginTop: 2,
   },
   selectedHabitDescBox: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
     paddingVertical: 8,
   },
   selectedHabitDescText: {
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 17,
   },
   dayModalStatusPill: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   dayModalStatusText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   dayModalFooter: {
     flexDirection: 'row',
@@ -1802,23 +1791,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     height: 38,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   dayModalBulkText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   dayModalDoneBtn: {
     height: 38,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dayModalDoneText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   styleTriggerBtn: {
     flexDirection: 'row',
@@ -1826,19 +1815,19 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 32,
     paddingHorizontal: 10,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   styleTriggerText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   stylePopoverBody: {
     gap: 3,
   },
   stylePopoverCaption: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     paddingHorizontal: 8,
     paddingTop: 2,
     paddingBottom: 4,
@@ -1849,12 +1838,12 @@ const styles = StyleSheet.create({
     gap: 9,
     paddingHorizontal: 8,
     paddingVertical: 7,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   stylePopoverIconBox: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1865,7 +1854,7 @@ const styles = StyleSheet.create({
   },
   stylePopoverTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   stylePopoverSub: {
     fontSize: 11,

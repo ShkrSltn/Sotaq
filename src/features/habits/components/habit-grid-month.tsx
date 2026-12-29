@@ -52,48 +52,43 @@ function pad2(n: number): string {
 export function getGitHubTilePalette(
   level: 0 | 1 | 2 | 3 | 4,
   baseColor: string,
-  isDark: boolean,
   isFuture: boolean,
 ): { bg: string; border: string; text: string; glow?: string } {
   if (level === 0) {
     if (isFuture) {
-      return isDark
-        ? { bg: '#16171B', border: 'rgba(255, 255, 255, 0.035)', text: 'rgba(154, 160, 168, 0.34)' }
-        : { bg: '#F6F7F9', border: 'rgba(22, 24, 29, 0.04)', text: 'rgba(123, 129, 140, 0.4)' };
+      return { bg: '#16171B', border: 'rgba(255, 255, 255, 0.035)', text: 'rgba(154, 160, 168, 0.34)' };
     }
-    return isDark
-      ? { bg: '#212329', border: 'rgba(255, 255, 255, 0.065)', text: '#9AA0A8' }
-      : { bg: '#ECEEF2', border: 'rgba(22, 24, 29, 0.07)', text: '#68707C' };
+    return { bg: '#212329', border: 'rgba(255, 255, 255, 0.065)', text: '#9AA0A8' };
   }
 
   if (level === 1) {
     return {
-      bg: withAlpha(baseColor, isDark ? 0.28 : 0.22),
-      border: withAlpha(baseColor, isDark ? 0.44 : 0.36),
-      text: isDark ? '#F3F4F6' : '#16181D',
+      bg: withAlpha(baseColor, 0.28),
+      border: withAlpha(baseColor, 0.44),
+      text: '#F3F4F6',
     };
   }
   if (level === 2) {
     return {
-      bg: withAlpha(baseColor, isDark ? 0.5 : 0.45),
-      border: withAlpha(baseColor, isDark ? 0.66 : 0.58),
-      text: isDark ? '#FFFFFF' : '#16181D',
+      bg: withAlpha(baseColor, 0.5),
+      border: withAlpha(baseColor, 0.66),
+      text: '#FFFFFF',
     };
   }
   if (level === 3) {
     return {
-      bg: withAlpha(baseColor, isDark ? 0.76 : 0.74),
-      border: withAlpha(baseColor, isDark ? 0.9 : 0.86),
+      bg: withAlpha(baseColor, 0.76),
+      border: withAlpha(baseColor, 0.9),
       text: '#FFFFFF',
-      glow: withAlpha(baseColor, isDark ? 0.22 : 0.16),
+      glow: withAlpha(baseColor, 0.22),
     };
   }
 
   return {
     bg: baseColor,
-    border: isDark ? 'rgba(255, 255, 255, 0.24)' : withAlpha(baseColor, 0.92),
+    border: 'rgba(255, 255, 255, 0.24)',
     text: '#FFFFFF',
-    glow: withAlpha(baseColor, isDark ? 0.34 : 0.24),
+    glow: withAlpha(baseColor, 0.34),
   };
 }
 
@@ -130,7 +125,6 @@ export const HabitGridMonth = memo(function HabitGridMonth({
 
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
-  const isDark = colors.isDark;
   const isExpanded = large || zoomMode;
   const dayCount = daysInMonth(year, monthIndex);
   const monthPrefix = `${year}-${pad2(monthIndex + 1)}-`;
@@ -358,7 +352,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
           styles.matrixBox,
           {
             backgroundColor: colors.background,
-            borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(22,24,29,0.05)',
+            borderColor: 'rgba(255,255,255,0.05)',
             padding: isExpanded ? 14 : 7,
             borderRadius: isExpanded ? 14 : 11,
             gap: isExpanded ? 8 : 5,
@@ -396,12 +390,8 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                         styles.tile,
                         {
                           borderRadius: tileRadius,
-                          backgroundColor: isDark
-                            ? 'rgba(255, 255, 255, 0.018)'
-                            : 'rgba(22, 24, 29, 0.02)',
-                          borderColor: isDark
-                            ? 'rgba(255, 255, 255, 0.025)'
-                            : 'rgba(22, 24, 29, 0.03)',
+                          backgroundColor: 'rgba(255, 255, 255, 0.018)',
+                          borderColor: 'rgba(255, 255, 255, 0.025)',
                         },
                       ]}>
                       {isExpanded ? (
@@ -421,7 +411,6 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                 const palette = getGitHubTilePalette(
                   slot.level,
                   slot.baseColor,
-                  isDark,
                   slot.isFuture,
                 );
                 const showMultiDots =
@@ -439,7 +428,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                         boxShadow: isHovered
                           ? `0 4px 12px ${palette.glow ?? 'rgba(0,0,0,0.28)'}`
                           : slot.isToday
-                            ? `0 0 0 1px ${isDark ? 'rgba(255,255,255,0.22)' : 'rgba(22,24,29,0.14)'}`
+                            ? '0 0 0 1px rgba(255,255,255,0.22)'
                             : palette.glow
                               ? `0 2px 10px ${palette.glow}`
                               : 'none',
@@ -484,7 +473,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                           : isHovered
                             ? colors.text
                             : slot.isPartial
-                              ? withAlpha(slot.baseColor, isDark ? 0.65 : 0.55)
+                              ? withAlpha(slot.baseColor, 0.65)
                               : palette.border,
                         borderWidth: slot.isToday ? (isExpanded ? 2 : 1.5) : 1,
                       },
@@ -501,7 +490,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                           height: `${Math.round(slot.fillRatio * 100)}%`,
                           backgroundColor: withAlpha(
                             slot.baseColor,
-                            isDark ? 0.8 : 0.72,
+                            0.8,
                           ),
                         }}
                       />
@@ -524,7 +513,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                         isExpanded ? styles.dayTextLarge : styles.dayTextCompact,
                         {
                           color: slot.isToday && !slot.isMarked ? colors.text : palette.text,
-                          fontWeight: slot.isToday || slot.isMarked ? '700' : '500',
+                          fontWeight: slot.isToday || slot.isMarked ? '600' : '500',
                         },
                       ]}>
                       {slot.day}
@@ -540,9 +529,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
                               styles.multiDot,
                               {
                                 backgroundColor: dotColor,
-                                borderColor: isDark
-                                  ? 'rgba(255,255,255,0.65)'
-                                  : 'rgba(255,255,255,0.9)',
+                                borderColor: 'rgba(255,255,255,0.65)',
                               },
                             ]}
                           />
@@ -567,7 +554,7 @@ export const HabitGridMonth = memo(function HabitGridMonth({
               <Text style={[styles.legendLabel, { color: colors.muted }]}>{t('Меньше')}</Text>
               <View style={styles.legendSwatches}>
                 {legendLevels.map((lvl) => {
-                  const p = getGitHubTilePalette(lvl, accentBaseColor, isDark, false);
+                  const p = getGitHubTilePalette(lvl, accentBaseColor, false);
                   return (
                     <View
                       key={lvl}
@@ -624,7 +611,7 @@ const styles = StyleSheet.create({
   },
   monthTitle: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   monthTitleLarge: {
     fontSize: 12,
@@ -637,7 +624,7 @@ const styles = StyleSheet.create({
   },
   monthCount: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
@@ -662,13 +649,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   weekdayText: {
-    fontWeight: '700',
+    fontWeight: '600',
   },
   weekdayTextLarge: {
-    fontSize: 10,
+    fontSize: 11,
   },
   weekdayTextCompact: {
-    fontSize: 8,
+    fontSize: 11,
   },
   tile: {
     flex: 1,
@@ -691,7 +678,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   dayTextCompact: {
-    fontSize: 9,
+    fontSize: 11,
     fontVariant: ['tabular-nums'],
   },
   ghostDayText: {
@@ -722,7 +709,7 @@ const styles = StyleSheet.create({
   },
   legendMeta: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   legendScale: {
@@ -731,7 +718,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   legendLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '500',
   },
   legendSwatches: {

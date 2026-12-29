@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   },
   captionLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   hoverHint: {
     fontSize: 12,

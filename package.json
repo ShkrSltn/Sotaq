@@ -4,6 +4,13 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.2.1",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
+    "@tiptap/extensions": "^3.35.3",
+    "@tiptap/markdown": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
     "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",

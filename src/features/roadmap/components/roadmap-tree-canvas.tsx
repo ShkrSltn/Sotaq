@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -18,6 +18,7 @@ import {
 } from '@/features/roadmap/types';
 import { t, useLocale } from '@/i18n';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
+import { getDisplayTone } from '@/theme/tones';
 
 type Props = {
   roadmap: RoadmapRecord;
@@ -71,6 +72,21 @@ export function RoadmapTreeCanvas({
 
   const scaledW = Math.max(layout.width * zoom, 320);
   const scaledH = Math.max(layout.height * zoom, 320);
+
+  // A narrow screen would otherwise open on the empty corner of the tree: start at the goal itself.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const viewportWidthRef = useRef(0);
+  const centeredKeyRef = useRef('');
+
+  function centerOnRoot() {
+    const root = layout.nodes.find((item) => item.id === ROOT_NODE_ID);
+    const key = `${roadmap.id}:${direction}`;
+    if (!root || !viewportWidthRef.current || centeredKeyRef.current === key) return;
+    centeredKeyRef.current = key;
+    const rootCenter = (root.x + root.width / 2) * zoom;
+    const x = direction === 'vertical' ? rootCenter - viewportWidthRef.current / 2 : 0;
+    scrollRef.current?.scrollTo({ x: Math.max(0, x), animated: false });
+  }
 
   function startEdit(id: string, currentTitle: string) {
     setAddingUnderId(null);
@@ -203,19 +219,18 @@ export function RoadmapTreeCanvas({
               {
                 backgroundColor: colors.surface,
                 borderColor: withAlpha(
-                  roadmap.accentColor,
+                  getDisplayTone(roadmap.accentColor),
                   selectedNodeId === ROOT_NODE_ID || isHovered ? 0.95 : 0.6,
                 ),
-                shadowColor: roadmap.accentColor,
               },
             ]}>
             <View style={styles.rootTopRow}>
               <View
                 style={[
                   styles.rootIconBadge,
-                  { backgroundColor: withAlpha(roadmap.accentColor, colors.isDark ? 0.22 : 0.14) },
+                  { backgroundColor: withAlpha(getDisplayTone(roadmap.accentColor), 0.22) },
                 ]}>
-                <AppIcon name="target" size={14} color={roadmap.accentColor} />
+                <AppIcon name="target" size={14} color={getDisplayTone(roadmap.accentColor)} />
               </View>
 
               {isEditing ? (
@@ -236,7 +251,7 @@ export function RoadmapTreeCanvas({
 
             <View style={styles.rootBottomRow}>
               {metricLine ? (
-                <Text style={[styles.rootMetric, { color: roadmap.accentColor }]} numberOfLines={1}>
+                <Text style={[styles.rootMetric, { color: getDisplayTone(roadmap.accentColor) }]} numberOfLines={1}>
                   {metricLine}
                 </Text>
               ) : (
@@ -247,7 +262,7 @@ export function RoadmapTreeCanvas({
                   <View
                     style={[
                       styles.miniFill,
-                      { width: `${pct}%`, backgroundColor: roadmap.accentColor },
+                      { width: `${pct}%`, backgroundColor: getDisplayTone(roadmap.accentColor) },
                     ]}
                   />
                 </View>
@@ -268,7 +283,7 @@ export function RoadmapTreeCanvas({
                 onPress={() => startAddUnder(ROOT_NODE_ID)}
                 style={StyleSheet.flatten([
                   styles.fabPill,
-                  { backgroundColor: roadmap.accentColor },
+                  { backgroundColor: getDisplayTone(roadmap.accentColor) },
                 ])}>
                 <AppIcon name="plus" size={13} color="#FFFFFF" />
               </RipplePressable>
@@ -281,7 +296,7 @@ export function RoadmapTreeCanvas({
                     styles.fabPill,
                     { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
                   ])}>
-                  <AppIcon name="sparkles" size={12} color={roadmap.accentColor} />
+                  <AppIcon name="sparkles" size={12} color={getDisplayTone(roadmap.accentColor)} />
                 </RipplePressable>
               ) : null}
             </View>
@@ -300,12 +315,12 @@ export function RoadmapTreeCanvas({
     const statusMeta = NODE_STATUS_META[node.status];
 
     const isSelected = selectedNodeId === node.id;
-    const accent = isMilestone ? (isDone ? colors.success : '#F59E0B') : item.branchColor;
+    const accent = isMilestone ? (isDone ? colors.success : colors.warning) : item.branchColor;
     const borderColor =
       isSelected || isHovered
         ? accent
         : isMilestone
-          ? withAlpha(accent, colors.isDark ? 0.7 : 0.55)
+          ? withAlpha(accent, 0.7)
           : isDone
             ? withAlpha(colors.success, 0.55)
             : isInProgress
@@ -313,9 +328,9 @@ export function RoadmapTreeCanvas({
               : colors.line;
 
     const bgColor = isMilestone
-      ? withAlpha(accent, colors.isDark ? 0.14 : 0.09)
+      ? withAlpha(accent, 0.14)
       : isDone
-        ? withAlpha(colors.success, colors.isDark ? 0.1 : 0.06)
+        ? withAlpha(colors.success, 0.1)
         : colors.surface;
 
     return (
@@ -363,7 +378,7 @@ export function RoadmapTreeCanvas({
                     : isInProgress
                       ? colors.warning
                       : isMilestone
-                        ? '#F59E0B'
+                        ? colors.warning
                         : colors.muted,
                   backgroundColor: isDone
                     ? colors.success
@@ -375,7 +390,7 @@ export function RoadmapTreeCanvas({
               {isDone ? (
                 <AppIcon name="check" size={11} color="#FFFFFF" />
               ) : isMilestone ? (
-                <AppIcon name="star" size={11} color="#F59E0B" />
+                <AppIcon name="star" size={11} color={colors.warning} />
               ) : isInProgress ? (
                 <View style={[styles.inProgressDot, { backgroundColor: colors.warning }]} />
               ) : null}
@@ -462,8 +477,8 @@ export function RoadmapTreeCanvas({
               style={StyleSheet.flatten([
                 styles.fabPill,
                 {
-                  backgroundColor: isMilestone ? '#F59E0B' : colors.surface,
-                  borderColor: isMilestone ? '#F59E0B' : colors.line,
+                  backgroundColor: isMilestone ? colors.warning : colors.surface,
+                  borderColor: isMilestone ? colors.warning : colors.line,
                   borderWidth: 1,
                 },
               ])}>
@@ -506,7 +521,13 @@ export function RoadmapTreeCanvas({
       showsVerticalScrollIndicator
       nestedScrollEnabled>
       <ScrollView
+        ref={scrollRef}
         horizontal
+        onLayout={(event) => {
+          viewportWidthRef.current = event.nativeEvent.layout.width;
+          centerOnRoot();
+        }}
+        onContentSizeChange={centerOnRoot}
         showsHorizontalScrollIndicator
         contentContainerStyle={[
           styles.horizontalContent,
@@ -541,7 +562,7 @@ export function RoadmapTreeCanvas({
                       ? colors.success
                       : edge.isActive
                         ? edge.color
-                        : withAlpha(colors.muted, colors.isDark ? 0.35 : 0.3)
+                        : withAlpha(colors.muted, 0.35)
                   }
                   strokeWidth={edge.isDone ? 2.6 : edge.isActive ? 2.2 : 1.75}
                   strokeDasharray={!edge.isDone && !edge.isActive ? '5 4' : undefined}
@@ -603,8 +624,8 @@ const styles = StyleSheet.create({
   },
   rootTitle: {
     flex: 1,
-    fontSize: 14.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   rootBottomRow: {
     flexDirection: 'row',
@@ -614,7 +635,7 @@ const styles = StyleSheet.create({
   },
   rootMetric: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     flexShrink: 1,
   },
   rootPctWrap: {
@@ -634,11 +655,11 @@ const styles = StyleSheet.create({
   },
   rootPctText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   nodeCard: {
     flex: 1,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1.2,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -672,12 +693,12 @@ const styles = StyleSheet.create({
   },
   nodeTitle: {
     flex: 1,
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
     lineHeight: 18,
   },
   nodeTitleMilestone: {
-    fontWeight: '700',
+    fontWeight: '600',
   },
   nodeTitleDone: {
     textDecorationLine: 'line-through',
@@ -708,8 +729,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   nodeProgressText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   hoverActions: {
     position: 'absolute',
@@ -747,7 +768,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 210,
     height: 40,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
@@ -769,7 +790,7 @@ const styles = StyleSheet.create({
   inlineAddConfirm: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },

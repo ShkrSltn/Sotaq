@@ -6,11 +6,7 @@ import Svg, {
     Defs,
     G,
     Line,
-    LinearGradient,
     Path,
-    RadialGradient,
-    Rect,
-    Stop,
 } from "react-native-svg";
 
 import { t, useLocale } from "@/i18n";
@@ -261,19 +257,12 @@ export function YearChronometer({
   const goalsArc = quadSubPath(tGoals, g0, g1, g2);
   const [goalX, goalY] = quadPoint(tGoals, g0, g1, g2);
 
-  const celestialStroke = isNight ? "#CBD5E1" : "#F59E0B";
+  const celestialStroke = isNight ? "#C3CCC7" : "#D99A2B";
   const goalColor = inFlow ? colors.success : colors.warning;
-  const surfaceBg = colors.isDark ? "#141519" : "#FFFFFF";
+  const surfaceBg = colors.surface;
 
   // Unique per-instance & per-mode SVG defs IDs prevent browser url(#id) collisions across routes
-  const modeTag = isNight ? "n" : "d";
-  const atmId = `${uid}-atm-${modeTag}`;
-  const sunCoreId = `${uid}-sun-core`;
-  const sunCoronaId = `${uid}-sun-corona`;
-  const moonSphereId = `${uid}-moon-sphere`;
-  const moonHaloId = `${uid}-moon-halo`;
   const moonClipId = `${uid}-moon-clip`;
-  const livedStrokeId = `${uid}-lived-${modeTag}`;
 
   return (
     <View
@@ -286,43 +275,6 @@ export function YearChronometer({
         },
       ]}
     >
-      {/* Seamless atmospheric ambient glow behind the entire card */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Svg
-          width="100%"
-          height="100%"
-          viewBox="0 0 800 300"
-          preserveAspectRatio="none"
-        >
-          <Defs>
-            <RadialGradient
-              id={atmId}
-              cx={`${Math.round(12 + tTime * 76)}%`}
-              cy="68%"
-              rx="42%"
-              ry="65%"
-            >
-              <Stop
-                offset="0%"
-                stopColor={isNight ? "#60A5FA" : "#F59E0B"}
-                stopOpacity={colors.isDark ? "0.14" : "0.11"}
-              />
-              <Stop
-                offset="55%"
-                stopColor={isNight ? "#60A5FA" : "#F59E0B"}
-                stopOpacity={colors.isDark ? "0.03" : "0.02"}
-              />
-              <Stop
-                offset="100%"
-                stopColor={isNight ? "#60A5FA" : "#F59E0B"}
-                stopOpacity="0"
-              />
-            </RadialGradient>
-          </Defs>
-          <Rect x="0" y="0" width="800" height="300" fill={`url(#${atmId})`} />
-        </Svg>
-      </View>
-
       {/* Editorial Top Header */}
       {isDesktop ? (
         <View style={styles.headerRow}>
@@ -341,7 +293,7 @@ export function YearChronometer({
               {"\n"}
               <Text
                 style={{
-                  color: withAlpha(colors.text, colors.isDark ? 0.56 : 0.52),
+                  color: withAlpha(colors.text, 0.56),
                 }}
               >
                 {t("в ожидании.")}
@@ -388,7 +340,7 @@ export function YearChronometer({
               {"\n"}
               <Text
                 style={{
-                  color: withAlpha(colors.text, colors.isDark ? 0.56 : 0.52),
+                  color: withAlpha(colors.text, 0.56),
                 }}
               >
                 {t("в ожидании.")}
@@ -430,44 +382,10 @@ export function YearChronometer({
           preserveAspectRatio="xMidYMax meet"
         >
           <Defs>
-            <RadialGradient id={sunCoreId} cx="38%" cy="35%" r="65%">
-              <Stop offset="0%" stopColor="#FFFDF5" />
-              <Stop offset="45%" stopColor="#FDE68A" />
-              <Stop offset="82%" stopColor="#F59E0B" />
-              <Stop offset="100%" stopColor="#EA580C" />
-            </RadialGradient>
-
-            <RadialGradient id={sunCoronaId} cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#FDE68A" stopOpacity="0.6" />
-              <Stop offset="45%" stopColor="#F59E0B" stopOpacity="0.16" />
-              <Stop offset="100%" stopColor="#F59E0B" stopOpacity="0" />
-            </RadialGradient>
-
-            <RadialGradient id={moonSphereId} cx="30%" cy="28%" r="72%">
-              <Stop offset="0%" stopColor="#FFFFFF" />
-              <Stop offset="48%" stopColor="#E2E8F0" />
-              <Stop offset="86%" stopColor="#94A3B8" />
-              <Stop offset="100%" stopColor="#64748B" />
-            </RadialGradient>
-
-            <RadialGradient id={moonHaloId} cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#DBEAFE" stopOpacity="0.4" />
-              <Stop offset="45%" stopColor="#93C5FD" stopOpacity="0.12" />
-              <Stop offset="100%" stopColor="#93C5FD" stopOpacity="0" />
-            </RadialGradient>
-
             <ClipPath id={moonClipId}>
               <Circle cx={0} cy={0} r={12.5} />
             </ClipPath>
 
-            <LinearGradient id={livedStrokeId} x1="0" y1="0" x2="1" y2="0">
-              <Stop
-                offset="0%"
-                stopColor={celestialStroke}
-                stopOpacity="0.18"
-              />
-              <Stop offset="100%" stopColor={celestialStroke} stopOpacity="1" />
-            </LinearGradient>
           </Defs>
 
           {/* Subtle night stars */}
@@ -487,14 +405,14 @@ export function YearChronometer({
             y1={horizonY}
             x2={W - 12}
             y2={horizonY}
-            stroke={withAlpha(colors.muted, colors.isDark ? 0.2 : 0.18)}
+            stroke={withAlpha(colors.muted, 0.2)}
             strokeWidth={1}
           />
 
           {/* Unlived future arc */}
           <Path
             d={fullArc}
-            stroke={withAlpha(colors.muted, colors.isDark ? 0.22 : 0.2)}
+            stroke={withAlpha(colors.muted, 0.22)}
             strokeWidth={2.2}
             strokeDasharray="4 6"
             fill="none"
@@ -513,7 +431,7 @@ export function YearChronometer({
           {/* Lived time arc */}
           <Path
             d={livedArc}
-            stroke={`url(#${livedStrokeId})`}
+            stroke={celestialStroke}
             strokeWidth={3.2}
             fill="none"
             strokeLinecap="round"
@@ -533,9 +451,8 @@ export function YearChronometer({
           {/* Volumetric Moon or Sun */}
           {isNight ? (
             <G transform={`translate(${bodyX}, ${bodyY})`}>
-              <Circle cx={0} cy={0} r={30} fill={`url(#${moonHaloId})`} />
               <G clipPath={`url(#${moonClipId})`}>
-                <Circle cx={0} cy={0} r={12.5} fill={`url(#${moonSphereId})`} />
+                <Circle cx={0} cy={0} r={12.5} fill={celestialStroke} />
                 <Circle
                   cx={-5.2}
                   cy={-3.2}
@@ -556,7 +473,7 @@ export function YearChronometer({
                   cy={-2.2}
                   r={11.4}
                   fill={surfaceBg}
-                  opacity={colors.isDark ? 0.94 : 0.9}
+                  opacity={0.94}
                 />
               </G>
               <Circle
@@ -570,15 +487,7 @@ export function YearChronometer({
             </G>
           ) : (
             <G transform={`translate(${bodyX}, ${bodyY})`}>
-              <Circle cx={0} cy={0} r={32} fill={`url(#${sunCoronaId})`} />
-              <Circle cx={0} cy={0} r={12} fill={`url(#${sunCoreId})`} />
-              <Circle
-                cx={-2.8}
-                cy={-2.8}
-                r={4.2}
-                fill="#FFFFFF"
-                opacity={0.45}
-              />
+              <Circle cx={0} cy={0} r={12} fill={celestialStroke} />
             </G>
           )}
         </Svg>
@@ -602,7 +511,7 @@ export function YearChronometer({
 
 const styles = StyleSheet.create({
   surface: {
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 24,
     paddingTop: 22,
@@ -641,7 +550,7 @@ const styles = StyleSheet.create({
     minWidth: 220,
   },
   headline: {
-    fontWeight: "800",
+    fontWeight: "600",
     letterSpacing: -0.9,
   },
   rightCol: {
@@ -651,7 +560,7 @@ const styles = StyleSheet.create({
   skyToggle: {
     paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 6,
     ...(Platform.OS === "web" ? ({ cursor: "pointer" } as object) : null),
   },
   skyToggleText: {
@@ -677,7 +586,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 13,
     paddingVertical: 8,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   countdownPillMobile: {
@@ -693,7 +602,7 @@ const styles = StyleSheet.create({
   },
   countdownNum: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     letterSpacing: -0.4,
     fontVariant: ["tabular-nums"],
   },
@@ -701,12 +610,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   countdownLbl: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: "500",
   },
   countdownSep: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
     opacity: 0.45,
   },
   arcBox: {
@@ -722,7 +631,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   endpoint: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: "500",
   },
 });

@@ -70,7 +70,7 @@ export function CinemaChatDrawer({
           <Text style={styles.headerTitle}>{t('Чат зала')}</Text>
         </View>
         <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
-          <AppIcon name="close" size={16} color="#9CA3AF" />
+          <AppIcon name="close" size={16} color="#9BA5A0" />
         </Pressable>
       </View>
 
@@ -135,7 +135,7 @@ export function CinemaChatDrawer({
           value={draft}
           onChangeText={setDraft}
           placeholder={t('Сообщение...')}
-          placeholderTextColor="#6B7280"
+          placeholderTextColor="#717B76"
           style={styles.input}
           onSubmitEditing={handleSubmit}
           returnKeyType="send"
@@ -152,7 +152,7 @@ export function CinemaChatDrawer({
           <AppIcon
             name="send"
             size={15}
-            color={draft.trim() ? '#FFFFFF' : '#6B7280'}
+            color={draft.trim() ? '#FFFFFF' : '#717B76'}
           />
         </Pressable>
       </View>
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     width: 320,
     flexGrow: 0,
     flexShrink: 0,
-    backgroundColor: '#121318',
+    backgroundColor: '#161A18',
     borderLeftWidth: 1,
     borderLeftColor: 'rgba(255,255,255,0.08)',
     display: 'flex',
@@ -186,9 +186,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerTitle: {
-    color: '#F3F4F6',
+    color: '#EEF1EF',
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   closeBtn: {
     width: 28,
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    color: '#6B7280',
+    color: '#717B76',
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 19,
@@ -235,13 +235,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   msgSender: {
-    color: '#9CA3AF',
+    color: '#9BA5A0',
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   msgTime: {
-    color: '#6B7280',
-    fontSize: 10,
+    color: '#717B76',
+    fontSize: 11,
   },
   msgBubble: {
     paddingHorizontal: 12,
@@ -254,8 +254,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.09)',
   },
   msgText: {
-    color: '#F3F4F6',
-    fontSize: 13.5,
+    color: '#EEF1EF',
+    fontSize: 14,
     lineHeight: 19,
   },
   reactionStrip: {
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   reactionBtn: {
     width: 38,
     height: 34,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.04)',
@@ -293,16 +293,16 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: 38,
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 12,
     backgroundColor: 'rgba(255,255,255,0.06)',
-    color: '#F9FAFB',
-    fontSize: 13.5,
+    color: '#F5F7F5',
+    fontSize: 14,
   },
   sendBtn: {
     width: 38,
     height: 38,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },

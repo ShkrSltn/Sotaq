@@ -25,7 +25,7 @@ import { t, useLocale } from '@/i18n';
 
 export type TodoDropPosition = 'before' | 'after';
 
-const DROP_BLUE = '#3B82F6';
+const DROP_BLUE = '#3F7F65';
 
 type Props = {
 
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 7,
+    borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
   },
   pill: {
@@ -597,7 +597,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 7,
+    borderRadius: 6,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   dot: {
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   rowActions: {
     flexDirection: 'row',
@@ -640,8 +640,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   popoverCaption: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     paddingHorizontal: 4,
   },
   popoverList: {
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 8,
     paddingVertical: 7,
-    borderRadius: 7,
+    borderRadius: 6,
     ...(Platform.OS === 'web'
       ? ({ cursor: 'pointer', transition: 'background-color 110ms ease' } as object)
       : null),
@@ -677,17 +677,17 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 6,
     paddingHorizontal: 6,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   quickIconChip: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickChipText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

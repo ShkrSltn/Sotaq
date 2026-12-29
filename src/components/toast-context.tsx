@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   iconBadge: {
     width: 30,
     height: 30,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     lineHeight: 17,
   },
   desc: {
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   },
   actionLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   closeBtn: {
     width: 24,

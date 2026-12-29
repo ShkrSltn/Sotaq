@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { and, asc, count, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -348,7 +348,10 @@ adminRouter.get('/users/:id/module-counts', async (c) => {
     db.select({ value: count() }).from(todos).where(eq(todos.userId, targetId)),
     db.select({ value: count() }).from(habits).where(eq(habits.userId, targetId)),
     db.select({ value: count() }).from(focusSessions).where(eq(focusSessions.userId, targetId)),
-    db.select({ value: count() }).from(notePages).where(eq(notePages.userId, targetId)),
+    db
+      .select({ value: count() })
+      .from(notePages)
+      .where(and(eq(notePages.userId, targetId), isNull(notePages.deletedAt))),
     db.select({ value: count() }).from(languages).where(eq(languages.userId, targetId)),
     db.select({ value: count() }).from(roadmaps).where(eq(roadmaps.userId, targetId)),
     db.select({ value: count() }).from(cinemaRooms).where(eq(cinemaRooms.hostUserId, targetId)),

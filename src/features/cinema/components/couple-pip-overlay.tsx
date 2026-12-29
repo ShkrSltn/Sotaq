@@ -78,7 +78,7 @@ function WebMediaVideo({
         height: '100%',
         objectFit: 'cover',
         transform: mirror ? 'scaleX(-1)' : undefined,
-        borderRadius: 10,
+        borderRadius: 8,
       }}
     />
   );
@@ -163,7 +163,7 @@ export function CouplePipOverlay({
           <View
             style={[
               styles.statusDot,
-              { backgroundColor: primaryPartner ? '#34D399' : '#F59E0B' },
+              { backgroundColor: primaryPartner ? '#8CC4A8' : '#D9A44A' },
             ]}
           />
           <Text style={styles.collapsedName} numberOfLines={1}>
@@ -178,11 +178,11 @@ export function CouplePipOverlay({
             <AppIcon
               name={isMicOn ? 'mic' : 'micOff'}
               size={13}
-              color={isMicOn ? accentColor : '#9CA3AF'}
+              color={isMicOn ? accentColor : '#9BA5A0'}
             />
           </Pressable>
           <Pressable onPress={() => setCollapsed(false)} style={styles.miniIconBtn}>
-            <AppIcon name="maximize" size={13} color="#D1D5DB" />
+            <AppIcon name="maximize" size={13} color="#CDD3CF" />
           </Pressable>
         </View>
       ) : (
@@ -193,14 +193,14 @@ export function CouplePipOverlay({
               <View
                 style={[
                   styles.statusDot,
-                  { backgroundColor: primaryPartner ? '#34D399' : '#F59E0B' },
+                  { backgroundColor: primaryPartner ? '#8CC4A8' : '#D9A44A' },
                 ]}
               />
               <Text style={styles.partnerName} numberOfLines={1}>
                 {primaryPartner ? primaryPartner.displayName : t('Ждём в зале...')}
               </Text>
               {primaryPartner?.isMicOn ? (
-                <AppIcon name="mic" size={12} color="#34D399" />
+                <AppIcon name="mic" size={12} color="#8CC4A8" />
               ) : null}
             </View>
 
@@ -209,13 +209,13 @@ export function CouplePipOverlay({
                 onPress={() => setCornerIdx((i) => (i + 1) % CORNERS.length)}
                 hitSlop={6}
                 style={styles.tinyHeaderBtn}>
-                <AppIcon name="turnInto" size={12} color="#9CA3AF" />
+                <AppIcon name="turnInto" size={12} color="#9BA5A0" />
               </Pressable>
               <Pressable
                 onPress={() => setCollapsed(true)}
                 hitSlop={6}
                 style={styles.tinyHeaderBtn}>
-                <AppIcon name="minimize" size={12} color="#9CA3AF" />
+                <AppIcon name="minimize" size={12} color="#9BA5A0" />
               </Pressable>
             </View>
           </View>
@@ -236,7 +236,7 @@ export function CouplePipOverlay({
                   <View
                     style={[
                       styles.avatarCircle,
-                      { borderColor: primaryPartner.isMicOn ? '#34D399' : 'rgba(255,255,255,0.14)' },
+                      { borderColor: primaryPartner.isMicOn ? '#8CC4A8' : 'rgba(255,255,255,0.14)' },
                     ]}>
                     <Text style={styles.avatarInitial}>
                       {primaryPartner.displayName.slice(0, 1).toUpperCase()}
@@ -273,7 +273,7 @@ export function CouplePipOverlay({
                   onPress={onCopyInvite}
                   style={[styles.inviteSmallBtn, { backgroundColor: withAlpha(accentColor, 0.2), borderColor: withAlpha(accentColor, 0.45) }]}>
                   <AppIcon name="link" size={13} color={accentColor} />
-                  <Text style={[styles.inviteSmallText, { color: '#F9FAFB' }]}>
+                  <Text style={[styles.inviteSmallText, { color: '#F5F7F5' }]}>
                     {t('Скопировать ссылку')}
                   </Text>
                 </Pressable>
@@ -288,13 +288,13 @@ export function CouplePipOverlay({
               style={[
                 styles.callBtn,
                 isMicOn
-                  ? { backgroundColor: withAlpha('#34D399', 0.2), borderColor: 'rgba(52,211,153,0.45)' }
+                  ? { backgroundColor: withAlpha('#8CC4A8', 0.2), borderColor: 'rgba(140,196,168,0.45)' }
                   : styles.callBtnMuted,
               ]}>
               <AppIcon
                 name={isMicOn ? 'mic' : 'micOff'}
                 size={15}
-                color={isMicOn ? '#34D399' : '#D1D5DB'}
+                color={isMicOn ? '#8CC4A8' : '#CDD3CF'}
               />
             </Pressable>
 
@@ -309,7 +309,7 @@ export function CouplePipOverlay({
               <AppIcon
                 name={isCamOn ? 'video' : 'videoOff'}
                 size={15}
-                color={isCamOn ? accentColor : '#D1D5DB'}
+                color={isCamOn ? accentColor : '#CDD3CF'}
               />
             </Pressable>
 
@@ -319,7 +319,7 @@ export function CouplePipOverlay({
                 styles.callBtn,
                 mixerOpen ? { backgroundColor: 'rgba(255,255,255,0.16)' } : styles.callBtnMuted,
               ]}>
-              <AppIcon name="filter" size={14} color="#E5E7EB" />
+              <AppIcon name="filter" size={14} color="#E2E6E3" />
               <Text style={styles.mixerLabel}>{t('Звук')}</Text>
             </Pressable>
           </View>
@@ -329,7 +329,7 @@ export function CouplePipOverlay({
               <VolumeStepBar
                 label={t('Голос партнёра')}
                 value={partnerVolume}
-                color="#34D399"
+                color="#8CC4A8"
                 onChange={onChangePartnerVolume}
               />
               <VolumeStepBar
@@ -376,7 +376,7 @@ function VolumeStepBar({
               style={[
                 styles.volSegment,
                 active
-                  ? { backgroundColor: step === 0 && value === 0 ? '#EF4444' : color }
+                  ? { backgroundColor: step === 0 && value === 0 ? '#D4685C' : color }
                   : styles.volSegmentIdle,
               ]}>
               <Text style={styles.volSegText}>{Math.round(step * 100)}</Text>
@@ -422,14 +422,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: 'rgba(17, 18, 24, 0.86)',
+    backgroundColor: 'rgba(21,25,23, 0.86)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
   },
   collapsedName: {
-    color: '#F3F4F6',
-    fontSize: 12.5,
-    fontWeight: '600',
+    color: '#EEF1EF',
+    fontSize: 13,
+    fontWeight: '500',
     maxWidth: 120,
   },
   miniIconBtn: {
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 10,
     gap: 8,
-    backgroundColor: 'rgba(15, 16, 22, 0.88)',
+    backgroundColor: 'rgba(16,20,18, 0.88)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
   },
@@ -467,9 +467,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   partnerName: {
-    color: '#F3F4F6',
+    color: '#EEF1EF',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     flexShrink: 1,
   },
   headerActions: {
@@ -488,9 +488,9 @@ const styles = StyleSheet.create({
   videoViewport: {
     width: '100%',
     height: 124,
-    borderRadius: 10,
+    borderRadius: 8,
     overflow: 'hidden',
-    backgroundColor: '#090A0E',
+    backgroundColor: '#0C0F0E',
     position: 'relative',
   },
   avatarFallback: {
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0D0E14',
+    backgroundColor: '#101312',
   },
   avatarCircle: {
     width: 44,
@@ -510,12 +510,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarInitial: {
-    color: '#F9FAFB',
-    fontSize: 17,
-    fontWeight: '700',
+    color: '#F5F7F5',
+    fontSize: 16,
+    fontWeight: '600',
   },
   avatarSub: {
-    color: '#9CA3AF',
+    color: '#9BA5A0',
     fontSize: 11,
   },
   selfPreview: {
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
   },
   waitingBox: {
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 10,
     gap: 8,
     backgroundColor: 'rgba(255,255,255,0.03)',
@@ -545,8 +545,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
   },
   waitingHint: {
-    color: '#9CA3AF',
-    fontSize: 11.5,
+    color: '#9BA5A0',
+    fontSize: 12,
     lineHeight: 16,
     textAlign: 'center',
   },
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
   },
   inviteSmallText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   controlsRow: {
     flexDirection: 'row',
@@ -585,9 +585,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.08)',
   },
   mixerLabel: {
-    color: '#E5E7EB',
-    fontSize: 11.5,
-    fontWeight: '600',
+    color: '#E2E6E3',
+    fontSize: 12,
+    fontWeight: '500',
   },
   mixerPanel: {
     paddingTop: 6,
@@ -604,13 +604,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   volLabel: {
-    color: '#9CA3AF',
+    color: '#9BA5A0',
     fontSize: 11,
   },
   volPct: {
-    color: '#E5E7EB',
+    color: '#E2E6E3',
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   volSteps: {
     flexDirection: 'row',
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
   volSegment: {
     flex: 1,
     height: 22,
-    borderRadius: 5,
+    borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
   },
   volSegText: {
     color: '#FFFFFF',
-    fontSize: 9.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
 });

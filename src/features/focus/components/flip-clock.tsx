@@ -1,4 +1,4 @@
-import { useEffect, useId } from "react";
+import { useEffect } from "react";
 import {
     Platform,
     StyleSheet,
@@ -7,20 +7,13 @@ import {
     View,
 } from "react-native";
 import Animated, {
-    Easing,
     useAnimatedStyle,
     useSharedValue,
-    withRepeat,
-    withSequence,
     withSpring,
-    withTiming,
 } from "react-native-reanimated";
 import Svg, {
     Circle,
-    Defs,
     Line,
-    RadialGradient,
-    Stop,
 } from "react-native-svg";
 
 import { type ThemeColors, withAlpha } from "@/theme/colors";
@@ -120,7 +113,6 @@ type Props = {
   clockText: string; // "MM:SS"
   progress: number; // 0..1
   modeLabel: string;
-  isRunning: boolean;
   isDesktop: boolean;
   colors: ThemeColors;
   accentColor: string;
@@ -130,7 +122,6 @@ export function FlipClock({
   clockText,
   progress,
   modeLabel,
-  isRunning,
   isDesktop,
   colors,
   accentColor,
@@ -152,105 +143,16 @@ export function FlipClock({
   const clampedProgress = Math.max(0, Math.min(1, progress));
   const litTicks = Math.round(clampedProgress * TICK_COUNT);
 
-  const glowScale = useSharedValue(1);
-
-  useEffect(() => {
-    if (isRunning) {
-      glowScale.value = withRepeat(
-        withSequence(
-          withTiming(1.06, {
-            duration: 2400,
-            easing: Easing.inOut(Easing.sin),
-          }),
-          withTiming(0.96, {
-            duration: 2400,
-            easing: Easing.inOut(Easing.sin),
-          }),
-        ),
-        -1,
-        false,
-      );
-    } else {
-      glowScale.value = withTiming(1, { duration: 400 });
-    }
-  }, [isRunning, glowScale]);
-
-  const glowAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: glowScale.value }],
-  }));
-
   // Head indicator angle (-90deg starts at 12 o'clock)
   const headAngleRad = ((clampedProgress * 360 - 90) * Math.PI) / 180;
   const headX = center + (outerR - 4) * Math.cos(headAngleRad);
   const headY = center + (outerR - 4) * Math.sin(headAngleRad);
 
-  const inactiveTickColor = colors.isDark
-    ? "rgba(255, 255, 255, 0.11)"
-    : "rgba(15, 23, 42, 0.11)";
-  const majorInactiveTickColor = colors.isDark
-    ? "rgba(255, 255, 255, 0.24)"
-    : "rgba(15, 23, 42, 0.22)";
-
-  const rawId = useId();
-  const glowGradId = `focusGlow-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const glowCenterOpacity = isRunning
-    ? colors.isDark
-      ? 0.22
-      : 0.15
-    : colors.isDark
-      ? 0.13
-      : 0.08;
-  const glowMidOpacity = isRunning
-    ? colors.isDark
-      ? 0.07
-      : 0.045
-    : colors.isDark
-      ? 0.035
-      : 0.02;
+  const inactiveTickColor = "rgba(255, 255, 255, 0.11)";
+  const majorInactiveTickColor = "rgba(255, 255, 255, 0.24)";
 
   return (
     <View style={[styles.dialContainer, { width: dialSize, height: dialSize }]}>
-      {/* Breathing Ambient Radial Glow (CSS radial-gradient on web avoids SVG url(#id) tab-switch disappearing bug) */}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          StyleSheet.absoluteFill,
-          { borderRadius: dialSize / 2 },
-          Platform.OS === "web"
-            ? ({
-                backgroundImage: `radial-gradient(circle at 50% 50%, ${withAlpha(accentColor, glowCenterOpacity)} 0%, ${withAlpha(accentColor, glowMidOpacity)} 56%, rgba(0, 0, 0, 0) 74%)`,
-              } as object)
-            : null,
-          glowAnimStyle,
-        ]}
-      >
-        {Platform.OS !== "web" ? (
-          <Svg width={dialSize} height={dialSize}>
-            <Defs>
-              <RadialGradient id={glowGradId} cx="50%" cy="50%" r="50%">
-                <Stop
-                  offset="0%"
-                  stopColor={accentColor}
-                  stopOpacity={glowCenterOpacity}
-                />
-                <Stop
-                  offset="58%"
-                  stopColor={accentColor}
-                  stopOpacity={glowMidOpacity}
-                />
-                <Stop offset="100%" stopColor={accentColor} stopOpacity="0" />
-              </RadialGradient>
-            </Defs>
-            <Circle
-              cx={center}
-              cy={center}
-              r={center}
-              fill={`url(#${glowGradId})`}
-            />
-          </Svg>
-        ) : null}
-      </Animated.View>
-
       {/* Precision 60-Tick Halo Dial */}
       <Svg
         width={dialSize}
@@ -264,7 +166,7 @@ export function FlipClock({
           cy={center}
           r={outerR - 16}
           fill="none"
-          stroke={withAlpha(colors.line, colors.isDark ? 0.45 : 0.6)}
+          stroke={withAlpha(colors.line, 0.45)}
           strokeWidth={0.75}
         />
 
@@ -361,10 +263,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   microTag: {
-    fontSize: 10.5,
-    fontWeight: "700",
-    letterSpacing: 3,
-    textTransform: "uppercase",
+    fontSize: 11,
+    fontWeight: "600",
     marginBottom: 2,
   },
   digitsRow: {

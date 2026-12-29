@@ -487,7 +487,7 @@ function UserEditorModalContent(props: UserEditorModalProps) {
                 <Text
                   style={[
                     styles.deleteLabel,
-                    { color: confirmDelete ? '#FFFFFF' : colors.danger },
+                    { color: confirmDelete ? colors.accentText : colors.danger },
                   ]}>
                   {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                 </Text>
@@ -540,12 +540,12 @@ const styles = StyleSheet.create({
   sheetDesktop: {
     maxWidth: 520,
     maxHeight: '88%',
-    borderRadius: 18,
+    borderRadius: 16,
   },
   sheetMobile: {
     maxHeight: '90%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderBottomWidth: 0,
   },
   grabberRow: {
@@ -567,8 +567,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
   },
   closeBtn: {
     paddingHorizontal: 11,
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
   },
   closeLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   body: {
     flexGrow: 0,
@@ -591,10 +591,10 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   input: {
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -608,12 +608,12 @@ const styles = StyleSheet.create({
   pill: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   pillText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   overrideList: {
     gap: 8,
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   overrideInfo: {
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
   },
   overrideTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   overrideStage: {
     fontSize: 11,
@@ -652,20 +652,20 @@ const styles = StyleSheet.create({
   segBtn: {
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   segLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   errorBox: {
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   errorText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   footer: {
     paddingHorizontal: 18,
@@ -678,22 +678,22 @@ const styles = StyleSheet.create({
   deleteBtn: {
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   deleteLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   saveBtn: {
     paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 8,
     minWidth: 110,
     alignItems: 'center',
   },
   saveLabel: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   disabled: {
     opacity: 0.45,

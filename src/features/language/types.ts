@@ -125,8 +125,8 @@ export const VOCAB_STATUS_META: Record<
   { label: string; pluralLabel: string; next: VocabStatus; dotColor: string }
 > = {
   new: { label: 'Новое', pluralLabel: 'Новые', next: 'learning', dotColor: '#8B909C' },
-  learning: { label: 'Учу', pluralLabel: 'Учу', next: 'known', dotColor: '#F59E0B' },
-  known: { label: 'Знаю', pluralLabel: 'Знаю', next: 'new', dotColor: '#34C759' },
+  learning: { label: 'Учу', pluralLabel: 'Учу', next: 'known', dotColor: '#C98F35' },
+  known: { label: 'Знаю', pluralLabel: 'Знаю', next: 'new', dotColor: '#4F9B77' },
 };
 
 export const VOCAB_SORT_META: Record<VocabSortMode, { label: string }> = {

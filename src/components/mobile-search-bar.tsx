@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     height: 36,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 11,
     paddingRight: 6,
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   },
   countText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   clearBtn: {
@@ -162,6 +162,6 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

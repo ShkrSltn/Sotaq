@@ -261,13 +261,13 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignSelf: 'center',
     marginVertical: 'auto',
-    borderRadius: 18,
+    borderRadius: 16,
     maxHeight: '84%',
   },
   sheetMobile: {
     width: '100%',
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
   },
   grabberRow: {
     alignItems: 'center',
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   lockedDateBadge: {
     flexDirection: 'row',
@@ -302,17 +302,17 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 7,
+    borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
   },
   lockedDateText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
   },
   iconCloseBtn: {
     width: 30,
     height: 30,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   },
   titleInput: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.3,
     paddingVertical: 4,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
@@ -351,11 +351,11 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   duePreview: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pillRow: {
     flexDirection: 'row',
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   dot: {
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   footer: {
     flexDirection: 'row',
@@ -396,14 +396,14 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   footerPrimaryBtn: {
     paddingHorizontal: 18,
   },
   footerBtnText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   disabled: {
     opacity: 0.35,

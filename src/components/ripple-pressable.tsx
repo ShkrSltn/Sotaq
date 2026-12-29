@@ -11,7 +11,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
 
 type Ripple = {
   id: number;
@@ -27,25 +26,25 @@ type Props = Omit<PressableProps, 'android_ripple' | 'style' | 'children'> & {
   disableHover?: boolean;
 };
 
-const LIGHT_FILL_COLORS = new Set(['#F3F4F6', '#FFFFFF', '#FFF', '#F8F9FA', 'white']);
-const DARK_FILL_COLORS = new Set(['#16181D', '#111214', '#000000', '#000', 'black']);
+/** Perceived lightness (0..1) of an opaque 6-digit hex fill; null for anything else. */
+function fillLightness(backgroundColor: unknown): number | null {
+  if (typeof backgroundColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(backgroundColor)) {
+    return null;
+  }
+  const channel = (at: number) => parseInt(backgroundColor.slice(at, at + 2), 16) / 255;
+  return channel(1) * 0.299 + channel(3) * 0.587 + channel(5) * 0.114;
+}
 
 function resolveStateLayerColors(
-  scheme: 'light' | 'dark',
   backgroundColor: unknown,
 ): { hover: string; press: string } {
-  const bg = typeof backgroundColor === 'string' ? backgroundColor.trim().toUpperCase() : '';
+  const lightness = fillLightness(backgroundColor);
 
-  if (scheme === 'dark' && LIGHT_FILL_COLORS.has(bg)) {
-    return { hover: 'rgba(0, 0, 0, 0.11)', press: 'rgba(0, 0, 0, 0.20)' };
+  // Filled controls (accent buttons) need the opposite overlay from the page they sit on.
+  if (lightness !== null && lightness > 0.5) {
+    return { hover: 'rgba(0, 0, 0, 0.08)', press: 'rgba(0, 0, 0, 0.16)' };
   }
-  if (scheme === 'light' && DARK_FILL_COLORS.has(bg)) {
-    return { hover: 'rgba(255, 255, 255, 0.15)', press: 'rgba(255, 255, 255, 0.24)' };
-  }
-  if (scheme === 'dark') {
-    return { hover: 'rgba(255, 255, 255, 0.08)', press: 'rgba(255, 255, 255, 0.14)' };
-  }
-  return { hover: 'rgba(22, 24, 29, 0.06)', press: 'rgba(22, 24, 29, 0.11)' };
+  return { hover: 'rgba(235, 238, 236, 0.06)', press: 'rgba(235, 238, 236, 0.11)' };
 }
 
 function supportsWebHover(): boolean {
@@ -61,14 +60,13 @@ export const RipplePressable = forwardRef<ComponentRef<typeof Pressable>, Props>
     { children, style, disabled, disableHover = false, onPress, onPressIn, onLayout, ...rest },
     ref,
   ) {
-    const scheme = useResolvedColorScheme();
-    const rippleColor = scheme === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(22,24,29,0.14)';
+    const rippleColor = 'rgba(255,255,255,0.22)';
     const nextId = useRef(0);
     const size = useRef({ width: 48, height: 36 });
     const [ripples, setRipples] = useState<Ripple[]>([]);
 
     const resolvedStyle = StyleSheet.flatten(style) as ViewStyle | undefined;
-    const stateColors = resolveStateLayerColors(scheme, resolvedStyle?.backgroundColor);
+    const stateColors = resolveStateLayerColors(resolvedStyle?.backgroundColor);
 
     function spawn(x: number, y: number) {
       const diameter = Math.ceil(Math.max(size.current.width, size.current.height) * 2.4);

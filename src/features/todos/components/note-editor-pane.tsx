@@ -496,7 +496,7 @@ function NoteEditorSheet({
                   {
                     backgroundColor: hovered
                       ? withAlpha(colors.modules.todos, 0.22)
-                      : withAlpha(colors.modules.todos, colors.isDark ? 0.14 : 0.1),
+                      : withAlpha(colors.modules.todos, 0.14),
                   },
                 ]}>
                 <Text style={[styles.noteTagText, { color: colors.modules.todos }]}>
@@ -603,22 +603,22 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 5,
-    borderRadius: 7,
+    borderRadius: 6,
     maxWidth: 160,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   folderBtnText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   metaStatus: {
-    fontSize: 11.5,
+    fontSize: 12,
     opacity: 0.75,
   },
   iconBtn: {
     width: 30,
     height: 30,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
   },
   titleInput: {
     fontSize: 28,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.6,
     lineHeight: 35,
     paddingVertical: 2,
@@ -670,7 +670,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   bodyInput: {
-    fontSize: 15.5,
+    fontSize: 16,
     lineHeight: 25,
     paddingVertical: 2,
   },
@@ -689,7 +689,7 @@ const styles = StyleSheet.create({
   checkBox: {
     width: 17,
     height: 17,
-    borderRadius: 5,
+    borderRadius: 4,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
   },
   inlineCheckInput: {
     flex: 1,
-    fontSize: 15.5,
+    fontSize: 16,
     lineHeight: 23,
     paddingVertical: 0,
   },
@@ -710,12 +710,12 @@ const styles = StyleSheet.create({
   noteTagPill: {
     paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 6,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   noteTagText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   folderMenu: {
     padding: 6,
@@ -727,12 +727,12 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 9,
     paddingVertical: 7,
-    borderRadius: 7,
+    borderRadius: 6,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   folderMenuText: {
     flex: 1,
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
 });

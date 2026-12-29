@@ -25,7 +25,7 @@ import {
   getActiveFeatures,
   getPlannedFeatures,
 } from '@/features/registry';
-import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
+import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
 
 const MAX_MOBILE_BAR_ITEMS = 5;
@@ -137,6 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mobileBarCandidates = activeFeatures.filter((item) => item.showInMobileBar !== false);
   const visibleMobileTabs = mobileBarCandidates.slice(0, MAX_MOBILE_BAR_ITEMS - 1);
   const overflowTabs = mobileBarCandidates.slice(MAX_MOBILE_BAR_ITEMS - 1);
+  const isMoreActive = moreOpen || overflowTabs.some((item) => isActiveRoute(item));
 
   function isActiveRoute(feature: FeatureDefinition): boolean {
     if (!feature.route || typeof feature.route !== 'string') {
@@ -171,13 +172,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           style={[
             styles.sidebar,
             sidebarCollapsed ? styles.sidebarCollapsed : null,
-            { backgroundColor: colors.surface, borderRightColor: colors.line },
+            { backgroundColor: colors.background, borderRightColor: colors.line },
           ]}>
           <View
             style={[
               styles.brandBlock,
               sidebarCollapsed ? styles.brandBlockCollapsed : null,
-              { borderBottomColor: colors.line },
             ]}>
             {!sidebarCollapsed ? (
               <View style={styles.brandTextWrap}>
@@ -191,10 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <RipplePressable
               accessibilityLabel={sidebarCollapsed ? t('Развернуть меню') : t('Свернуть меню')}
               onPress={toggleSidebarCollapsed}
-              style={StyleSheet.flatten([
-                styles.collapseBtn,
-                { backgroundColor: colors.surfaceSubtle },
-              ])}>
+              style={styles.collapseBtn}>
               <AppIcon
                 name={sidebarCollapsed ? 'chevronRight' : 'sidebar'}
                 size="sm"
@@ -223,7 +220,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {activeFeatures.map((feature) => {
               const active = isActiveRoute(feature);
-              const modColor = colors.modules[feature.key];
               const isReorderable = controllableSet.has(feature.key);
               const featureControllableKey = isReorderable
                 ? (feature.key as ControllableFeatureKey)
@@ -246,16 +242,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   onPress={() => navigateTo(feature)}
                   style={StyleSheet.flatten([
                     sidebarCollapsed ? styles.navItemCollapsed : styles.navItem,
-                    {
-                      backgroundColor: active
-                        ? withAlpha(modColor, colors.isDark ? 0.14 : 0.1)
-                        : 'transparent',
-                    },
+                    { backgroundColor: active ? colors.surfaceActive : 'transparent' },
                   ])}>
                   <AppIcon
                     name={feature.icon}
-                    size="md"
-                    color={active ? modColor : withAlpha(modColor, colors.isDark ? 0.78 : 0.8)}
+                    size={17}
+                    color={active ? colors.accent : colors.muted}
                   />
                   {!sidebarCollapsed ? (
                     <>
@@ -379,19 +371,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                     styles.navItemCollapsed,
                     {
                       backgroundColor:
-                        pathname === '/focus'
-                          ? withAlpha(colors.modules.focus, colors.isDark ? 0.16 : 0.12)
-                          : colors.surfaceSubtle,
+                        pathname === '/focus' ? colors.surfaceActive : 'transparent',
                     },
                   ])}>
                   <AppIcon
                     name="timer"
                     size="md"
-                    color={
-                      pathname === '/focus'
-                        ? colors.modules.focus
-                        : withAlpha(colors.modules.focus, 0.82)
-                    }
+                    color={pathname === '/focus' ? colors.accent : colors.muted}
                   />
                 </RipplePressable>
               </View>
@@ -410,10 +396,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <RipplePressable
                 accessibilityLabel={t('Выйти из аккаунта')}
                 onPress={logout}
-                style={StyleSheet.flatten([
-                  styles.logoutBtn,
-                  { backgroundColor: colors.surfaceSubtle },
-                ])}>
+                style={styles.logoutBtn}>
                 <AppIcon name="logout" size="sm" color={colors.muted} />
               </RipplePressable>
             ) : (
@@ -423,11 +406,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
                       {user.displayName}
                     </Text>
-                    <View style={[styles.roleBadge, { backgroundColor: colors.surfaceSubtle }]}>
-                      <Text style={[styles.roleBadgeText, { color: colors.muted }]}>
-                        {user.role === 'admin' ? 'Admin' : 'User'}
-                      </Text>
-                    </View>
                   </View>
                   <Text style={[styles.profileHandle, { color: colors.muted }]} numberOfLines={1}>
                     @{user.username}
@@ -437,10 +415,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <RipplePressable
                   accessibilityLabel={t('Выйти из аккаунта')}
                   onPress={logout}
-                  style={StyleSheet.flatten([
-                    styles.logoutBtn,
-                    { backgroundColor: colors.surfaceSubtle },
-                  ])}>
+                  style={styles.logoutBtn}>
                   <AppIcon name="logout" size="sm" color={colors.muted} />
                 </RipplePressable>
               </View>
@@ -468,22 +443,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         style={[
           styles.mobileHeader,
           {
-            backgroundColor: colors.surface,
-            borderBottomColor: colors.line,
-            paddingTop: Math.max(insets.top, 8),
+            backgroundColor: colors.background,
+            paddingTop: Math.max(insets.top, 10),
           },
         ]}>
         <View style={styles.mobileHeaderLeft}>
-          <SotaqBrandIcon size={22} />
-          <Text style={[styles.mobileBrand, { color: colors.text }]}>Sotaq</Text>
-          {currentFeature && currentFeature.key !== 'home' ? (
-            <>
-              <Text style={[styles.mobileSeparator, { color: colors.muted }]}>/</Text>
-              <Text style={[styles.mobileSection, { color: colors.muted }]} numberOfLines={1}>
-                {t(currentFeature.shortTitle)}
-              </Text>
-            </>
-          ) : null}
+          <SotaqBrandIcon size={24} />
+          <Text style={[styles.mobileBrand, { color: colors.text }]} numberOfLines={1}>
+            {currentFeature && currentFeature.key !== 'home' ? t(currentFeature.title) : 'Sotaq'}
+          </Text>
         </View>
 
         <View style={styles.mobileHeaderRight}>
@@ -500,33 +468,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             {
               backgroundColor: colors.surface,
               borderTopColor: colors.line,
-              paddingBottom: Math.max(insets.bottom, 8),
+              paddingBottom: Math.max(insets.bottom, 6),
             },
           ]}>
         {visibleMobileTabs.map((feature) => {
           const active = isActiveRoute(feature);
-          const modColor = colors.modules[feature.key];
           return (
             <RipplePressable
               key={feature.key}
               disableHover
               accessibilityLabel={t(feature.title)}
               onPress={() => navigateTo(feature)}
-              style={StyleSheet.flatten([
-                styles.mobileTab,
-                {
-                  backgroundColor: active
-                    ? withAlpha(modColor, colors.isDark ? 0.14 : 0.1)
-                    : 'transparent',
-                },
-              ])}>
+              style={styles.mobileTab}>
               <AppIcon
                 name={feature.icon}
-                size="md"
-                color={active ? modColor : colors.muted}
+                size={21}
+                color={active ? colors.accent : colors.muted}
               />
               <Text
-                style={[styles.mobileTabLabel, { color: active ? colors.text : colors.muted }]}
+                style={[styles.mobileTabLabel, { color: active ? colors.accent : colors.muted }]}
                 numberOfLines={1}>
                 {t(feature.shortTitle)}
               </Text>
@@ -538,12 +498,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           disableHover
           accessibilityLabel={t('Ещё разделы')}
           onPress={() => setMoreOpen(true)}
-          style={StyleSheet.flatten([
-            styles.mobileTab,
-            { backgroundColor: moreOpen ? colors.surfaceActive : 'transparent' },
-          ])}>
-          <AppIcon name="more" size="md" color={moreOpen ? colors.text : colors.muted} />
-          <Text style={[styles.mobileTabLabel, { color: moreOpen ? colors.text : colors.muted }]}>{t('Ещё')}</Text>
+          style={styles.mobileTab}>
+          <AppIcon name="more" size={21} color={isMoreActive ? colors.accent : colors.muted} />
+          <Text
+            style={[styles.mobileTabLabel, { color: isMoreActive ? colors.accent : colors.muted }]}>{t('Ещё')}</Text>
         </RipplePressable>
       </View>
       ) : null}
@@ -566,32 +524,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Text style={[styles.moreTitle, { color: colors.text }]}>{t('Ещё разделы')}</Text>
             {overflowTabs.map((feature) => {
               const active = isActiveRoute(feature);
-              const modColor = colors.modules[feature.key];
               return (
                 <RipplePressable
                   key={feature.key}
                   onPress={() => navigateTo(feature)}
                   style={StyleSheet.flatten([
-                    styles.navItem,
-                    active
-                      ? { backgroundColor: withAlpha(modColor, colors.isDark ? 0.14 : 0.1) }
-                      : null,
+                    styles.moreItem,
+                    active ? { backgroundColor: colors.surfaceActive } : null,
                   ])}>
-                  <View
-                    style={[
-                      styles.moreIconBadge,
-                      { backgroundColor: withAlpha(modColor, colors.isDark ? 0.16 : 0.12) },
-                    ]}>
-                    <AppIcon name={feature.icon} size="sm" color={modColor} />
-                  </View>
-                  <Text
-                    style={[
-                      styles.navLabel,
-                      { color: active ? colors.text : colors.muted },
-                    ]}>
+                  <AppIcon
+                    name={feature.icon}
+                    size={20}
+                    color={active ? colors.accent : colors.muted}
+                  />
+                  <Text style={[styles.moreItemLabel, { color: colors.text }]}>
                     {t(feature.title)}
                   </Text>
-                  {active ? <AppIcon name="check" size="xs" color={modColor} /> : null}
                 </RipplePressable>
               );
             })}
@@ -601,13 +549,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 setMoreOpen(false);
                 setPagesModalOpen(true);
               }}
-              style={StyleSheet.flatten([
-                styles.navItem,
-                styles.customizeMobileRow,
-                { backgroundColor: colors.surfaceSubtle },
-              ])}>
-              <AppIcon name="filter" size="sm" color={colors.text} />
-              <Text style={[styles.navLabel, { color: colors.text }]}>{t('Настроить страницы')}</Text>
+              style={styles.moreItem}>
+              <AppIcon name="filter" size={20} color={colors.muted} />
+              <Text style={[styles.moreItemLabel, { color: colors.muted }]}>
+                {t('Настроить страницы')}
+              </Text>
             </RipplePressable>
 
             <View style={[styles.moreProfileBlock, { borderTopColor: colors.line }]}>
@@ -617,11 +563,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
                       {user.displayName}
                     </Text>
-                    <View style={[styles.roleBadge, { backgroundColor: colors.surfaceSubtle }]}>
-                      <Text style={[styles.roleBadgeText, { color: colors.muted }]}>
-                        {user.role === 'admin' ? 'Admin' : 'User'}
-                      </Text>
-                    </View>
                   </View>
                   <Text style={[styles.profileHandle, { color: colors.muted }]} numberOfLines={1}>
                     @{user.username}
@@ -661,7 +602,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   sidebar: {
-    width: 244,
+    width: 232,
     borderRightWidth: StyleSheet.hairlineWidth,
     flexDirection: 'column',
   },
@@ -670,8 +611,8 @@ const styles = StyleSheet.create({
   },
   brandBlock: {
     height: 56,
-    paddingHorizontal: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingLeft: 18,
+    paddingRight: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -689,9 +630,9 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   brandTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+    fontSize: 16,
+    fontWeight: '600',
+    letterSpacing: -0.2,
   },
   collapseBtn: {
     width: 30,
@@ -704,8 +645,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sidebarContent: {
-    padding: 12,
-    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    gap: 2,
   },
   sidebarContentCollapsed: {
     paddingHorizontal: 10,
@@ -726,12 +668,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  customizeMobileRow: {
-    marginTop: 6,
-  },
   sectionCaption: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
@@ -743,20 +682,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 10,
-    paddingVertical: 9,
-    borderRadius: 10,
+    height: 36,
+    borderRadius: 8,
     position: 'relative',
   },
   navItemCollapsed: {
     width: 40,
     height: 40,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moreIconBadge: {
-    width: 28,
-    height: 28,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -773,15 +705,10 @@ const styles = StyleSheet.create({
   navItemDisabled: {
     opacity: 0.55,
   },
-  navBadge: {
-    width: 20,
-    textAlign: 'center',
-    fontSize: 15,
-  },
   navLabel: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   navDragWrap: {
     position: 'relative',
@@ -821,9 +748,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     alignItems: 'center',
   },
-  languageRow: {
-    marginBottom: 10,
-  },
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -841,17 +765,8 @@ const styles = StyleSheet.create({
   },
   profileName: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     flexShrink: 1,
-  },
-  roleBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 5,
-  },
-  roleBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
   },
   profileHandle: {
     fontSize: 11,
@@ -861,15 +776,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 6,
     borderRadius: 8,
-  },
-  logoutLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   desktopMain: {
     flex: 1,
@@ -884,55 +790,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 8,
   },
   mobileHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 10,
     flex: 1,
     minWidth: 0,
   },
   mobileBrand: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.3,
-  },
-  mobileSeparator: {
-    fontSize: 15,
-  },
-  mobileSection: {
-    fontSize: 14,
-    fontWeight: '500',
     flexShrink: 1,
   },
   mobileHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  dbChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    maxWidth: 110,
-  },
-  dbChipText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  mobileLogoutBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  mobileLogoutText: {
-    fontSize: 11,
-    fontWeight: '600',
   },
   mobileContent: {
     flex: 1,
@@ -951,18 +827,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 7,
+    minHeight: 48,
     paddingHorizontal: 4,
-    borderRadius: 10,
-    gap: 2,
-  },
-  mobileTabBadge: {
-    fontSize: 16,
-    lineHeight: 18,
+    borderRadius: 8,
+    gap: 3,
   },
   mobileTabLabel: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   modalBackdrop: {
     flex: 1,
@@ -970,16 +842,29 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   moreSheet: {
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: 14,
-    paddingHorizontal: 14,
-    gap: 6,
+    paddingHorizontal: 10,
+    gap: 2,
+  },
+  moreItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 46,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  moreItemLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
   },
   moreTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     paddingHorizontal: 10,
     paddingBottom: 6,
   },
@@ -995,10 +880,10 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   moreLogoutText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

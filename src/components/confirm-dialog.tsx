@@ -69,7 +69,7 @@ export function ConfirmDialog({
               <Text
                 style={[
                   styles.btnText,
-                  { color: destructive ? '#FFFFFF' : colors.accentText },
+                  { color: destructive ? colors.accentText : colors.accentText },
                 ]}>
                 {confirmLabel ?? t('Да, удалить')}
               </Text>
@@ -102,10 +102,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   message: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
   },
   actions: {
@@ -117,13 +117,13 @@ const styles = StyleSheet.create({
   btn: {
     height: 36,
     paddingHorizontal: 16,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   btnText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

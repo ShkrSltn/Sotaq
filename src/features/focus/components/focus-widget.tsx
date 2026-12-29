@@ -241,7 +241,7 @@ export function FocusSidebarWidget() {
     focus.mode === 'short_break'
       ? colors.info
       : focus.mode === 'long_break'
-        ? colors.modules.kanban
+        ? colors.info
         : focus.analytics.state === 'broken'
           ? colors.danger
           : focus.analytics.state === 'drifting'
@@ -255,7 +255,7 @@ export function FocusSidebarWidget() {
         collapsable={false}
         style={[
           styles.card,
-          { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+          { backgroundColor: colors.surface, borderColor: colors.line },
         ]}>
         {/* Top Row: mode + discipline/today mins + open page + settings popover */}
         <View style={styles.cardHeader}>
@@ -271,39 +271,6 @@ export function FocusSidebarWidget() {
             <Text style={[styles.modeLabel, { color: colors.muted }]}>
               {t(FOCUS_MODE_META[focus.mode].shortLabel)}
             </Text>
-            <View style={styles.disciplineMiniRow}>
-              <AppIcon
-                name={focus.analytics.stateMeta.icon}
-                size={11}
-                color={
-                  focus.analytics.state === 'broken'
-                    ? colors.danger
-                    : focus.analytics.state === 'drifting'
-                      ? colors.warning
-                      : focus.analytics.state === 'flow'
-                        ? colors.success
-                        : colors.muted
-                }
-              />
-              <Text
-                style={[
-                  styles.disciplineMiniTag,
-                  {
-                    color:
-                      focus.analytics.state === 'broken'
-                        ? colors.danger
-                        : focus.analytics.state === 'drifting'
-                          ? colors.warning
-                          : focus.analytics.state === 'flow'
-                            ? colors.success
-                            : colors.muted,
-                  },
-                ]}>
-                {focus.analytics.currentCombo > 0
-                  ? `×${focus.analytics.currentCombo}`
-                  : focus.analytics.disciplineScore}
-              </Text>
-            </View>
           </RipplePressable>
 
           <View style={styles.cardHeaderRight}>
@@ -353,20 +320,14 @@ export function FocusSidebarWidget() {
             <RipplePressable
               accessibilityLabel={t('Сбросить таймер')}
               onPress={focus.reset}
-              style={StyleSheet.flatten([
-                styles.smallCtrlBtn,
-                { backgroundColor: colors.surface },
-              ])}>
+              style={styles.smallCtrlBtn}>
               <AppIcon name="reset" size={12} color={colors.muted} />
             </RipplePressable>
 
             <RipplePressable
               accessibilityLabel={t('Переключить режим')}
               onPress={focus.skip}
-              style={StyleSheet.flatten([
-                styles.smallCtrlBtn,
-                { backgroundColor: colors.surface },
-              ])}>
+              style={styles.smallCtrlBtn}>
               <AppIcon name="skip" size={12} color={colors.muted} />
             </RipplePressable>
           </View>
@@ -477,7 +438,7 @@ export function FocusSidebarWidget() {
                       styles.presetBtn,
                       {
                         backgroundColor: active ? colors.surfaceActive : colors.surfaceSubtle,
-                        borderColor: active ? colors.text : colors.line,
+                        borderColor: active ? colors.accent : colors.line,
                       },
                     ])}>
                     <Text
@@ -662,7 +623,7 @@ export function FocusMobileTrigger() {
                           styles.presetBtn,
                           {
                             backgroundColor: active ? colors.surfaceActive : colors.surfaceSubtle,
-                            borderColor: active ? colors.text : colors.line,
+                            borderColor: active ? colors.accent : colors.line,
                           },
                         ])}>
                         <Text
@@ -820,7 +781,7 @@ const styles = StyleSheet.create({
   },
   modeLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   cardHeaderRight: {
     flexDirection: 'row',
@@ -829,7 +790,7 @@ const styles = StyleSheet.create({
   },
   todayMeta: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   clockRow: {
@@ -840,7 +801,7 @@ const styles = StyleSheet.create({
   },
   clockText: {
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.4,
     fontVariant: ['tabular-nums'],
   },
@@ -859,7 +820,7 @@ const styles = StyleSheet.create({
   smallCtrlBtn: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -875,7 +836,7 @@ const styles = StyleSheet.create({
   linkedRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 7,
+    borderRadius: 6,
     paddingLeft: 7,
     paddingRight: 4,
     paddingVertical: 4,
@@ -891,12 +852,12 @@ const styles = StyleSheet.create({
   linkedText: {
     flex: 1,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   unlinkBtn: {
     width: 18,
     height: 18,
-    borderRadius: 5,
+    borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -921,12 +882,12 @@ const styles = StyleSheet.create({
   modeTab: {
     flex: 1,
     paddingVertical: 5,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
   },
   modeTabText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   presetsRow: {
     flexDirection: 'row',
@@ -935,18 +896,13 @@ const styles = StyleSheet.create({
   presetBtn: {
     flex: 1,
     paddingVertical: 5,
-    borderRadius: 7,
+    borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
   },
   presetText: {
     fontSize: 11,
-    fontWeight: '600',
-  },
-  disciplineMiniRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
+    fontWeight: '500',
   },
   statsFooterRow: {
     flexDirection: 'row',
@@ -956,7 +912,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   statsFooterText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
@@ -977,17 +933,17 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   popoverStatLabel: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
   },
   popoverStatVal: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   bannerText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   mobilePill: {
     flexDirection: 'row',
@@ -999,7 +955,7 @@ const styles = StyleSheet.create({
   },
   mobilePillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   modalRoot: {
@@ -1019,8 +975,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: 0,
     overflow: 'hidden',
@@ -1031,7 +987,7 @@ const styles = StyleSheet.create({
   },
   mobileBigClock: {
     fontSize: 48,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
     paddingVertical: 6,
@@ -1059,7 +1015,7 @@ const styles = StyleSheet.create({
   },
   mobilePlayText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   mobileLinkRow: {
     flexDirection: 'row',
@@ -1067,13 +1023,13 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   mobileLinkText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pickerSheet: {
     width: '100%',
@@ -1087,8 +1043,8 @@ const styles = StyleSheet.create({
   },
   pickerMobile: {
     maxHeight: '80%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderBottomWidth: 0,
   },
   pickerHeader: {
@@ -1101,7 +1057,7 @@ const styles = StyleSheet.create({
   },
   pickerTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   closeIconBtn: {
     width: 28,
@@ -1120,7 +1076,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
     height: 36,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 10,
   },
@@ -1141,7 +1097,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 10,
     paddingVertical: 9,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   pickerRowTexts: {
     flex: 1,
@@ -1150,7 +1106,7 @@ const styles = StyleSheet.create({
   },
   pickerRowTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pickerRowSub: {
     fontSize: 11,
@@ -1159,11 +1115,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 13,
     paddingVertical: 20,
-  },
-  disciplineMiniTag: {
-    fontSize: 11,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
   headerMiniIconBtn: {
     width: 22,
@@ -1178,12 +1129,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
     height: 40,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   openFullPageText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   guardRoot: {
     flex: 1,
@@ -1209,8 +1160,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   guardTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
     textAlign: 'center',
   },
   guardBody: {
@@ -1225,22 +1176,22 @@ const styles = StyleSheet.create({
   },
   guardPrimaryBtn: {
     height: 42,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   guardPrimaryText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   guardDangerBtn: {
     height: 40,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   guardDangerText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

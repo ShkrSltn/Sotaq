@@ -13,6 +13,7 @@ import {
 } from '@/features/calendar/types';
 import { t, useLocale } from '@/i18n';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
+import { getDisplayTone } from '@/theme/tones';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const HOUR_HEIGHT = 60; // 1 px per minute
@@ -401,17 +402,17 @@ export function CalendarTimeGrid({
                 styles.dayHeaderCell,
                 { borderRightColor: colors.line },
                 isTargetDay
-                  ? { backgroundColor: withAlpha(colors.info, colors.isDark ? 0.2 : 0.12) }
+                  ? { backgroundColor: withAlpha(colors.accent, 0.2) }
                   : isHoveredDay
-                    ? { backgroundColor: withAlpha(colors.info, colors.isDark ? 0.09 : 0.05) }
+                    ? { backgroundColor: withAlpha(colors.accent, 0.09) }
                     : day.isToday
-                      ? { backgroundColor: withAlpha(colors.info, colors.isDark ? 0.08 : 0.05) }
+                      ? { backgroundColor: withAlpha(colors.accent, 0.08) }
                       : null,
               ]}>
               <Text
                 style={[
                   styles.weekdayText,
-                  { color: isTargetDay || day.isToday ? colors.info : colors.muted },
+                  { color: isTargetDay || day.isToday ? colors.accent : colors.muted },
                 ]}>
                 {t(day.weekdayShort)}
               </Text>
@@ -419,15 +420,15 @@ export function CalendarTimeGrid({
                 style={[
                   styles.dayNumBadge,
                   day.isToday
-                    ? { backgroundColor: colors.info }
+                    ? { backgroundColor: colors.accent }
                     : isTargetDay
-                      ? { backgroundColor: withAlpha(colors.info, 0.2) }
+                      ? { backgroundColor: withAlpha(colors.accent, 0.2) }
                       : null,
                 ]}>
                 <Text
                   style={[
                     styles.dayNumText,
-                    { color: day.isToday ? '#FFFFFF' : isTargetDay ? colors.info : colors.text },
+                    { color: day.isToday ? colors.accentText : isTargetDay ? colors.accent : colors.text },
                   ]}>
                   {day.dayNum}
                 </Text>
@@ -473,7 +474,7 @@ export function CalendarTimeGrid({
                   {
                     borderRightColor: colors.line,
                     backgroundColor: isDropOver
-                      ? withAlpha(colors.info, colors.isDark ? 0.22 : 0.14)
+                      ? withAlpha(colors.accent, 0.22)
                       : 'transparent',
                   },
                 ]}>
@@ -483,12 +484,12 @@ export function CalendarTimeGrid({
                     style={[
                       styles.dropTargetBanner,
                       {
-                        borderColor: colors.info,
-                        backgroundColor: withAlpha(colors.info, colors.isDark ? 0.24 : 0.15),
+                        borderColor: colors.accent,
+                        backgroundColor: withAlpha(colors.accent, 0.24),
                       },
                     ]}>
-                    <AppIcon name="plus" size={11} color={colors.info} />
-                    <Text style={[styles.dropTargetBannerText, { color: colors.info }]}>
+                    <AppIcon name="plus" size={11} color={colors.accent} />
+                    <Text style={[styles.dropTargetBannerText, { color: colors.accent }]}>
                       {t('Перенести сюда')}
                     </Text>
                   </View>
@@ -500,8 +501,8 @@ export function CalendarTimeGrid({
                     style={[
                       styles.allDayEventPill,
                       {
-                        backgroundColor: withAlpha(ev.color, colors.isDark ? 0.22 : 0.15),
-                        borderColor: withAlpha(ev.color, 0.55),
+                        backgroundColor: withAlpha(getDisplayTone(ev.color), 0.22),
+                        borderColor: withAlpha(getDisplayTone(ev.color), 0.55),
                       },
                     ]}>
                     <Text style={[styles.allDayEventText, { color: colors.text }]} numberOfLines={1}>
@@ -597,9 +598,9 @@ export function CalendarTimeGrid({
                   styles.dayCol,
                   { borderRightColor: colors.line },
                   isDropOver
-                    ? { backgroundColor: withAlpha(colors.info, colors.isDark ? 0.14 : 0.08) }
+                    ? { backgroundColor: withAlpha(colors.accent, 0.14) }
                     : day.isToday
-                      ? { backgroundColor: withAlpha(colors.info, colors.isDark ? 0.03 : 0.02) }
+                      ? { backgroundColor: withAlpha(colors.accent, 0.03) }
                       : null,
                   isDragSelecting && Platform.OS === 'web'
                     ? ({ cursor: 'ns-resize', userSelect: 'none' } as object)
@@ -637,25 +638,25 @@ export function CalendarTimeGrid({
                       {
                         top: colHoverSlot.startMinute + 1,
                         height: HOUR_HEIGHT - 2,
-                        borderColor: withAlpha(colors.info, 0.7),
-                        backgroundColor: withAlpha(colors.info, colors.isDark ? 0.14 : 0.09),
+                        borderColor: withAlpha(colors.accent, 0.7),
+                        backgroundColor: withAlpha(colors.accent, 0.14),
                       },
                     ]}>
                     <View style={styles.hoverPreviewRow}>
                       <View
                         style={[
                           styles.previewTimePill,
-                          { backgroundColor: withAlpha(colors.info, colors.isDark ? 0.32 : 0.18) },
+                          { backgroundColor: withAlpha(colors.accent, 0.32) },
                         ]}>
-                        <AppIcon name="plus" size={10} color={colors.info} />
-                        <Text style={[styles.previewTimePillText, { color: colors.info }]}>
+                        <AppIcon name="plus" size={10} color={colors.accent} />
+                        <Text style={[styles.previewTimePillText, { color: colors.accent }]}>
                           {formatMinutesToClock(colHoverSlot.startMinute)}–
                           {formatMinutesToClock(Math.min(1440, colHoverSlot.startMinute + 60))}
                         </Text>
                       </View>
                       {days.length <= 5 ? (
                         <Text
-                          style={[styles.hoverPreviewHint, { color: colors.info }]}
+                          style={[styles.hoverPreviewHint, { color: colors.accent }]}
                           numberOfLines={1}>
                           {t('Нажмите или потяните')}
                         </Text>
@@ -673,8 +674,8 @@ export function CalendarTimeGrid({
                       {
                         top: colActiveRange.start,
                         height: Math.max(18, colActiveRange.end - colActiveRange.start),
-                        borderColor: colors.info,
-                        backgroundColor: withAlpha(colors.info, colors.isDark ? 0.28 : 0.18),
+                        borderColor: colors.accent,
+                        backgroundColor: withAlpha(colors.accent, 0.28),
                       },
                     ]}>
                     {/* Top & bottom selection handles */}
@@ -682,19 +683,19 @@ export function CalendarTimeGrid({
                       style={[
                         styles.selectionHandle,
                         styles.selectionHandleTop,
-                        { backgroundColor: colors.surface, borderColor: colors.info },
+                        { backgroundColor: colors.surface, borderColor: colors.accent },
                       ]}
                     />
                     <View
                       style={[
                         styles.selectionHandle,
                         styles.selectionHandleBottom,
-                        { backgroundColor: colors.surface, borderColor: colors.info },
+                        { backgroundColor: colors.surface, borderColor: colors.accent },
                       ]}
                     />
 
                     <View style={styles.selectionContent}>
-                      <View style={[styles.selectionBadge, { backgroundColor: colors.info }]}>
+                      <View style={[styles.selectionBadge, { backgroundColor: colors.accent }]}>
                         <Text style={styles.selectionBadgeText} numberOfLines={1}>
                           {formatMinutesToClock(colActiveRange.start)}–
                           {formatMinutesToClock(colActiveRange.end)} ·{' '}
@@ -721,8 +722,8 @@ export function CalendarTimeGrid({
                       {
                         top: colDraftRange.startMinute,
                         height: Math.max(24, colDraftRange.endMinute - colDraftRange.startMinute),
-                        borderColor: colors.info,
-                        backgroundColor: withAlpha(colors.info, colors.isDark ? 0.2 : 0.12),
+                        borderColor: colors.accent,
+                        backgroundColor: withAlpha(colors.accent, 0.2),
                       },
                     ]}>
                     <View style={styles.selectionContent}>
@@ -730,11 +731,11 @@ export function CalendarTimeGrid({
                         style={[
                           styles.draftTimePill,
                           {
-                            backgroundColor: withAlpha(colors.info, colors.isDark ? 0.34 : 0.18),
-                            borderColor: withAlpha(colors.info, 0.55),
+                            backgroundColor: withAlpha(colors.accent, 0.34),
+                            borderColor: withAlpha(colors.accent, 0.55),
                           },
                         ]}>
-                        <Text style={[styles.draftTimePillText, { color: colors.info }]} numberOfLines={1}>
+                        <Text style={[styles.draftTimePillText, { color: colors.accent }]} numberOfLines={1}>
                           {formatMinutesToClock(colDraftRange.startMinute)}–
                           {formatMinutesToClock(colDraftRange.endMinute)} ·{' '}
                           {formatDurationBadge(colDraftRange.endMinute - colDraftRange.startMinute)}
@@ -798,17 +799,13 @@ export function CalendarTimeGrid({
                           styles.eventInner,
                           {
                             backgroundColor: withAlpha(
-                              event.color,
+                              getDisplayTone(event.color),
                               isBlocker
-                                ? colors.isDark
-                                  ? 0.14
-                                  : 0.1
-                                : colors.isDark
-                                  ? 0.22
-                                  : 0.14,
+                                ? 0.14
+                                : 0.22,
                             ),
                             borderColor: withAlpha(
-                              event.color,
+                              getDisplayTone(event.color),
                               isBlocker ? 0.65 : 0.45,
                             ),
                             borderStyle: isBlocker ? 'dashed' : 'solid',
@@ -833,7 +830,7 @@ export function CalendarTimeGrid({
                                   y1="0"
                                   x2="0"
                                   y2="8"
-                                  stroke={withAlpha(event.color, colors.isDark ? 0.22 : 0.18)}
+                                  stroke={withAlpha(getDisplayTone(event.color), 0.22)}
                                   strokeWidth="2"
                                 />
                               </Pattern>
@@ -845,7 +842,7 @@ export function CalendarTimeGrid({
                         <View style={styles.eventContent}>
                           <View style={styles.eventTitleRow}>
                             {isBlocker ? (
-                              <AppIcon name="clock" size={10} color={event.color} />
+                              <AppIcon name="clock" size={10} color={getDisplayTone(event.color)} />
                             ) : null}
                             <Text
                               style={[
@@ -907,8 +904,8 @@ const styles = StyleSheet.create({
     borderRightWidth: StyleSheet.hairlineWidth,
   },
   weekdayText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   dayNumBadge: {
     width: 26,
@@ -918,8 +915,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayNumText: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   allDayRow: {
     flexDirection: 'row',
@@ -934,8 +931,8 @@ const styles = StyleSheet.create({
     borderRightWidth: StyleSheet.hairlineWidth,
   },
   allDayLabelText: {
-    fontSize: 9.5,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     textAlign: 'center',
   },
   allDayCol: {
@@ -953,11 +950,11 @@ const styles = StyleSheet.create({
   },
   allDayEventText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   moreAllDay: {
-    fontSize: 10.5,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     paddingLeft: 4,
   },
   gridScroll: {
@@ -977,8 +974,8 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   timeAxisText: {
-    fontSize: 10.5,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     marginTop: -7,
     fontVariant: ['tabular-nums'],
   },
@@ -1045,14 +1042,14 @@ const styles = StyleSheet.create({
   eventTitle: {
     flex: 1,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   eventTitleMobile: {
     fontSize: 11,
   },
   eventTime: {
-    fontSize: 10.5,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   dropTargetBanner: {
@@ -1067,8 +1064,8 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
   },
   dropTargetBannerText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   hoverPreviewBox: {
     position: 'absolute',
@@ -1096,25 +1093,25 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   previewTimePillText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   hoverPreviewHint: {
-    fontSize: 10.5,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     opacity: 0.85,
   },
   selectionMarquee: {
     position: 'absolute',
     left: 3,
     right: 4,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: 1.5,
     zIndex: 20,
     ...(Platform.OS === 'web'
       ? ({
-          boxShadow: '0 6px 20px rgba(37, 99, 235, 0.22)',
+          boxShadow: '0 6px 20px rgba(26, 31, 28, 0.18)',
         } as object)
       : null),
   },
@@ -1146,20 +1143,20 @@ const styles = StyleSheet.create({
   },
   selectionBadgeText: {
     color: '#FFFFFF',
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   selectionLabel: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     paddingLeft: 1,
   },
   draftSelectionBox: {
     position: 'absolute',
     left: 3,
     right: 4,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: 2,
     borderStyle: 'dashed',
     zIndex: 18,
@@ -1172,8 +1169,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   draftTimePillText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
 });

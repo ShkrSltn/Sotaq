@@ -4,7 +4,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -43,6 +42,7 @@ import {
 import { FEATURES } from '@/features/registry';
 import { useThemeColors, useViewport } from '@/theme/colors';
 import { t, useLocale } from '@/i18n';
+import { AppSwitch } from '@/components/app-switch';
 
 type AdminTab = 'pages' | 'roles' | 'users' | 'logins';
 type LoginLogFilter = 'all' | 'success' | 'failed';
@@ -297,10 +297,10 @@ export function AdminWorkspace() {
             ]}>
             {(
               [
-                { key: 'pages', label: `${t('Страницы ({n})', { n: enabledMyPagesCount })}` },
+                { key: 'pages', label: isDesktop ? t('Страницы ({n})', { n: enabledMyPagesCount }) : t('Страницы') },
                 { key: 'roles', label: t('Роли') },
-                { key: 'users', label: `${t('Люди ({n})', { n: stats.total })}` },
-                { key: 'logins', label: `${t('Входы')} (${loginLogs.length})` },
+                { key: 'users', label: isDesktop ? t('Люди ({n})', { n: stats.total }) : t('Люди') },
+                { key: 'logins', label: isDesktop ? `${t('Входы')} (${loginLogs.length})` : t('Входы') },
               ] as const
             ).map((item) => {
               const active = tab === item.key;
@@ -388,12 +388,7 @@ export function AdminWorkspace() {
                     <View
                       style={[
                         styles.pageIconBox,
-                        {
-                          backgroundColor: enabled
-                            ? colors.surfaceActive
-                            : colors.surfaceSubtle,
-                          opacity: enabled ? 1 : 0.45,
-                        },
+                        { opacity: enabled ? 1 : 0.45 },
                       ]}>
                       <AppIcon name={feature.icon} size="md" color={colors.text} />
                     </View>
@@ -409,12 +404,9 @@ export function AdminWorkspace() {
                         </Text>
 
                         {modCount ? (
-                          <View
-                            style={[styles.countPill, { backgroundColor: colors.surfaceSubtle }]}>
-                            <Text style={[styles.countPillText, { color: colors.muted }]}>
+                          <Text style={[styles.countPillText, { color: colors.muted }]}>
                               {modCount.count} {t(modCount.label)}
                             </Text>
-                          </View>
                         ) : null}
 
                         {!allowed ? (
@@ -472,11 +464,10 @@ export function AdminWorkspace() {
                         </RipplePressable>
                       </View>
 
-                      <Switch
+                      <AppSwitch
                         disabled={!allowed}
                         value={enabled}
                         onValueChange={(value) => setMyPageEnabled(key, value)}
-                        trackColor={{ false: colors.line, true: colors.success }}
                       />
                     </View>
                   </View>
@@ -562,18 +553,16 @@ export function AdminWorkspace() {
                     </View>
 
                     <View style={styles.matrixToggleCell}>
-                      <Switch
+                      <AppSwitch
                         value={matrix.user[key]}
                         onValueChange={(value) => handleToggleRoleFeature('user', key, value)}
-                        trackColor={{ false: colors.line, true: colors.success }}
                       />
                     </View>
 
                     <View style={styles.matrixToggleCell}>
-                      <Switch
+                      <AppSwitch
                         value={matrix.admin[key]}
                         onValueChange={(value) => handleToggleRoleFeature('admin', key, value)}
-                        trackColor={{ false: colors.line, true: colors.success }}
                       />
                     </View>
                   </View>
@@ -925,7 +914,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '600',
     letterSpacing: -0.4,
   },
   subtitle: {
@@ -934,7 +923,7 @@ const styles = StyleSheet.create({
   tabBar: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 3,
   },
@@ -953,7 +942,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   section: {
     gap: 12,
@@ -973,7 +962,7 @@ const styles = StyleSheet.create({
   },
   panelTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   panelSubtitle: {
     fontSize: 12,
@@ -992,7 +981,7 @@ const styles = StyleSheet.create({
   },
   presetChipText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pageRow: {
     flexDirection: 'row',
@@ -1004,7 +993,7 @@ const styles = StyleSheet.create({
   pageIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -1022,7 +1011,7 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   countPill: {
     paddingHorizontal: 7,
@@ -1030,8 +1019,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   countPillText: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   pageDesc: {
@@ -1057,7 +1046,7 @@ const styles = StyleSheet.create({
   orderBtn: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1086,13 +1075,13 @@ const styles = StyleSheet.create({
   colHeaderFeature: {
     flex: 1,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   colHeaderRole: {
     width: 66,
     textAlign: 'center',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   matrixRow: {
     flexDirection: 'row',
@@ -1113,7 +1102,7 @@ const styles = StyleSheet.create({
   },
   matrixFeatureTitle: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   matrixFeatureDesc: {
     fontSize: 12,
@@ -1137,12 +1126,12 @@ const styles = StyleSheet.create({
   statPill: {
     paddingHorizontal: 11,
     paddingVertical: 6,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   statText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   primaryBtn: {
     flexDirection: 'row',
@@ -1150,18 +1139,18 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 13,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   primaryBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   userSearchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     height: 38,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
   },
@@ -1194,7 +1183,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   userMeta: {
     flex: 1,
@@ -1208,7 +1197,7 @@ const styles = StyleSheet.create({
   },
   userName: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     flexShrink: 1,
   },
   userHandle: {
@@ -1220,8 +1209,8 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   miniPillText: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   userRight: {
     flexDirection: 'row',
@@ -1231,11 +1220,11 @@ const styles = StyleSheet.create({
   rolePill: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   rolePillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   editBtn: {
     paddingHorizontal: 10,
@@ -1244,7 +1233,7 @@ const styles = StyleSheet.create({
   },
   editBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   loginFiltersRow: {
     flexDirection: 'row',
@@ -1259,7 +1248,7 @@ const styles = StyleSheet.create({
   },
   loginFilterText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   emptyLogBox: {
     padding: 24,

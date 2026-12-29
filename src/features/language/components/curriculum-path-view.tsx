@@ -318,7 +318,7 @@ export function CurriculumPathView({
                       styles.levelPill,
                       {
                         backgroundColor: active
-                          ? withAlpha(meta.color, colors.isDark ? 0.22 : 0.14)
+                          ? withAlpha(meta.color, 0.22)
                           : colors.surfaceSubtle,
                         borderColor: active ? meta.color : 'transparent',
                       },
@@ -364,7 +364,7 @@ export function CurriculumPathView({
                       style={[
                         styles.nodeDot,
                         done
-                          ? { backgroundColor: '#10B981', borderColor: '#10B981' }
+                          ? { backgroundColor: colors.success, borderColor: colors.success }
                           : isSelected
                             ? { backgroundColor: lvlColor, borderColor: lvlColor }
                             : inProg
@@ -372,12 +372,12 @@ export function CurriculumPathView({
                               : { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                       ]}>
                       {done ? (
-                        <AppIcon name="check" size={11} color="#FFFFFF" />
+                        <AppIcon name="check" size={11} color={colors.accentText} />
                       ) : (
                         <Text
                           style={[
                             styles.nodeNum,
-                            { color: isSelected ? '#FFFFFF' : colors.muted },
+                            { color: isSelected ? colors.accentText : colors.muted },
                           ]}>
                           {lesson.order}
                         </Text>
@@ -387,7 +387,7 @@ export function CurriculumPathView({
                       <View
                         style={[
                           styles.spineLine,
-                          { backgroundColor: done ? withAlpha('#10B981', 0.45) : colors.line },
+                          { backgroundColor: done ? withAlpha(colors.success, 0.45) : colors.line },
                         ]}
                       />
                     ) : null}
@@ -400,7 +400,7 @@ export function CurriculumPathView({
                       styles.lessonNavCard,
                       {
                         backgroundColor: isSelected
-                          ? withAlpha(lvlColor, colors.isDark ? 0.14 : 0.09)
+                          ? withAlpha(lvlColor, 0.14)
                           : hovered
                             ? colors.surfaceSubtle
                             : 'transparent',
@@ -490,20 +490,20 @@ export function CurriculumPathView({
                   styles.completeToggleBtn,
                   {
                     backgroundColor: isCompleted
-                      ? withAlpha('#10B981', 0.16)
+                      ? withAlpha(colors.success, 0.16)
                       : colors.surfaceSubtle,
-                    borderColor: isCompleted ? '#10B981' : colors.line,
+                    borderColor: isCompleted ? colors.success : colors.line,
                   },
                 ]}>
                 <AppIcon
                   name={isCompleted ? 'checkCircle' : 'circle'}
                   size={15}
-                  color={isCompleted ? '#10B981' : colors.muted}
+                  color={isCompleted ? colors.success : colors.muted}
                 />
                 <Text
                   style={[
                     styles.completeToggleText,
-                    { color: isCompleted ? '#10B981' : colors.text },
+                    { color: isCompleted ? colors.success : colors.text },
                   ]}>
                   {isCompleted ? t('Пройдено') : t('Отметить пройденным')}
                 </Text>
@@ -629,7 +629,7 @@ export function CurriculumPathView({
                                 style={[
                                   styles.tableCell,
                                   { color: cIdx === 0 ? colors.text : colors.muted },
-                                  cIdx === 0 ? { fontWeight: '600' } : null,
+                                  cIdx === 0 ? { fontWeight: '500' } : null,
                                 ]}>
                                 {cell}
                               </Text>
@@ -720,7 +720,7 @@ export function CurriculumPathView({
                       )}
                     </Pressable>
                   ) : (
-                    <Text style={[styles.allInVocabLabel, { color: '#10B981' }]}>
+                    <Text style={[styles.allInVocabLabel, { color: colors.success }]}>
                       ✓ {t('Все слова в словаре')}
                     </Text>
                   )}
@@ -779,9 +779,9 @@ export function CurriculumPathView({
                             <View
                               style={[
                                 styles.inVocabPill,
-                                { backgroundColor: withAlpha('#10B981', 0.14) },
+                                { backgroundColor: withAlpha(colors.success, 0.14) },
                               ]}>
-                              <AppIcon name="check" size={12} color="#10B981" />
+                              <AppIcon name="check" size={12} color={colors.success} />
                             </View>
                           ) : (
                             <Pressable
@@ -918,11 +918,11 @@ export function CurriculumPathView({
                         { backgroundColor: colors.modules.language },
                       ])}>
                       {practiceLoading ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={colors.accentText} />
                       ) : (
                         <>
-                          <AppIcon name="sparkles" size={15} color="#FFFFFF" />
-                          <Text style={styles.startPracticeBtnText}>
+                          <AppIcon name="sparkles" size={15} color={colors.accentText} />
+                          <Text style={[styles.startPracticeBtnText, { color: colors.accentText }]}>
                             {t('Запустить практику с ИИ')}
                           </Text>
                         </>
@@ -935,7 +935,7 @@ export function CurriculumPathView({
                       styles.practiceIntroCard,
                       { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
                     ]}>
-                    <AppIcon name="checkCircle" size={34} color="#10B981" />
+                    <AppIcon name="checkCircle" size={34} color={colors.success} />
                     <Text style={[styles.practiceIntroTitle, { color: colors.text }]}>
                       {t('Практика завершена: {done} из {total}', {
                         done: correctCount,
@@ -1019,8 +1019,8 @@ export function CurriculumPathView({
                               let border: string = colors.line;
                               let bg: string = colors.surface;
                               if (showResult && isRight) {
-                                border = '#10B981';
-                                bg = withAlpha('#10B981', 0.14);
+                                border = colors.success;
+                                bg = withAlpha(colors.success, 0.14);
                               } else if (showResult && picked && !isRight) {
                                 border = colors.danger;
                                 bg = colors.dangerBg;
@@ -1100,10 +1100,10 @@ export function CurriculumPathView({
                               styles.feedbackBox,
                               {
                                 backgroundColor: answerResult.isCorrect
-                                  ? withAlpha('#10B981', 0.12)
+                                  ? withAlpha(colors.success, 0.12)
                                   : colors.dangerBg,
                                 borderColor: answerResult.isCorrect
-                                  ? withAlpha('#10B981', 0.4)
+                                  ? withAlpha(colors.success, 0.4)
                                   : withAlpha(colors.danger, 0.4),
                               },
                             ]}>
@@ -1112,7 +1112,7 @@ export function CurriculumPathView({
                                 styles.feedbackTitle,
                                 {
                                   color: answerResult.isCorrect
-                                    ? '#10B981'
+                                    ? colors.success
                                     : colors.danger,
                                 },
                               ]}>
@@ -1126,7 +1126,7 @@ export function CurriculumPathView({
                             <View style={styles.idealRow}>
                               <Text style={[styles.idealLabel, { color: colors.muted }]}>
                                 {t('Эталон')}:{' '}
-                                <Text style={{ color: colors.text, fontWeight: '700' }}>
+                                <Text style={{ color: colors.text, fontWeight: '600' }}>
                                   {answerResult.idealAnswer}
                                 </Text>
                               </Text>
@@ -1209,11 +1209,11 @@ const styles = StyleSheet.create({
   },
   chainTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   chainCount: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   progressTrack: {
     height: 6,
@@ -1231,18 +1231,18 @@ const styles = StyleSheet.create({
   levelPill: {
     flex: 1,
     paddingVertical: 7,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     gap: 2,
   },
   levelPillCode: {
-    fontSize: 12.5,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '600',
   },
   levelPillCount: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
   },
   chainScroll: {
     flex: 1,
@@ -1252,8 +1252,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   levelSubtitle: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     marginBottom: 10,
     paddingHorizontal: 4,
   },
@@ -1276,8 +1276,8 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   nodeNum: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   spineLine: {
     width: 2,
@@ -1295,12 +1295,12 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   lessonNavTitle: {
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
     lineHeight: 18,
   },
   lessonNavSub: {
-    fontSize: 11.5,
+    fontSize: 12,
   },
   detailPane: {
     flex: 1,
@@ -1322,7 +1322,7 @@ const styles = StyleSheet.create({
   },
   mobileBackText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   detailHeaderTop: {
     flexDirection: 'row',
@@ -1348,14 +1348,14 @@ const styles = StyleSheet.create({
   },
   cefrTagText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   estLabel: {
     fontSize: 12,
   },
   detailTitle: {
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
   },
   detailSub: {
     fontSize: 13,
@@ -1367,12 +1367,12 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
   },
   completeToggleText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   innerTabsRow: {
     flexDirection: 'row',
@@ -1388,7 +1388,7 @@ const styles = StyleSheet.create({
   },
   innerTabText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   detailScroll: {
     flex: 1,
@@ -1398,32 +1398,32 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   ruleCard: {
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     padding: 16,
     gap: 10,
   },
   ruleTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   formulaBox: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
   formulaText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     lineHeight: 19,
   },
   ruleBody: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
   },
   tableWrap: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     overflow: 'hidden',
     marginTop: 4,
@@ -1440,15 +1440,15 @@ const styles = StyleSheet.create({
   tableHeaderCell: {
     flex: 1,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   tableCell: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 17,
   },
   pitfallBox: {
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     padding: 14,
     gap: 6,
@@ -1460,7 +1460,7 @@ const styles = StyleSheet.create({
   },
   pitfallTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   pitfallText: {
     fontSize: 13,
@@ -1473,13 +1473,13 @@ const styles = StyleSheet.create({
   nextStepBtn: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   nextStepBtnText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -1490,7 +1490,7 @@ const styles = StyleSheet.create({
   },
   sectionHeading: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   addAllBtn: {
     flexDirection: 'row',
@@ -1498,16 +1498,16 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 6,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: 1,
   },
   addAllBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   allInVocabLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   vocabGrid: {
     gap: 8,
@@ -1533,14 +1533,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   vocabTerm: {
-    fontSize: 14.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   vocabReading: {
     fontSize: 12,
   },
   vocabTrans: {
-    fontSize: 12.5,
+    fontSize: 13,
   },
   vocabCardActions: {
     flexDirection: 'row',
@@ -1573,7 +1573,7 @@ const styles = StyleSheet.create({
   },
   addOneText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   sentenceCard: {
     borderRadius: 12,
@@ -1583,7 +1583,7 @@ const styles = StyleSheet.create({
   },
   sentenceTarget: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     lineHeight: 21,
   },
   sentenceTrans: {
@@ -1591,7 +1591,7 @@ const styles = StyleSheet.create({
   },
   sentenceNote: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     marginTop: 2,
   },
   sentenceActions: {
@@ -1611,7 +1611,7 @@ const styles = StyleSheet.create({
   },
   smallActionText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   practiceWrap: {
     gap: 12,
@@ -1624,12 +1624,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   practiceIntroTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
     textAlign: 'center',
   },
   practiceIntroSub: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
     maxWidth: 440,
@@ -1640,13 +1640,12 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 18,
     paddingVertical: 11,
-    borderRadius: 11,
+    borderRadius: 8,
     marginTop: 4,
   },
   startPracticeBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   finishActions: {
     flexDirection: 'row',
@@ -1657,13 +1656,13 @@ const styles = StyleSheet.create({
   secondaryPracticeBtn: {
     paddingHorizontal: 16,
     paddingVertical: 11,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: 1,
     justifyContent: 'center',
   },
   secondaryPracticeBtnText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   exerciseCard: {
     borderRadius: 16,
@@ -1678,33 +1677,33 @@ const styles = StyleSheet.create({
   },
   exStepLabel: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   exTypeLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   exPrompt: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
     lineHeight: 24,
   },
   exHint: {
-    fontSize: 12.5,
+    fontSize: 13,
   },
   optionsList: {
     gap: 8,
     marginTop: 4,
   },
   optionBtn: {
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: 1.5,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
   optionText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   translateInputWrap: {
     gap: 10,
@@ -1712,17 +1711,17 @@ const styles = StyleSheet.create({
   },
   translateInput: {
     minHeight: 46,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 14.5,
+    fontSize: 14,
   },
   checkBtn: {
     alignSelf: 'flex-start',
     paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   feedbackBox: {
     borderRadius: 12,
@@ -1733,7 +1732,7 @@ const styles = StyleSheet.create({
   },
   feedbackTitle: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   feedbackText: {
     fontSize: 13,
@@ -1753,7 +1752,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     paddingHorizontal: 16,
     paddingVertical: 9,
-    borderRadius: 9,
+    borderRadius: 8,
     marginTop: 4,
   },
   emptyLangCard: {
@@ -1767,11 +1766,11 @@ const styles = StyleSheet.create({
   },
   emptyLangTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
   },
   emptyLangSub: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
     maxWidth: 460,

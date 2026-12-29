@@ -36,6 +36,7 @@ import type {
 } from '@/features/roadmap/types';
 import { t, useLocale } from '@/i18n';
 import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
+import { getDisplayTone } from '@/theme/tones';
 
 export function RoadmapWorkspace() {
   useLocale();
@@ -283,7 +284,7 @@ export function RoadmapWorkspace() {
                       borderColor: mapMenuOpen ? colors.text : colors.line,
                     },
                   ])}>
-                  <View style={[styles.dot, { backgroundColor: activeRoadmap.accentColor }]} />
+                  <View style={[styles.dot, { backgroundColor: getDisplayTone(activeRoadmap.accentColor) }]} />
                   <Text style={[styles.mapSwitcherTitle, { color: colors.text }]} numberOfLines={1}>
                     {activeRoadmap.title}
                   </Text>
@@ -302,7 +303,7 @@ export function RoadmapWorkspace() {
                       styles.miniFill,
                       {
                         width: `${progressPct}%`,
-                        backgroundColor: activeRoadmap.accentColor,
+                        backgroundColor: getDisplayTone(activeRoadmap.accentColor),
                       },
                     ]}
                   />
@@ -375,7 +376,7 @@ export function RoadmapWorkspace() {
                     styles.iconToolBtn,
                     {
                       backgroundColor: aiEnabled
-                        ? withAlpha(colors.modules.roadmap, colors.isDark ? 0.18 : 0.12)
+                        ? withAlpha(colors.modules.roadmap, 0.18)
                         : colors.surface,
                       borderColor: aiEnabled
                         ? withAlpha(colors.modules.roadmap, 0.55)
@@ -421,7 +422,7 @@ export function RoadmapWorkspace() {
                   {
                     backgroundColor: withAlpha(
                       colors.modules.roadmap,
-                      colors.isDark ? 0.18 : 0.12,
+                      0.18,
                     ),
                   },
                 ]}>
@@ -451,7 +452,7 @@ export function RoadmapWorkspace() {
             <View
               style={[
                 styles.canvasShell,
-                { backgroundColor: colors.surfaceSubtle, borderColor: colors.line },
+                { backgroundColor: colors.background, borderColor: colors.line },
               ]}>
               <RoadmapTreeCanvas
                 roadmap={activeRoadmap}
@@ -528,7 +529,7 @@ export function RoadmapWorkspace() {
                   <RipplePressable
                     onPress={() => void handleSelectMap(item.id)}
                     style={styles.popoverSelect}>
-                    <View style={[styles.dot, { backgroundColor: item.accentColor }]} />
+                    <View style={[styles.dot, { backgroundColor: getDisplayTone(item.accentColor) }]} />
                     <Text style={[styles.popoverText, { color: colors.text }]} numberOfLines={1}>
                       {item.title}
                     </Text>
@@ -601,7 +602,7 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   mapSwitcherBtn: {
     flexDirection: 'row',
@@ -609,7 +610,7 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 34,
     paddingHorizontal: 11,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     maxWidth: 260,
   },
@@ -621,7 +622,7 @@ const styles = StyleSheet.create({
   },
   mapSwitcherTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     flexShrink: 1,
   },
   progressInline: {
@@ -641,12 +642,12 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   iconToolBtn: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -655,7 +656,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 4,
     gap: 4,
@@ -668,8 +669,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   zoomText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
     minWidth: 34,
     textAlign: 'center',
   },
@@ -679,11 +680,11 @@ const styles = StyleSheet.create({
     gap: 5,
     height: 34,
     paddingHorizontal: 12,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   primaryBtnText: {
-    fontSize: 12.5,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
   },
   workspaceBody: {
     flex: 1,
@@ -708,7 +709,7 @@ const styles = StyleSheet.create({
   emptyCard: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 28,
     alignItems: 'center',
@@ -717,17 +718,17 @@ const styles = StyleSheet.create({
   emptyIcon: {
     width: 52,
     height: 52,
-    borderRadius: 15,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   emptyTitle: {
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
     textAlign: 'center',
   },
   emptyDesc: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
   },
@@ -738,11 +739,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 18,
     height: 40,
-    borderRadius: 11,
+    borderRadius: 8,
   },
   emptyCtaText: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   mobileModalBg: {
     flex: 1,
@@ -774,7 +775,7 @@ const styles = StyleSheet.create({
   },
   popoverText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     flex: 1,
   },
   popoverTrash: {

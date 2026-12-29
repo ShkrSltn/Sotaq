@@ -2,86 +2,56 @@ import { useWindowDimensions } from 'react-native';
 
 import type { FeatureKey } from '@/features/registry';
 import { useIsClient } from '@/hooks/use-is-client';
-import { useResolvedColorScheme } from '@/hooks/use-resolved-color-scheme';
 
 export const DESKTOP_BREAKPOINT = 900;
 
 export type ModuleColorMap = Record<FeatureKey, string>;
 
-export const themePalette = {
-  light: {
-    isDark: false,
-    background: '#F3F4F6',
-    surface: '#FFFFFF',
-    surfaceSubtle: '#F6F7F8',
-    surfaceActive: '#E7E8EC',
-    text: '#16181D',
-    muted: '#626873',
-    line: '#E4E7EC',
-    accent: '#16181D',
-    accentText: '#F8F9FA',
-    success: '#1E8E5A',
-    successBg: '#E8F6EE',
-    warning: '#B4690E',
-    warningBg: '#FDF3E3',
-    danger: '#C9372C',
-    dangerBg: '#FCEBE9',
-    info: '#2563EB',
-    infoBg: '#EBF3FF',
-    dropIndicator: '#2563EB',
-    modules: {
-      home: '#475569',
-      calendar: '#0284C7',
-      todos: '#2563EB',
-      kanban: '#7C3AED',
-      habits: '#D97706',
-      focus: '#059669',
-      notes: '#0D9488',
-      language: '#DB2777',
-      roadmap: '#10B981',
-      goals: '#8B5CF6',
-      cinema: '#E11D48',
-      admin: '#64748B',
-    } as ModuleColorMap,
-  },
-  dark: {
-    isDark: true,
-    background: '#111214',
-    surface: '#1C1D21',
-    surfaceSubtle: '#25262B',
-    surfaceActive: '#2E3036',
-    text: '#F3F4F6',
-    muted: '#9AA0A8',
-    line: '#2C2E33',
-    accent: '#F3F4F6',
-    accentText: '#16181D',
-    success: '#4CC38A',
-    successBg: '#163024',
-    warning: '#E6A23C',
-    warningBg: '#322614',
-    danger: '#F06A60',
-    dangerBg: '#351B19',
-    info: '#60A5FA',
-    infoBg: '#17253D',
-    dropIndicator: '#3B82F6',
-    modules: {
-      home: '#94A3B8',
-      calendar: '#38BDF8',
-      todos: '#60A5FA',
-      kanban: '#A78BFA',
-      habits: '#F59E0B',
-      focus: '#34D399',
-      notes: '#2DD4BF',
-      language: '#F472B6',
-      roadmap: '#34D399',
-      goals: '#A78BFA',
-      cinema: '#FB7185',
-      admin: '#94A3B8',
-    } as ModuleColorMap,
-  },
+/**
+ * The app is dark only.
+ * One accent (the pine green of the Sotaq mark) over faintly green neutrals.
+ * Colour beyond that must carry meaning: status, a habit, a project label.
+ * `modules` stays per-feature so a section can diverge, but shares the accent by default.
+ */
+export const themeColors = {
+  background: '#121514',
+  surface: '#1A1E1C',
+  surfaceSubtle: '#222725',
+  surfaceActive: '#2D3330',
+  /** Board lane and the card lying on it: the card is always the lighter of the two. */
+  lane: '#1A1E1C',
+  laneCard: '#242A27',
+  text: '#EBEEEC',
+  muted: '#99A29D',
+  line: '#2A302D',
+  accent: '#8CC4A8',
+  accentText: '#0F1A15',
+  success: '#74BE97',
+  successBg: '#1B2E25',
+  warning: '#DDA75A',
+  warningBg: '#30271A',
+  danger: '#E88478',
+  dangerBg: '#35201D',
+  info: '#8DB2E0',
+  infoBg: '#1D2836',
+  dropIndicator: '#8CC4A8',
+  modules: {
+    home: '#8CC4A8',
+    calendar: '#8CC4A8',
+    todos: '#8CC4A8',
+    kanban: '#8CC4A8',
+    habits: '#8CC4A8',
+    focus: '#8CC4A8',
+    notes: '#8CC4A8',
+    language: '#8CC4A8',
+    roadmap: '#8CC4A8',
+    goals: '#8CC4A8',
+    cinema: '#8CC4A8',
+    admin: '#8CC4A8',
+  } as ModuleColorMap,
 } as const;
 
-export type ThemeColors = (typeof themePalette)['light'] | (typeof themePalette)['dark'];
+export type ThemeColors = typeof themeColors;
 
 /**
  * Converts a 6-digit hex color to an rgba() string with the given alpha (0..1).
@@ -102,7 +72,7 @@ export function withAlpha(hex: string, alpha: number): string {
 }
 
 export function useThemeColors(): ThemeColors {
-  return themePalette[useResolvedColorScheme()];
+  return themeColors;
 }
 
 export function useViewport() {

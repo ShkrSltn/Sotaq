@@ -499,11 +499,7 @@ export function CinemaStage({
     if (!isHost) {
       return (
         <View style={styles.emptyStage}>
-          <View style={[styles.heroGlow, { backgroundColor: withAlpha(accentColor, 0.1) }]} />
           <View style={styles.viewerWaitingCard}>
-            <View style={[styles.cinemaBadge, { backgroundColor: withAlpha(accentColor, 0.16) }]}>
-              <AppIcon name="cinema" size={26} color={accentColor} />
-            </View>
             <Text style={styles.emptyTitle}>{roomTitle || t('Вечер кино вдвоём')}</Text>
             <Text style={styles.emptySub}>
               {t('{host} сейчас включит фильм — картинка и звук появятся автоматически.', {
@@ -517,13 +513,7 @@ export function CinemaStage({
 
     return (
       <View style={styles.emptyStage}>
-        <View style={[styles.heroGlow, { backgroundColor: withAlpha(accentColor, 0.14) }]} />
-
         <View style={styles.emptyCard}>
-          <View style={[styles.cinemaBadge, { backgroundColor: withAlpha(accentColor, 0.18) }]}>
-            <AppIcon name="cinema" size={26} color={accentColor} />
-          </View>
-
           <Text style={styles.emptyTitle}>{t('Кинозал готов к сеансу')}</Text>
           <Text style={styles.emptySub}>
             {t(
@@ -543,7 +533,7 @@ export function CinemaStage({
             </Pressable>
 
             <Pressable onPress={onOpenSourcePicker} style={styles.quickCard}>
-              <AppIcon name="globe" size={22} color="#60A5FA" />
+              <AppIcon name="globe" size={22} color="#8CC4A8" />
               <Text style={styles.quickCardTitle}>{t('Ссылка или Видеофайл')}</Text>
               <Text style={styles.quickCardDesc}>
                 {t('YouTube, прямые .mp4/.m3u8 или файл с диска')}
@@ -552,7 +542,7 @@ export function CinemaStage({
           </View>
 
           <Pressable onPress={onCopyInvite} style={styles.copyInviteBar}>
-            <AppIcon name="link" size={15} color="#34D399" />
+            <AppIcon name="link" size={15} color="#8CC4A8" />
             <Text style={styles.copyInviteText}>
               {t('Скопировать гостевую ссылку для партнёра')}
             </Text>
@@ -572,7 +562,7 @@ export function CinemaStage({
           <View style={styles.streamerStatusCard}>
             <View style={styles.livePulseRow}>
               <View style={styles.liveDot} />
-              <Text style={styles.liveLabel}>{t('ИДЁТ ТРАНСЛЯЦИЯ ЭКРАНА')}</Text>
+              <Text style={styles.liveLabel}>{t('Идёт трансляция экрана')}</Text>
             </View>
             <Text style={styles.streamerTitle}>
               {t('Партнёр видит ваш экран в прямом эфире')}
@@ -591,16 +581,16 @@ export function CinemaStage({
               <Pressable
                 onPress={() => setShowSelfScreenPreview(true)}
                 style={styles.neutralActionBtn}>
-                <AppIcon name="video" size={15} color="#E5E7EB" />
+                <AppIcon name="video" size={15} color="#E2E6E3" />
                 <Text style={styles.neutralActionText}>{t('Показать превью')}</Text>
               </Pressable>
 
               {screenAudioMissing ? (
                 <Pressable
                   onPress={onStartScreenShare}
-                  style={[styles.neutralActionBtn, { borderColor: '#F59E0B' }]}>
-                  <AppIcon name="volume" size={15} color="#F59E0B" />
-                  <Text style={[styles.neutralActionText, { color: '#FDE68A' }]}>
+                  style={[styles.neutralActionBtn, { borderColor: '#D9A44A' }]}>
+                  <AppIcon name="volume" size={15} color="#D9A44A" />
+                  <Text style={[styles.neutralActionText, { color: '#EBCB8B' }]}>
                     {t('Перевыбрать со звуком')}
                   </Text>
                 </Pressable>
@@ -655,7 +645,7 @@ export function CinemaStage({
 
         {!isSelfStreamer && activeWebRtcStream && !remoteStreamHasAudio ? (
           <View style={styles.noSourceAudioBanner}>
-            <AppIcon name="volumeOff" size={16} color="#FBBF24" />
+            <AppIcon name="volumeOff" size={16} color="#D9A44A" />
             <Text style={styles.noSourceAudioText}>
               {t(
                 'Партнёр запустил показ без звука. Ему нужно выбрать «Вкладку браузера» и включить тумблер «Поделиться аудио вкладки».',
@@ -722,7 +712,7 @@ export function CinemaStage({
 
           <View style={styles.bottomHelperBar}>
             <Pressable onPress={handleSubtitlePick} style={styles.subBtn}>
-              <AppIcon name="subtitles" size={14} color="#E5E7EB" />
+              <AppIcon name="subtitles" size={14} color="#E2E6E3" />
               <Text style={styles.subBtnText}>
                 {subtitleLabel ? subtitleLabel : t('+ Субтитры (.srt / .vtt)')}
               </Text>
@@ -785,7 +775,7 @@ export function CinemaStage({
       return (
         <View style={styles.emptyStage}>
           <View style={styles.streamerStatusCard}>
-            <AppIcon name="upload" size={28} color="#A78BFA" />
+            <AppIcon name="upload" size={28} color="#A9A3CF" />
             <Text style={styles.streamerTitle}>
               {t('Синхронный просмотр файла в 4K')}
             </Text>
@@ -875,7 +865,7 @@ export function CinemaStage({
 
         <View style={styles.topSubPillWrap}>
           <Pressable onPress={handleSubtitlePick} style={styles.subBtn}>
-            <AppIcon name="subtitles" size={13} color="#E5E7EB" />
+            <AppIcon name="subtitles" size={13} color="#E2E6E3" />
             <Text style={styles.subBtnText}>
               {subtitleLabel ? subtitleLabel : t('+ Субтитры')}
             </Text>
@@ -949,28 +939,21 @@ const styles = StyleSheet.create({
   },
   emptyStage: {
     flex: 1,
-    backgroundColor: '#08090D',
+    backgroundColor: '#0B0E0D',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
     position: 'relative',
     overflow: 'hidden',
   },
-  heroGlow: {
-    position: 'absolute',
-    width: 440,
-    height: 440,
-    borderRadius: 999,
-    opacity: 0.45,
-  },
   emptyCard: {
     width: '100%',
     maxWidth: 580,
-    borderRadius: 22,
+    borderRadius: 16,
     padding: 26,
     gap: 16,
     alignItems: 'center',
-    backgroundColor: 'rgba(20, 22, 30, 0.86)',
+    backgroundColor: 'rgba(24,28,26, 0.86)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.09)',
   },
@@ -981,22 +964,15 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: 'center',
   },
-  cinemaBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   emptyTitle: {
-    color: '#F9FAFB',
+    color: '#F5F7F5',
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
   },
   emptySub: {
-    color: '#9CA3AF',
-    fontSize: 13.5,
+    color: '#9BA5A0',
+    fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
     maxWidth: 460,
@@ -1011,7 +987,7 @@ const styles = StyleSheet.create({
   quickCard: {
     flex: 1,
     minWidth: 220,
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 16,
     gap: 7,
     backgroundColor: 'rgba(255,255,255,0.04)',
@@ -1019,12 +995,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
   },
   quickCardTitle: {
-    color: '#F3F4F6',
+    color: '#EEF1EF',
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   quickCardDesc: {
-    color: '#9CA3AF',
+    color: '#9BA5A0',
     fontSize: 12,
     lineHeight: 17,
   },
@@ -1036,23 +1012,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 999,
-    backgroundColor: 'rgba(52, 211, 153, 0.12)',
+    backgroundColor: 'rgba(140,196,168, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(52, 211, 153, 0.3)',
+    borderColor: 'rgba(140,196,168, 0.3)',
   },
   copyInviteText: {
-    color: '#A7F3D0',
+    color: '#CFE6DA',
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   streamerStatusCard: {
     width: '100%',
     maxWidth: 500,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 24,
     gap: 12,
     alignItems: 'center',
-    backgroundColor: '#13151C',
+    backgroundColor: '#181C1A',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
@@ -1063,28 +1039,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(239, 68, 68, 0.16)',
+    backgroundColor: 'rgba(212,104,92, 0.16)',
   },
   liveDot: {
     width: 8,
     height: 8,
     borderRadius: 999,
-    backgroundColor: '#EF4444',
+    backgroundColor: '#D4685C',
   },
   liveLabel: {
-    color: '#FCA5A5',
+    color: '#EBB0A8',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: 0.6,
   },
   streamerTitle: {
-    color: '#F9FAFB',
+    color: '#F5F7F5',
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
     textAlign: 'center',
   },
   streamerDesc: {
-    color: '#9CA3AF',
+    color: '#9BA5A0',
     fontSize: 13,
     lineHeight: 19,
     textAlign: 'center',
@@ -1102,15 +1078,15 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 8,
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
   },
   neutralActionText: {
-    color: '#F3F4F6',
+    color: '#EEF1EF',
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   dangerActionBtn: {
     flexDirection: 'row',
@@ -1118,13 +1094,13 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: '#DC2626',
+    borderRadius: 8,
+    backgroundColor: '#B9574C',
   },
   dangerActionText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   connectingWrap: {
     flex: 1,
@@ -1133,7 +1109,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   connectingText: {
-    color: '#D1D5DB',
+    color: '#CDD3CF',
     fontSize: 14,
     fontWeight: '500',
   },
@@ -1152,7 +1128,7 @@ const styles = StyleSheet.create({
   unmuteBannerText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   noSourceAudioBanner: {
     position: 'absolute',
@@ -1165,15 +1141,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: 'rgba(24, 20, 12, 0.9)',
+    backgroundColor: 'rgba(24,21,14, 0.9)',
     borderWidth: 1,
-    borderColor: 'rgba(251, 191, 36, 0.4)',
+    borderColor: 'rgba(217,164,74, 0.4)',
     zIndex: 28,
   },
   noSourceAudioText: {
-    color: '#FDE68A',
-    fontSize: 12.5,
-    fontWeight: '600',
+    color: '#EBCB8B',
+    fontSize: 13,
+    fontWeight: '500',
     flexShrink: 1,
   },
   floatingTopNotice: {
@@ -1188,7 +1164,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
-    backgroundColor: 'rgba(17, 18, 24, 0.85)',
+    backgroundColor: 'rgba(21,25,23, 0.85)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.15)',
   },
@@ -1196,12 +1172,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 8,
-    backgroundColor: 'rgba(220, 38, 38, 0.88)',
+    backgroundColor: 'rgba(185,87,76, 0.88)',
   },
   smallFloatBtnText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   bottomHelperBar: {
     position: 'absolute',
@@ -1225,14 +1201,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(15, 16, 22, 0.82)',
+    backgroundColor: 'rgba(16,20,18, 0.82)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
   },
   subBtnText: {
-    color: '#E5E7EB',
+    color: '#E2E6E3',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   primaryInlineBtn: {
     flexDirection: 'row',
@@ -1240,19 +1216,19 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 18,
     paddingVertical: 11,
-    borderRadius: 11,
+    borderRadius: 8,
     marginTop: 4,
   },
   primaryInlineBtnText: {
     color: '#FFFFFF',
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   embedNoticeBar: {
     height: 40,
     marginTop: 54,
     paddingHorizontal: 16,
-    backgroundColor: '#111218',
+    backgroundColor: '#151917',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.08)',
     flexDirection: 'row',
@@ -1261,7 +1237,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   embedNoticeText: {
-    color: '#9CA3AF',
+    color: '#9BA5A0',
     fontSize: 12,
     flex: 1,
   },
@@ -1271,11 +1247,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 5,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   embedFallbackBtnText: {
     color: '#FFFFFF',
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
   },
 });

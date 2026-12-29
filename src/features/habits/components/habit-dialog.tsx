@@ -348,12 +348,12 @@ function HabitDialogContent({
                   <AppIcon
                     name="trash"
                     size="xs"
-                    color={confirmDelete ? '#FFFFFF' : colors.danger}
+                    color={confirmDelete ? colors.accentText : colors.danger}
                   />
                   <Text
                     style={[
                       styles.deleteBtnText,
-                      { color: confirmDelete ? '#FFFFFF' : colors.danger },
+                      { color: confirmDelete ? colors.accentText : colors.danger },
                     ]}>
                     {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                   </Text>
@@ -411,8 +411,8 @@ const styles = StyleSheet.create({
   cardMobile: {
     width: '100%',
     maxHeight: '88%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
   },
   header: {
     flexDirection: 'row',
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   closeBtn: {
     width: 28,
@@ -444,13 +444,13 @@ const styles = StyleSheet.create({
   },
   statTile: {
     flex: 1,
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 10,
     gap: 2,
   },
   statVal: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   statLbl: {
@@ -458,11 +458,11 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     marginTop: 4,
   },
   input: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -494,21 +494,21 @@ const styles = StyleSheet.create({
     height: 34,
     minWidth: 38,
     paddingHorizontal: 8,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dailyPresetText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   dailyStepper: {
     flexDirection: 'row',
     alignItems: 'center',
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
@@ -520,13 +520,13 @@ const styles = StyleSheet.create({
   },
   dailyStepSign: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   dailyStepVal: {
     minWidth: 26,
     textAlign: 'center',
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   dailyHint: {
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
   iconTile: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -561,12 +561,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   orderBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   footerActions: {
     flexDirection: 'row',
@@ -581,22 +581,22 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     height: 36,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   deleteBtnText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   saveBtn: {
     paddingHorizontal: 18,
     height: 36,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveBtnText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   disabled: {
     opacity: 0.4,

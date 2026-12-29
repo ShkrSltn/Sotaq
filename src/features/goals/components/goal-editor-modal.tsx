@@ -298,7 +298,7 @@ export function GoalEditorModal({
                           {
                             backgroundColor:
                               linkedModule === null
-                                ? withAlpha(colors.modules.goals, colors.isDark ? 0.22 : 0.14)
+                                ? withAlpha(colors.modules.goals, 0.22)
                                 : colors.surfaceSubtle,
                           },
                         ]}>
@@ -326,7 +326,7 @@ export function GoalEditorModal({
                           {
                             backgroundColor:
                               linkedModule === 'focus'
-                                ? withAlpha(colors.modules.focus, colors.isDark ? 0.22 : 0.14)
+                                ? withAlpha(colors.modules.focus, 0.22)
                                 : colors.surfaceSubtle,
                           },
                         ]}>
@@ -356,7 +356,7 @@ export function GoalEditorModal({
                               styles.linkChip,
                               {
                                 backgroundColor: active
-                                  ? withAlpha(colors.modules.habits, colors.isDark ? 0.22 : 0.14)
+                                  ? withAlpha(colors.modules.habits, 0.22)
                                   : colors.surfaceSubtle,
                               },
                             ]}>
@@ -386,7 +386,7 @@ export function GoalEditorModal({
                               styles.linkChip,
                               {
                                 backgroundColor: active
-                                  ? withAlpha(colors.modules.language, colors.isDark ? 0.22 : 0.14)
+                                  ? withAlpha(colors.modules.language, 0.22)
                                   : colors.surfaceSubtle,
                               },
                             ]}>
@@ -476,15 +476,15 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     maxHeight: '86%',
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
   cardSheet: {
     maxWidth: '100%',
     maxHeight: '90%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     borderBottomWidth: 0,
@@ -508,8 +508,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
   },
   body: {
     paddingHorizontal: 20,
@@ -520,18 +520,18 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   label: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   input: {
     height: 40,
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 12,
     fontSize: 14,
   },
   textarea: {
     minHeight: 100,
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 14,
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
   typeTrack: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 2,
   },
@@ -562,10 +562,10 @@ const styles = StyleSheet.create({
   },
   typeText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   typeHint: {
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 18,
     marginTop: 2,
   },
@@ -581,8 +581,8 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   linkChipText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   footer: {
     flexDirection: 'row',
@@ -597,25 +597,25 @@ const styles = StyleSheet.create({
   cancelBtn: {
     height: 38,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   cancelText: {
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   submitBtn: {
     height: 38,
     paddingHorizontal: 16,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   submitText: {
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
 });

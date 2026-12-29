@@ -93,11 +93,11 @@ export function CalendarItemChip({
             ? {
                 backgroundColor: withAlpha(
                   item.projectColor,
-                  hovered ? (colors.isDark ? 0.15 : 0.12) : colors.isDark ? 0.08 : 0.07,
+                  hovered ? 0.15 : 0.08,
                 ),
                 borderColor: withAlpha(
                   item.projectColor,
-                  hovered ? 0.45 : colors.isDark ? 0.24 : 0.22,
+                  hovered ? 0.45 : 0.24,
                 ),
               }
             : {
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
       : null),
   },
   monthChip: {
-    borderRadius: 7,
+    borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 6,
     paddingVertical: 4,
@@ -360,13 +360,13 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   weekTitle: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
     lineHeight: 16.5,
   },
   monthTitle: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 14,
   },
   strike: {
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   menuBtn: {
     width: 20,
     height: 20,
-    borderRadius: 5,
+    borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -402,16 +402,16 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 5,
     paddingVertical: 1,
-    borderRadius: 5,
+    borderRadius: 4,
     maxWidth: 112,
     flexShrink: 0,
   },
   projectPillText: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   badgeText: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '500',
     flexShrink: 1,
   },
@@ -426,8 +426,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overdueDateText: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     flexShrink: 0,
   },
   popoverBody: {
@@ -439,11 +439,11 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 9,
     paddingVertical: 7,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   menuRowText: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '500',
   },
   menuDivider: {

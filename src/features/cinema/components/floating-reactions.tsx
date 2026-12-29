@@ -83,18 +83,18 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   emoji: {
-    fontSize: 30,
+    fontSize: 28,
   },
   senderPill: {
-    backgroundColor: 'rgba(15, 16, 20, 0.72)',
+    backgroundColor: 'rgba(16,20,18, 0.72)',
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 999,
   },
   senderText: {
-    color: '#E5E7EB',
-    fontSize: 10,
-    fontWeight: '600',
+    color: '#E2E6E3',
+    fontSize: 11,
+    fontWeight: '500',
     maxWidth: 96,
   },
 });

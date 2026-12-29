@@ -189,7 +189,7 @@ export function NotesListPane({
       {/* Explicit Folders Section (clear selection, counts, and hover settings button) */}
       <View style={styles.foldersSection}>
         <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionHeaderText, { color: colors.muted }]}>{t('ПАПКИ')}</Text>
+          <Text style={[styles.sectionHeaderText, { color: colors.muted }]}>{t('Папки')}</Text>
           <Pressable
             accessibilityLabel={t('Новая папка')}
             onPress={onCreateFolder}
@@ -293,7 +293,7 @@ export function NotesListPane({
       {allTags.length > 0 ? (
         <View style={styles.tagsSection}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionHeaderText, { color: colors.muted }]}>{t('ТЕГИ')}</Text>
+            <Text style={[styles.sectionHeaderText, { color: colors.muted }]}>{t('Теги')}</Text>
             {selectedTag ? (
               <Pressable onPress={() => onSelectTag(null)} style={styles.clearTagBtn}>
                 <Text style={[styles.clearTagText, { color: colors.muted }]}>{t('Сбросить')}</Text>
@@ -311,10 +311,10 @@ export function NotesListPane({
                     styles.tagChip,
                     {
                       backgroundColor: active
-                        ? withAlpha(colors.modules.todos, colors.isDark ? 0.24 : 0.15)
+                        ? withAlpha(colors.modules.todos, 0.24)
                         : hovered
                           ? colors.surfaceSubtle
-                          : withAlpha(colors.text, colors.isDark ? 0.05 : 0.04),
+                          : withAlpha(colors.text, 0.05),
                     },
                   ]}>
                   <Text
@@ -337,7 +337,7 @@ export function NotesListPane({
       {/* Active Filter Status Bar above Notes List */}
       <View style={styles.listHeaderRow}>
         <Text style={[styles.sectionHeaderText, { color: colors.muted }]} numberOfLines={1}>
-          {activeFolder ? tStored(activeFolder.title).toUpperCase() : t('ЗАМЕТКИ')} · {notes.length}
+          {activeFolder ? tStored(activeFolder.title) : t('Заметки')} · {notes.length}
         </Text>
         {selectedTag ? (
           <Pressable
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
     gap: 7,
     height: 34,
     paddingHorizontal: 10,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   searchInput: {
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
   newBtn: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -446,8 +446,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   sectionHeaderText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     letterSpacing: 0.7,
   },
   sectionAddBtn: {
@@ -481,8 +481,8 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   folderRowCount: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
     minWidth: 16,
     textAlign: 'right',
@@ -517,11 +517,11 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   tagChipText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
   },
   tagChipCount: {
-    fontSize: 10.5,
+    fontSize: 11,
     opacity: 0.75,
   },
   listDivider: {
@@ -540,12 +540,12 @@ const styles = StyleSheet.create({
   activeFilterPill: {
     paddingHorizontal: 7,
     paddingVertical: 2,
-    borderRadius: 5,
+    borderRadius: 4,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   activeFilterText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   listScroll: {
     flex: 1,
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
   noteRow: {
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 8,
     gap: 3,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
@@ -576,6 +576,8 @@ const styles = StyleSheet.create({
   noteDeleteBtn: {
     width: 22,
     height: 22,
+    // Taller than the title line: without this the row grows when the button appears
+    marginVertical: -4,
     borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
@@ -583,8 +585,8 @@ const styles = StyleSheet.create({
   },
   noteTitle: {
     flex: 1,
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   noteRowMeta: {
     flexDirection: 'row',
@@ -592,7 +594,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   noteTime: {
-    fontSize: 11.5,
+    fontSize: 12,
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },
@@ -608,7 +610,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   noteFolderText: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '500',
   },
   emptyWrap: {

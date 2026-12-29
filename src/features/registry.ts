@@ -101,9 +101,9 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'notes',
-    title: 'Документы',
-    shortTitle: 'Документы',
-    description: 'База знаний и блочный редактор страниц',
+    title: 'Тетрадь',
+    shortTitle: 'Тетрадь',
+    description: 'Страницы для мыслей, конспектов и планов',
     icon: 'notes',
     route: '/notes' as Href,
     status: 'active',

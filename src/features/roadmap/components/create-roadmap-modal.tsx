@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -17,6 +16,8 @@ import { RipplePressable } from '@/components/ripple-pressable';
 import { ROADMAP_COLORS, type RoadmapLayoutDirection } from '@/features/roadmap/types';
 import { t, useLocale } from '@/i18n';
 import type { ThemeColors } from '@/theme/colors';
+import { AppSwitch } from '@/components/app-switch';
+import { getDisplayTone } from '@/theme/tones';
 
 type StartMode = 'blank' | 'ai';
 
@@ -187,7 +188,7 @@ export function CreateRoadmapModal({ visible, colors, onClose, onCreate }: Props
                     onPress={() => setAccentColor(hex)}
                     style={[
                       styles.colorDot,
-                      { backgroundColor: hex },
+                      { backgroundColor: getDisplayTone(hex) },
                       accentColor === hex ? { borderColor: colors.text, borderWidth: 2 } : null,
                     ]}
                   />
@@ -209,7 +210,7 @@ export function CreateRoadmapModal({ visible, colors, onClose, onCreate }: Props
                   {t('Подсказки следующих шагов для любого узла')}
                 </Text>
               </View>
-              <Switch
+              <AppSwitch
                 value={mode === 'ai' ? true : aiAssistEnabled}
                 onValueChange={setAiAssistEnabled}
               />
@@ -255,7 +256,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 440,
     maxHeight: '85%',
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   closeBtn: {
     width: 28,
@@ -285,7 +286,7 @@ const styles = StyleSheet.create({
   modeBar: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 3,
   },
@@ -296,27 +297,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modeText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   section: {
     gap: 10,
   },
   label: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   input: {
     height: 38,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
-    fontSize: 13.5,
+    fontSize: 14,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   textarea: {
     minHeight: 72,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
     paddingVertical: 9,
@@ -357,10 +358,10 @@ const styles = StyleSheet.create({
   },
   toggleTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   toggleDesc: {
-    fontSize: 11.5,
+    fontSize: 12,
   },
   footer: {
     flexDirection: 'row',
@@ -374,22 +375,22 @@ const styles = StyleSheet.create({
   cancelBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   cancelText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   createBtn: {
     paddingHorizontal: 16,
     height: 36,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   createText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   disabled: {
     opacity: 0.45,

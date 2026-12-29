@@ -1,11 +1,11 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { useThemeColors } from '@/theme/colors';
 
 export function ScreenLoader() {
   const colors = useThemeColors();
-  const pulse = useRef(new Animated.Value(0.35)).current;
+  const [pulse] = useState(() => new Animated.Value(0.35));
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -34,7 +34,7 @@ export function ScreenLoader() {
         style={[
           styles.dot,
           {
-            backgroundColor: colors.text,
+            backgroundColor: colors.accent,
             opacity: pulse,
             transform: [
               {
@@ -52,7 +52,7 @@ export function ScreenLoader() {
 }
 
 export function FadeIn({ children }: { children: ReactNode }) {
-  const opacity = useRef(new Animated.Value(0)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     Animated.timing(opacity, {

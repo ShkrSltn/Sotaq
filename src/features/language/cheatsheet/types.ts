@@ -12,11 +12,11 @@ export const CHEATSHEET_LEVEL_META: Record<
   CheatSheetLevel,
   { label: string; title: string; color: string }
 > = {
-  A1: { label: 'A1', title: 'Фундамент', color: '#10B981' },
-  A2: { label: 'A2', title: 'Повседневная грамматика', color: '#38BDF8' },
-  B1: { label: 'B1', title: 'Свободная речь', color: '#A78BFA' },
-  B2: { label: 'B2', title: 'Уверенный уровень', color: '#F59E0B' },
-  C1: { label: 'C1', title: 'Продвинутый и справочник', color: '#EC4899' },
+  A1: { label: 'A1', title: 'Фундамент', color: '#4F8F72' },
+  A2: { label: 'A2', title: 'Повседневная грамматика', color: '#4C86A8' },
+  B1: { label: 'B1', title: 'Свободная речь', color: '#7F78B0' },
+  B2: { label: 'B2', title: 'Уверенный уровень', color: '#B9822E' },
+  C1: { label: 'C1', title: 'Продвинутый и справочник', color: '#A8607F' },
 };
 
 export type CheatSheetExample = {

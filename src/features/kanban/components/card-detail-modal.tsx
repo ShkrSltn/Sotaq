@@ -279,7 +279,7 @@ function CardDetailModalContent({
                     borderColor:
                       focusedField === 'title'
                         ? colors.accent
-                        : withAlpha(colors.text, colors.isDark ? 0.22 : 0.18),
+                        : withAlpha(colors.text, 0.22),
                   },
                 ]}
               />
@@ -577,7 +577,7 @@ function CardDetailModalContent({
               <Text
                 style={[
                   styles.deleteLabel,
-                  { color: confirmDelete ? '#FFFFFF' : colors.danger },
+                  { color: confirmDelete ? colors.accentText : colors.danger },
                 ]}>
                 {confirmDelete ? t('Точно удалить?') : t('Удалить карточку')}
               </Text>
@@ -625,12 +625,12 @@ const styles = StyleSheet.create({
   sheetDesktop: {
     maxWidth: 560,
     maxHeight: '86%',
-    borderRadius: 18,
+    borderRadius: 16,
   },
   sheetMobile: {
     maxHeight: '90%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderBottomWidth: 0,
   },
   grabberRow: {
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   headerActions: {
     flexDirection: 'row',
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
   },
   smallIconText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   closeBtn: {
     paddingHorizontal: 12,
@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
   },
   closeLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   disabledBtn: {
     opacity: 0.35,
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
   },
   primaryFieldLabel: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   titleInput: {
     height: 46,
@@ -705,17 +705,17 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     paddingHorizontal: 14,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '500',
     letterSpacing: -0.2,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   descriptionInput: {
     minHeight: 68,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
@@ -729,11 +729,11 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   duePreview: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pillRow: {
     flexDirection: 'row',
@@ -746,7 +746,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   dot: {
@@ -756,11 +756,11 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   subtaskCount: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
   subtaskRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: 8,
     paddingRight: 6,
   },
   subtaskMain: {
@@ -816,7 +816,7 @@ const styles = StyleSheet.create({
   checkmark: {
     color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     lineHeight: 13,
   },
   subtaskTitle: {
@@ -829,7 +829,7 @@ const styles = StyleSheet.create({
   subtaskDelete: {
     width: 28,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -840,7 +840,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 12,
     paddingRight: 6,
@@ -872,10 +872,10 @@ const styles = StyleSheet.create({
   deleteBtn: {
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   deleteLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

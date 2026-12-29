@@ -108,7 +108,7 @@ function cloneBoardState(
   };
 }
 
-const DROP_BLUE = '#3B82F6';
+const DROP_BLUE = '#3F7F65';
 
 export function KanbanWorkspace() {
   useLocale();
@@ -870,7 +870,7 @@ export function KanbanWorkspace() {
         styles.screen,
         isDesktop ? styles.screenDesktop : styles.screenMobile,
         boardAccent
-          ? { backgroundColor: hexWithAlpha(boardAccent, colors.isDark ? 0.06 : 0.055) }
+          ? { backgroundColor: hexWithAlpha(boardAccent, 0.06) }
           : null,
       ]}>
       {/* Top Header: Desktop Toolbar vs Grouped Mobile Header + Underline Column Tabs */}
@@ -896,11 +896,11 @@ export function KanbanWorkspace() {
                     ? {
                         backgroundColor: hexWithAlpha(
                           boardAccent,
-                          boardMenuOpen ? 0.2 : colors.isDark ? 0.14 : 0.11,
+                          boardMenuOpen ? 0.2 : 0.14,
                         ),
                         borderColor: hexWithAlpha(
                           boardAccent,
-                          boardMenuOpen ? 0.55 : colors.isDark ? 0.36 : 0.32,
+                          boardMenuOpen ? 0.55 : 0.36,
                         ),
                       }
                     : {
@@ -991,7 +991,7 @@ export function KanbanWorkspace() {
             styles.mobileHeaderBlock,
             {
               borderBottomColor: boardAccent
-                ? hexWithAlpha(boardAccent, colors.isDark ? 0.3 : 0.25)
+                ? hexWithAlpha(boardAccent, 0.3)
                 : colors.line,
             },
           ]}>
@@ -1217,11 +1217,8 @@ export function KanbanWorkspace() {
         <View style={styles.colorLegendWrap}>
           {isDesktop ? (
             <View
-              style={[
-                styles.colorLegendBarDesktop,
-                { borderColor: colors.line, backgroundColor: colors.surface },
-              ]}>
-              {boardColors.map((item, idx) => {
+              style={styles.colorLegendBarDesktop}>
+              {boardColors.map((item) => {
                 const selected = activeColorFilterId === item.id;
                 const dimmed = activeColorFilterId !== 'all' && !selected;
                 const count = allCards.filter((card) => card.colorId === item.id).length;
@@ -1236,14 +1233,13 @@ export function KanbanWorkspace() {
                       {
                         backgroundColor: hexWithAlpha(
                           item.color,
-                          selected ? 0.34 : hovered ? 0.24 : dimmed ? 0.08 : 0.17,
+                          selected ? 0.42 : hovered ? 0.32 : 0.24,
                         ),
-                        borderTopColor: item.color,
-                        borderLeftColor: idx > 0 ? colors.line : 'transparent',
-                        borderLeftWidth: idx > 0 ? StyleSheet.hairlineWidth : 0,
-                        opacity: dimmed ? 0.65 : 1,
+                        borderColor: hexWithAlpha(item.color, selected ? 0.9 : 0.45),
+                        opacity: dimmed ? 0.6 : 1,
                       },
                     ]}>
+                    <View style={[styles.colAccentDot, { backgroundColor: item.color }]} />
                     <Text
                       style={[
                         styles.colorLegendText,
@@ -1253,7 +1249,7 @@ export function KanbanWorkspace() {
                       numberOfLines={1}>
                       {getBoardColorDisplayName(item)}
                     </Text>
-                    <Text style={[styles.colorLegendCount, { color: colors.muted }]}>{count}</Text>
+                    <Text style={[styles.colorLegendCount, { color: colors.text }]}>{count}</Text>
                   </Pressable>
                 );
               })}
@@ -1276,14 +1272,12 @@ export function KanbanWorkspace() {
                     style={StyleSheet.flatten([
                       styles.colorLegendPillMobile,
                       {
-                        backgroundColor: hexWithAlpha(
-                          item.color,
-                          selected ? 0.32 : dimmed ? 0.09 : 0.18,
-                        ),
-                        borderColor: selected ? item.color : hexWithAlpha(item.color, 0.35),
-                        opacity: dimmed ? 0.65 : 1,
+                        backgroundColor: hexWithAlpha(item.color, selected ? 0.42 : 0.24),
+                        borderColor: hexWithAlpha(item.color, selected ? 0.9 : 0.45),
+                        opacity: dimmed ? 0.6 : 1,
                       },
                     ])}>
+                    <View style={[styles.colAccentDot, { backgroundColor: item.color }]} />
                     <Text
                       style={[
                         styles.colorLegendText,
@@ -1293,7 +1287,7 @@ export function KanbanWorkspace() {
                       numberOfLines={1}>
                       {getBoardColorDisplayName(item)}
                     </Text>
-                    <Text style={[styles.colorLegendCount, { color: colors.muted }]}>{count}</Text>
+                    <Text style={[styles.colorLegendCount, { color: colors.text }]}>{count}</Text>
                   </RipplePressable>
                 );
               })}
@@ -1366,7 +1360,7 @@ export function KanbanWorkspace() {
                     active
                       ? {
                           backgroundColor: bAccent
-                            ? hexWithAlpha(bAccent, colors.isDark ? 0.16 : 0.12)
+                            ? hexWithAlpha(bAccent, 0.16)
                             : colors.surfaceActive,
                         }
                       : hovered
@@ -1713,8 +1707,8 @@ function KanbanColumnView({
           styles.column,
           !isDesktop ? styles.columnMobile : null,
           {
-            backgroundColor: colors.surface,
-            borderColor: isCardDropHere ? DROP_BLUE : colors.line,
+            backgroundColor: colors.lane,
+            borderColor: isCardDropHere ? DROP_BLUE : 'transparent',
           },
           isCardDropHere ? styles.columnDropActive : null,
         ]}>
@@ -1744,7 +1738,7 @@ function KanbanColumnView({
               <Text style={[styles.columnTitle, { color: colors.text }]} numberOfLines={1}>
                 {tStored(column.title)}
               </Text>
-              <View style={[styles.countPill, { backgroundColor: colors.surfaceSubtle }]}>
+              <View>
                 <Text style={[styles.countText, { color: colors.muted }]}>
                   {hasActiveFilters ? `${cards.length}/${totalCardCount}` : cards.length}
                 </Text>
@@ -1783,7 +1777,7 @@ function KanbanColumnView({
                 isEndDropHere
                   ? [
                       styles.emptyDropActive,
-                      { borderColor: DROP_BLUE, backgroundColor: 'rgba(35, 131, 226, 0.08)' },
+                      { borderColor: DROP_BLUE, backgroundColor: 'rgba(63, 127, 101, 0.1)' },
                     ]
                   : null,
               ]}>
@@ -1922,7 +1916,7 @@ function KanbanColumnView({
         </ScrollView>
 
         {/* Version 1: Instant Quick-Add Bar (type + Enter or '+' right away) */}
-        <View style={[styles.composer, { borderTopColor: colors.line }]}>
+        <View style={styles.composer}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
@@ -1938,7 +1932,6 @@ function KanbanColumnView({
             onPress={submitQuickAdd}
             style={StyleSheet.flatten([
               styles.addButton,
-              { backgroundColor: colors.surfaceSubtle },
               draft.trim().length === 0 ? styles.addButtonDisabled : null,
             ])}>
             <AppIcon name="plus" size="sm" color={colors.text} />
@@ -1998,8 +1991,8 @@ const styles = StyleSheet.create({
     maxWidth: 200,
   },
   mobileBoardTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
     letterSpacing: -0.2,
     flexShrink: 1,
   },
@@ -2010,7 +2003,7 @@ const styles = StyleSheet.create({
   },
   mobileTotalBadgeText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   mobileToolbarRight: {
@@ -2022,7 +2015,7 @@ const styles = StyleSheet.create({
   mobileIconBtn: {
     width: 32,
     height: 32,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2030,7 +2023,7 @@ const styles = StyleSheet.create({
   mobileAddCardBtn: {
     width: 32,
     height: 32,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2054,13 +2047,13 @@ const styles = StyleSheet.create({
     gap: 8,
     height: 34,
     paddingHorizontal: 11,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     maxWidth: 240,
   },
   boardSwitcherTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     flexShrink: 1,
   },
   boardCountMeta: {
@@ -2071,7 +2064,7 @@ const styles = StyleSheet.create({
   iconPill: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2098,7 +2091,7 @@ const styles = StyleSheet.create({
     gap: 6,
     width: 176,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 10,
     paddingRight: 4,
@@ -2122,12 +2115,12 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 34,
     paddingHorizontal: 10,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   filterTriggerText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   filterResetHit: {
     marginLeft: 2,
@@ -2158,7 +2151,7 @@ const styles = StyleSheet.create({
   },
   mobileActiveChipText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   addColBtn: {
     flexDirection: 'row',
@@ -2166,7 +2159,7 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 11,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },
@@ -2174,8 +2167,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   popoverCaption: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     paddingHorizontal: 8,
     paddingTop: 4,
     paddingBottom: 2,
@@ -2189,7 +2182,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 9,
     paddingVertical: 7,
-    borderRadius: 7,
+    borderRadius: 6,
     ...(Platform.OS === 'web'
       ? ({ cursor: 'pointer', transition: 'background-color 110ms ease' } as object)
       : null),
@@ -2206,7 +2199,7 @@ const styles = StyleSheet.create({
   },
   addColLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   mobileTabsBar: {
     flexDirection: 'row',
@@ -2247,7 +2240,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   mobileColTabTitleActive: {
-    fontWeight: '700',
+    fontWeight: '600',
   },
   mobileColCountPill: {
     paddingHorizontal: 6,
@@ -2256,7 +2249,7 @@ const styles = StyleSheet.create({
   },
   mobileColTabCount: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   mobileColTabIndicator: {
@@ -2356,7 +2349,7 @@ const styles = StyleSheet.create({
   },
   columnTitle: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
     flexShrink: 1,
   },
   countPill: {
@@ -2365,8 +2358,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   countText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
   colHeaderActions: {
@@ -2377,7 +2369,7 @@ const styles = StyleSheet.create({
   colMenuBtn: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2397,7 +2389,7 @@ const styles = StyleSheet.create({
   emptyBox: {
     paddingVertical: 22,
     paddingHorizontal: 12,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
   },
   emptyDropActive: {
@@ -2432,7 +2424,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
     padding: 10,
   },
   composerInput: {
@@ -2445,7 +2436,7 @@ const styles = StyleSheet.create({
   addButton: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2460,21 +2451,19 @@ const styles = StyleSheet.create({
   colorLegendBarDesktop: {
     flex: 1,
     flexDirection: 'row',
-    alignItems: 'stretch',
-    borderRadius: 11,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    height: 34,
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   colorLegendSegmentDesktop: {
-    flex: 1,
-    minWidth: 0,
+    height: 34,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    borderTopWidth: 3,
+    paddingHorizontal: 12,
     ...(Platform.OS === 'web'
       ? ({
           cursor: 'pointer',
@@ -2497,22 +2486,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 32,
-    paddingHorizontal: 10,
-    borderRadius: 9,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   colorLegendText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
     flexShrink: 1,
   },
   colorLegendTextActive: {
-    fontWeight: '700',
+    fontWeight: '600',
   },
   colorLegendCount: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   colorLegendActionBtn: {
@@ -2522,17 +2511,17 @@ const styles = StyleSheet.create({
     gap: 4,
     height: 34,
     paddingHorizontal: 10,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   colorLegendActionText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   colorLegendSettingsBtn: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2548,12 +2537,12 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     height: 30,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   colorLegendSetupText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   doneDateGroup: {
     gap: 6,
@@ -2568,7 +2557,7 @@ const styles = StyleSheet.create({
   },
   doneDateLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     opacity: 0.82,
   },
   doneDateCards: {

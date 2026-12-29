@@ -75,7 +75,6 @@ export const HabitGridYear = memo(function HabitGridYear({
   const [innerWidth, setInnerWidth] = useState(isDesktop ? 820 : 320);
   const [hovered, setHovered] = useState<HoverInfo | null>(null);
 
-  const isDark = colors.isDark;
   const totalHabits = habits.length;
   const accentBaseColor = selectedHabit
     ? selectedHabit.color
@@ -251,7 +250,6 @@ export const HabitGridYear = memo(function HabitGridYear({
                 const palette = getGitHubTilePalette(
                   cell.level,
                   cell.baseColor,
-                  isDark,
                   cell.isFuture,
                 );
 
@@ -384,7 +382,7 @@ export const HabitGridYear = memo(function HabitGridYear({
           styles.graphSurface,
           {
             backgroundColor: colors.background,
-            borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(22,24,29,0.05)',
+            borderColor: 'rgba(255,255,255,0.05)',
           },
         ]}>
         {isDesktop && gridTotalWidth + axisWidth + 6 <= innerWidth + 8 ? (
@@ -409,7 +407,7 @@ export const HabitGridYear = memo(function HabitGridYear({
           <Text style={[styles.legendLabel, { color: colors.muted }]}>{t('Меньше')}</Text>
           <View style={styles.legendSwatches}>
             {LEGEND_LEVELS.map((lvl) => {
-              const p = getGitHubTilePalette(lvl, accentBaseColor, isDark, false);
+              const p = getGitHubTilePalette(lvl, accentBaseColor, false);
               return (
                 <View
                   key={lvl}
@@ -458,7 +456,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   statPill: {
     flexDirection: 'row',
@@ -470,7 +468,7 @@ const styles = StyleSheet.create({
   },
   statPillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   statPillMuted: {
@@ -486,7 +484,7 @@ const styles = StyleSheet.create({
   },
   hoverText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   graphSurface: {
@@ -508,8 +506,8 @@ const styles = StyleSheet.create({
   monthLabel: {
     position: 'absolute',
     top: 0,
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
   },
   matrixRow: {
     flexDirection: 'row',
@@ -524,8 +522,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   axisText: {
-    fontSize: 9,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
   },
   columnsRow: {
     flexDirection: 'row',
@@ -549,7 +547,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   legendLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '500',
   },
   legendSwatches: {

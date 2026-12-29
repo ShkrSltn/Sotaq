@@ -23,7 +23,7 @@ import { t, useLocale } from '@/i18n';
 
 export type CardDropPosition = 'before' | 'after';
 
-const DROP_BLUE = '#3B82F6';
+const DROP_BLUE = '#3F7F65';
 
 type Props = {
 
@@ -93,6 +93,7 @@ export function KanbanCardItem({
   const cardColor = card.colorId
     ? (boardColors.find((item) => item.id === card.colorId) ?? null)
     : null;
+  const metaColor = cardColor ? colors.text : colors.muted;
   const showDesktopHoverBar = isDesktop && (hovered || actionsMenuOpen) && !isDragging;
   const showFooter = totalSubtasks > 0 || hasDescription || !isDesktop;
 
@@ -177,17 +178,12 @@ export function KanbanCardItem({
           styles.card,
           cardColor
             ? {
-                backgroundColor: hovered
-                  ? hexWithAlpha(cardColor.color, 0.26)
-                  : hexWithAlpha(cardColor.color, 0.17),
-                borderColor:
-                  hovered || actionsMenuOpen
-                    ? hexWithAlpha(cardColor.color, 0.58)
-                    : hexWithAlpha(cardColor.color, 0.34),
+                backgroundColor: hexWithAlpha(cardColor.color, hovered || actionsMenuOpen ? 0.32 : 0.24),
+                borderColor: hexWithAlpha(cardColor.color, hovered || actionsMenuOpen ? 0.7 : 0.45),
               }
             : {
-                backgroundColor: hovered ? colors.surfaceActive : colors.surfaceSubtle,
-                borderColor: hovered || actionsMenuOpen ? colors.line : 'transparent',
+                backgroundColor: colors.laneCard,
+                borderColor: hovered || actionsMenuOpen ? colors.muted : colors.line,
               },
         ]}>
         {/* Clean compact title (+ subtle completion time in Done column) */}
@@ -200,7 +196,7 @@ export function KanbanCardItem({
             {card.title}
           </Text>
           {completedTime ? (
-            <Text style={[styles.completedTimeText, { color: colors.muted }]}>
+            <Text style={[styles.completedTimeText, { color: metaColor }]}>
               {completedTime}
             </Text>
           ) : null}
@@ -214,14 +210,14 @@ export function KanbanCardItem({
                 <Pressable onPress={onPress} style={styles.subtleMeta}>
                   <AppIcon
                     name="check"
-                    size={11}
-                    color={doneSubtasks === totalSubtasks ? colors.success : colors.muted}
+                    size={13}
+                    color={doneSubtasks === totalSubtasks ? colors.success : metaColor}
                   />
                   <Text
                     style={[
                       styles.metaText,
                       {
-                        color: doneSubtasks === totalSubtasks ? colors.success : colors.muted,
+                        color: doneSubtasks === totalSubtasks ? colors.success : metaColor,
                       },
                     ]}>
                     {doneSubtasks}/{totalSubtasks}
@@ -231,7 +227,7 @@ export function KanbanCardItem({
 
               {hasDescription ? (
                 <Pressable onPress={onPress} style={styles.subtleMeta}>
-                  <AppIcon name="alignLeft" size={11} color={colors.muted} />
+                  <AppIcon name="alignLeft" size={13} color={metaColor} />
                 </Pressable>
               ) : null}
             </View>
@@ -246,7 +242,7 @@ export function KanbanCardItem({
                     onPress={() => onMoveColumnStep(-1)}
                     style={StyleSheet.flatten([
                       styles.mobileActionBtn,
-                      { backgroundColor: colors.surface },
+                      { backgroundColor: colors.laneCard },
                     ])}>
                     <AppIcon name="chevronLeft" size="xs" color={colors.muted} />
                   </RipplePressable>
@@ -258,7 +254,7 @@ export function KanbanCardItem({
                     onPress={() => onMoveColumnStep(1)}
                     style={StyleSheet.flatten([
                       styles.mobileActionBtn,
-                      { backgroundColor: colors.surface },
+                      { backgroundColor: colors.laneCard },
                     ])}>
                     <AppIcon name="chevronRight" size="xs" color={colors.muted} />
                   </RipplePressable>
@@ -270,7 +266,7 @@ export function KanbanCardItem({
                     onPress={openActionsMenu}
                     style={StyleSheet.flatten([
                       styles.mobileActionBtn,
-                      { backgroundColor: colors.surface },
+                      { backgroundColor: colors.laneCard },
                     ])}>
                     <AppIcon name="more" size="xs" color={colors.muted} />
                   </RipplePressable>
@@ -560,11 +556,11 @@ const styles = StyleSheet.create({
   },
   card: {
     position: 'relative',
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 6,
     ...(Platform.OS === 'web'
       ? ({
           cursor: 'grab',
@@ -584,15 +580,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   completedTimeText: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
-    opacity: 0.72,
+    opacity: 0.85,
     marginTop: 2,
     flexShrink: 0,
   },
   title: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
   },
@@ -611,8 +607,7 @@ const styles = StyleSheet.create({
   subtleMeta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    opacity: 0.8,
+    gap: 4,
   },
   colorDot: {
     width: 6,
@@ -620,8 +615,8 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   metaText: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   mobileActions: {
@@ -644,7 +639,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 1,
     padding: 2,
-    borderRadius: 7,
+    borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
     zIndex: 10,
     ...(Platform.OS === 'web'
@@ -663,7 +658,7 @@ const styles = StyleSheet.create({
   hoverBtn: {
     width: 22,
     height: 22,
-    borderRadius: 5,
+    borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -678,8 +673,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   popoverCaption: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     paddingHorizontal: 4,
   },
   popoverList: {
@@ -691,14 +686,14 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 8,
     paddingVertical: 7,
-    borderRadius: 7,
+    borderRadius: 6,
     ...(Platform.OS === 'web'
       ? ({ cursor: 'pointer', transition: 'background-color 110ms ease' } as object)
       : null),
   },
   popoverLabel: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '500',
   },
   quickChipRow: {
@@ -713,18 +708,18 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 5,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   quickIconChip: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickChipText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
   },
   disabled: {
     opacity: 0.35,

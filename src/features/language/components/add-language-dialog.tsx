@@ -47,6 +47,17 @@ function AddLanguageDialogContent({
   const [name, setName] = useState(mode === 'edit' && language ? language.name : '');
   const [code, setCode] = useState(mode === 'edit' && language ? language.code : '');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(action: () => Promise<void>) {
+    setError(null);
+    try {
+      await action();
+      onClose();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('Попробуйте ещё раз'));
+    }
+  }
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') {
@@ -67,17 +78,14 @@ function AddLanguageDialogContent({
       return;
     }
     const resolvedCode = code.trim().toLowerCase() || inferLanguageCode(trimmedName);
-    if (mode === 'edit' && language && onUpdate) {
-      await onUpdate(language.id, { code: resolvedCode, name: trimmedName });
-    } else {
-      await onCreate({ code: resolvedCode, name: trimmedName });
-    }
-    onClose();
+    const input = { code: resolvedCode, name: trimmedName };
+    await run(() =>
+      mode === 'edit' && language && onUpdate ? onUpdate(language.id, input) : onCreate(input),
+    );
   }
 
   async function handlePreset(preset: { code: string; name: string }) {
-    await onCreate({ ...preset, name: t(preset.name) });
-    onClose();
+    await run(() => onCreate({ ...preset, name: t(preset.name) }));
   }
 
   async function handleDelete() {
@@ -88,8 +96,7 @@ function AddLanguageDialogContent({
       setConfirmDelete(true);
       return;
     }
-    await onDelete(language.id);
-    onClose();
+    await run(() => onDelete(language.id));
   }
 
   return (
@@ -182,6 +189,12 @@ function AddLanguageDialogContent({
             />
           </View>
 
+          {error ? (
+            <Text role="alert" style={{ color: colors.danger, fontSize: 13 }}>
+              {error}
+            </Text>
+          ) : null}
+
           <View style={styles.footerRow}>
             {mode === 'edit' && canDelete && onDelete ? (
               <RipplePressable
@@ -193,12 +206,12 @@ function AddLanguageDialogContent({
                 <AppIcon
                   name="trash"
                   size="xs"
-                  color={confirmDelete ? '#FFFFFF' : colors.danger}
+                  color={confirmDelete ? colors.accentText : colors.danger}
                 />
                 <Text
                   style={[
                     styles.btnLabel,
-                    { color: confirmDelete ? '#FFFFFF' : colors.danger },
+                    { color: confirmDelete ? colors.accentText : colors.danger },
                   ]}>
                   {confirmDelete ? t('Точно удалить?') : t('Удалить')}
                 </Text>
@@ -247,7 +260,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 440,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 18,
     gap: 12,
@@ -258,8 +271,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
   },
   closeBtn: {
     width: 28,
@@ -279,16 +292,16 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   presetCode: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   presetName: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   divider: {
     height: StyleSheet.hairlineWidth,
@@ -296,14 +309,14 @@ const styles = StyleSheet.create({
   },
   caption: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   customRow: {
     flexDirection: 'row',
     gap: 8,
   },
   input: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
     paddingVertical: 9,
@@ -331,7 +344,7 @@ const styles = StyleSheet.create({
   btn: {
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   deleteBtn: {
     flexDirection: 'row',
@@ -339,11 +352,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 8,
   },
   btnLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   disabled: {
     opacity: 0.35,

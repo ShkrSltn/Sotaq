@@ -3,11 +3,14 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+
+import type { DocNode } from '../lib/note-doc.js';
 
 // ============================================================================
 // 1. AUTH & RBAC
@@ -359,6 +362,11 @@ export const notePages = pgTable(
     position: integer('position').notNull().default(0),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
+    /** Rich text (ProseMirror JSON). Null until a legacy block page is saved in the new editor. */
+    content: jsonb('content').$type<DocNode>(),
+    contentText: text('content_text').notNull().default(''),
+    revision: integer('revision').notNull().default(0),
+    deletedAt: text('deleted_at'),
   },
   (table) => [index('idx_note_pages_user_parent').on(table.userId, table.parentId, table.position)],
 );

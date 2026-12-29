@@ -23,6 +23,7 @@ import {
 } from '@/features/roadmap/types';
 import { t, useLocale } from '@/i18n';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
+import { getDisplayTone } from '@/theme/tones';
 
 type Props = {
   roadmap: RoadmapRecord;
@@ -208,7 +209,7 @@ export function NodeInspectorPanel({
                     styles.stateTile,
                     {
                       backgroundColor: active
-                        ? withAlpha(item.color, colors.isDark ? 0.22 : 0.14)
+                        ? withAlpha(item.color, 0.22)
                         : colors.surfaceSubtle,
                       borderColor: active ? item.color : colors.line,
                     },
@@ -229,12 +230,12 @@ export function NodeInspectorPanel({
                 styles.stateTile,
                 {
                   backgroundColor: isMilestone
-                    ? withAlpha('#F59E0B', colors.isDark ? 0.24 : 0.16)
+                    ? withAlpha(colors.warning, 0.24)
                     : colors.surfaceSubtle,
-                  borderColor: isMilestone ? '#F59E0B' : colors.line,
+                  borderColor: isMilestone ? colors.warning : colors.line,
                 },
               ])}>
-              <AppIcon name="star" size={14} color={isMilestone ? '#F59E0B' : colors.muted} />
+              <AppIcon name="star" size={14} color={isMilestone ? colors.warning : colors.muted} />
             </RipplePressable>
           </View>
         ) : (
@@ -292,7 +293,7 @@ export function NodeInspectorPanel({
                 }}
                 style={[
                   styles.colorDot,
-                  { backgroundColor: hex },
+                  { backgroundColor: getDisplayTone(hex) },
                   active ? { borderColor: colors.text, borderWidth: 2 } : null,
                 ]}
               />
@@ -378,8 +379,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
   },
   headerActions: {
     flexDirection: 'row',
@@ -389,7 +390,7 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -404,7 +405,7 @@ const styles = StyleSheet.create({
   titleInput: {
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: '700',
+    fontWeight: '600',
     paddingVertical: 2,
     textAlignVertical: 'top',
     ...(Platform.OS === 'web'
@@ -413,11 +414,11 @@ const styles = StyleSheet.create({
   },
   noteInput: {
     minHeight: 92,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
     paddingVertical: 9,
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
     textAlignVertical: 'top',
     ...(Platform.OS === 'web'
@@ -431,7 +432,7 @@ const styles = StyleSheet.create({
   stateTile: {
     flex: 1,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -474,16 +475,16 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 9,
-    fontSize: 12.5,
+    fontSize: 13,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   aiBtn: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -494,12 +495,12 @@ const styles = StyleSheet.create({
   slugChip: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
   },
   slugText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   suggRow: {
     flexDirection: 'row',
@@ -507,7 +508,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   suggBody: {
@@ -516,12 +517,12 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   suggText: {
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 17,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   suggDesc: {
-    fontSize: 11.5,
+    fontSize: 12,
     lineHeight: 16,
   },
   suggPlus: {

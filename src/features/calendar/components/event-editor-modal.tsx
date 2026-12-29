@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -24,6 +23,8 @@ import {
 } from '@/features/calendar/types';
 import { t, useLocale } from '@/i18n';
 import { type ThemeColors, withAlpha } from '@/theme/colors';
+import { AppSwitch } from '@/components/app-switch';
+import { getDisplayTone } from '@/theme/tones';
 
 type Props = {
   visible: boolean;
@@ -286,7 +287,7 @@ export function EventEditorModal({
               </View>
               <View style={styles.allDayWrap}>
                 <Text style={[styles.label, { color: colors.muted }]}>{t('Весь день')}</Text>
-                <Switch value={isAllDay} onValueChange={setIsAllDay} />
+                <AppSwitch value={isAllDay} onValueChange={setIsAllDay} />
               </View>
             </View>
 
@@ -360,7 +361,7 @@ export function EventEditorModal({
                       onPress={() => setColor(hex)}
                       style={[
                         styles.colorDot,
-                        { backgroundColor: hex },
+                        { backgroundColor: getDisplayTone(hex) },
                         active ? { borderColor: colors.text, borderWidth: 2 } : null,
                       ]}
                     />
@@ -470,7 +471,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 440,
     maxHeight: '88%',
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
@@ -483,8 +484,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerTitle: {
-    fontSize: 15.5,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
   },
   closeBtn: {
     width: 28,
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
   typeBar: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 3,
   },
@@ -515,7 +516,7 @@ const styles = StyleSheet.create({
   },
   typeText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   presetsRow: {
     flexDirection: 'row',
@@ -530,26 +531,26 @@ const styles = StyleSheet.create({
   },
   presetText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   field: {
     gap: 6,
   },
   label: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   input: {
     height: 38,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
-    fontSize: 13.5,
+    fontSize: 14,
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
   textarea: {
     minHeight: 68,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 11,
     paddingVertical: 9,
@@ -583,12 +584,12 @@ const styles = StyleSheet.create({
   errorBox: {
     paddingHorizontal: 11,
     paddingVertical: 8,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   errorText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   footer: {
     flexDirection: 'row',
@@ -609,31 +610,31 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   deleteText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   cancelBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   cancelText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   saveBtn: {
     paddingHorizontal: 16,
     height: 36,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   saveText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   disabled: {
     opacity: 0.45,

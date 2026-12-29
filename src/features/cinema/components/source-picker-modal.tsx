@@ -91,7 +91,7 @@ export function SourcePickerModal({
               </Text>
             </View>
             <Pressable onPress={onClose} style={styles.closeBtn}>
-              <AppIcon name="close" size={17} color="#9CA3AF" />
+              <AppIcon name="close" size={17} color="#9BA5A0" />
             </Pressable>
           </View>
 
@@ -139,7 +139,7 @@ export function SourcePickerModal({
             <View style={styles.sectionCard}>
               <View style={styles.sectionTop}>
                 <View style={styles.iconWrapNeutral}>
-                  <AppIcon name="globe" size={20} color="#60A5FA" />
+                  <AppIcon name="globe" size={20} color="#8CC4A8" />
                 </View>
                 <View style={styles.sectionTexts}>
                   <Text style={styles.sectionTitle}>
@@ -160,7 +160,7 @@ export function SourcePickerModal({
                   if (urlError) setUrlError(null);
                 }}
                 placeholder="https://youtube.com/watch?v=... или https://.../movie.mp4"
-                placeholderTextColor="#6B7280"
+                placeholderTextColor="#717B76"
                 autoCapitalize="none"
                 autoCorrect={false}
                 style={styles.input}
@@ -169,7 +169,7 @@ export function SourcePickerModal({
 
               {detected ? (
                 <View style={styles.detectedRow}>
-                  <AppIcon name="sparkles" size={13} color="#34D399" />
+                  <AppIcon name="sparkles" size={13} color="#8CC4A8" />
                   <Text style={styles.detectedText}>
                     {detected.sourceType === 'youtube'
                       ? t('Распознан YouTube · двусторонняя синхронизация таймкода')
@@ -184,7 +184,7 @@ export function SourcePickerModal({
                 value={customTitle}
                 onChangeText={setCustomTitle}
                 placeholder={t('Название фильма (необязательно)')}
-                placeholderTextColor="#6B7280"
+                placeholderTextColor="#717B76"
                 style={styles.input}
               />
 
@@ -195,7 +195,7 @@ export function SourcePickerModal({
                 style={[
                   styles.secondaryBtn,
                   urlInput.trim()
-                    ? { backgroundColor: '#2563EB', borderColor: '#3B82F6' }
+                    ? { backgroundColor: '#3F7F65', borderColor: '#3F7F65' }
                     : null,
                 ]}>
                 <AppIcon name="play" size={15} color="#FFFFFF" />
@@ -207,7 +207,7 @@ export function SourcePickerModal({
             <View style={styles.sectionCard}>
               <View style={styles.sectionTop}>
                 <View style={styles.iconWrapNeutral}>
-                  <AppIcon name="upload" size={20} color="#34D399" />
+                  <AppIcon name="upload" size={20} color="#8CC4A8" />
                 </View>
                 <View style={styles.sectionTexts}>
                   <Text style={styles.sectionTitle}>{t('Видеофайл с компьютера')}</Text>
@@ -223,14 +223,14 @@ export function SourcePickerModal({
                 <Pressable
                   onPress={() => triggerBrowserFilePicker('local_stream')}
                   style={styles.outlineBtn}>
-                  <AppIcon name="radio" size={15} color="#34D399" />
+                  <AppIcon name="radio" size={15} color="#8CC4A8" />
                   <Text style={styles.outlineBtnText}>{t('Стримить мой файл партнёру')}</Text>
                 </Pressable>
 
                 <Pressable
                   onPress={() => triggerBrowserFilePicker('local_sync')}
                   style={styles.outlineBtn}>
-                  <AppIcon name="checkCircle" size={15} color="#A78BFA" />
+                  <AppIcon name="checkCircle" size={15} color="#A9A3CF" />
                   <Text style={styles.outlineBtnText}>{t('Файл у обоих (4K синк)')}</Text>
                 </Pressable>
               </View>
@@ -257,8 +257,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 600,
     maxHeight: '90%',
-    borderRadius: 20,
-    backgroundColor: '#15171E',
+    borderRadius: 16,
+    backgroundColor: '#1A1E1C',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
     overflow: 'hidden',
@@ -274,19 +274,19 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.07)',
   },
   title: {
-    color: '#F9FAFB',
+    color: '#F5F7F5',
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   subtitle: {
-    color: '#9CA3AF',
-    fontSize: 12.5,
+    color: '#9BA5A0',
+    fontSize: 13,
     marginTop: 3,
   },
   closeBtn: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.06)',
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   sectionCard: {
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 15,
     gap: 12,
     backgroundColor: 'rgba(255,255,255,0.03)',
@@ -311,14 +311,14 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 40,
     height: 40,
-    borderRadius: 11,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconWrapNeutral: {
     width: 40,
     height: 40,
-    borderRadius: 11,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.06)',
@@ -334,9 +334,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionTitle: {
-    color: '#F3F4F6',
-    fontSize: 14.5,
-    fontWeight: '700',
+    color: '#EEF1EF',
+    fontSize: 14,
+    fontWeight: '600',
   },
   recBadge: {
     paddingHorizontal: 8,
@@ -345,17 +345,17 @@ const styles = StyleSheet.create({
   },
   recBadgeText: {
     color: '#FFFFFF',
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
   },
   sectionDesc: {
-    color: '#9CA3AF',
-    fontSize: 12.5,
+    color: '#9BA5A0',
+    fontSize: 13,
     lineHeight: 18,
   },
   primaryBtn: {
     height: 42,
-    borderRadius: 11,
+    borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -363,18 +363,18 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     color: '#FFFFFF',
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   input: {
     height: 40,
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 12,
     backgroundColor: 'rgba(0,0,0,0.32)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
-    color: '#F9FAFB',
-    fontSize: 13.5,
+    color: '#F5F7F5',
+    fontSize: 14,
   },
   detectedRow: {
     flexDirection: 'row',
@@ -382,17 +382,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   detectedText: {
-    color: '#34D399',
+    color: '#8CC4A8',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   errorText: {
-    color: '#F87171',
+    color: '#E08A7F',
     fontSize: 12,
   },
   secondaryBtn: {
     height: 40,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
     backgroundColor: 'rgba(255,255,255,0.08)',
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   secondaryBtnText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   dualRow: {
     flexDirection: 'row',
@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 200,
     height: 40,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
     backgroundColor: 'rgba(255,255,255,0.04)',
@@ -426,8 +426,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   outlineBtnText: {
-    color: '#F3F4F6',
-    fontSize: 12.5,
-    fontWeight: '600',
+    color: '#EEF1EF',
+    fontSize: 13,
+    fontWeight: '500',
   },
 });

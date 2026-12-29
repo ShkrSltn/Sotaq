@@ -359,7 +359,7 @@ export function DisciplineDonutCard({
       ]}>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleCol}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Завершено vs Брошено')}</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{t('Завершено и брошено')}</Text>
           <Text style={[styles.cardSubtitle, { color: colors.muted }]}>{t('Надёжность и кривая индекса дисциплины')}</Text>
         </View>
       </View>
@@ -502,19 +502,19 @@ export function DisciplineDonutCard({
 
       {/* Bottom Summary Strip (balances card height cleanly with DailyFocusBarChart) */}
       <View style={[styles.donutFooterStrip, { borderTopColor: colors.line }]}>
-        <View style={[styles.miniStatCell, { backgroundColor: colors.surfaceSubtle }]}>
+        <View style={styles.miniStatCell}>
           <Text style={[styles.miniStatVal, { color: colors.text }]}>
             {formatDurationCompact(analytics.totalCompletedMinutes)}
           </Text>
           <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{t('Всего фокуса')}</Text>
         </View>
-        <View style={[styles.miniStatCell, { backgroundColor: colors.surfaceSubtle }]}>
+        <View style={styles.miniStatCell}>
           <Text style={[styles.miniStatVal, { color: colors.text }]}>
             {avgMinutes > 0 ? `${t('{n}м', { n: avgMinutes })}` : '—'}
           </Text>
           <Text style={[styles.miniStatLbl, { color: colors.muted }]}>{t('Средняя сессия')}</Text>
         </View>
-        <View style={[styles.miniStatCell, { backgroundColor: colors.surfaceSubtle }]}>
+        <View style={styles.miniStatCell}>
           <Text style={[styles.miniStatVal, { color: colors.text }]}>
             ×{analytics.bestCombo}
           </Text>
@@ -595,7 +595,7 @@ export function ProductivityBreakdownCard({
 
       {/* Top Linked Tasks */}
       <View style={[styles.tasksDivider, { borderTopColor: colors.line }]}>
-        <Text style={[styles.subSectionLabel, { color: colors.muted }]}>{t('ТОП ЗАДАЧ ПО ФОКУСУ')}</Text>
+        <Text style={[styles.subSectionLabel, { color: colors.muted }]}>{t('Топ задач по фокусу')}</Text>
         {analytics.topTasks.length === 0 ? (
           <Text style={[styles.emptyHint, { color: colors.muted }]}>{t('Привязывай задачи или карточки Канбана к таймеру — здесь появится распределение времени.')}</Text>
         ) : (
@@ -766,7 +766,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.2,
   },
   cardSubtitle: {
@@ -776,7 +776,7 @@ const styles = StyleSheet.create({
   rangePills: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: 9,
+    borderRadius: 8,
     gap: 2,
   },
   rangePill: {
@@ -786,7 +786,7 @@ const styles = StyleSheet.create({
   },
   rangePillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   dayInspectStrip: {
     flexDirection: 'row',
@@ -794,12 +794,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 9,
+    borderRadius: 8,
     gap: 8,
   },
   dayInspectDate: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   dayInspectMeta: {
     flexDirection: 'row',
@@ -809,7 +809,7 @@ const styles = StyleSheet.create({
   },
   dayInspectVal: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   dayInspectIconStat: {
@@ -819,7 +819,7 @@ const styles = StyleSheet.create({
   },
   dayInspectSub: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   svgWrap: {
@@ -844,8 +844,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   xAxisLabel: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   legendRow: {
@@ -900,12 +900,12 @@ const styles = StyleSheet.create({
   },
   donutPct: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   donutSub: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
   },
   donutLegend: {
     flexDirection: 'row',
@@ -918,7 +918,7 @@ const styles = StyleSheet.create({
   },
   donutLegendText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   sparkCol: {
@@ -933,15 +933,15 @@ const styles = StyleSheet.create({
   },
   sparkTitle: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   sparkScoreNow: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   sparkBox: {
-    borderRadius: 10,
+    borderRadius: 8,
     overflow: 'hidden',
   },
   sparkHint: {
@@ -956,18 +956,15 @@ const styles = StyleSheet.create({
   },
   miniStatCell: {
     flex: 1,
-    borderRadius: 9,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
     gap: 2,
   },
   miniStatVal: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   miniStatLbl: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '500',
   },
   breakdownSection: {
@@ -983,10 +980,10 @@ const styles = StyleSheet.create({
   },
   hBarLabel: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   hBarRange: {
-    fontSize: 10,
+    fontSize: 11,
   },
   hBarTrack: {
     flex: 1,
@@ -1002,7 +999,7 @@ const styles = StyleSheet.create({
     width: 44,
     textAlign: 'right',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   tasksDivider: {
@@ -1011,8 +1008,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   subSectionLabel: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     letterSpacing: 0.6,
   },
   emptyHint: {
@@ -1038,11 +1035,11 @@ const styles = StyleSheet.create({
   taskBarTitle: {
     flex: 1,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   taskBarMeta: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   taskBarTrack: {
@@ -1071,8 +1068,8 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   heatmapDayNum: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   heatmapAbandonDot: {

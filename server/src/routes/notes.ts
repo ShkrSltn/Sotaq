@@ -1,113 +1,231 @@
 import { zValidator } from '@hono/zod-validator';
-import { and, asc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { db } from '../db/index.js';
 import { noteBlocks, notePages } from '../db/schema.js';
 import { createId, nowIso } from '../lib/id.js';
+import {
+  blocksToDoc,
+  docToText,
+  type DocNode,
+  emptyDoc,
+  linkedPageIds,
+  snippetAround,
+} from '../lib/note-doc.js';
 import { type AppEnv, requireAuth, requireFeature } from '../middleware/auth.js';
 import { apiError, resolveLocale, t } from '../i18n/index.js';
 
+const TRASH_DAYS = 30;
+const SEARCH_LIMIT = 30;
+
 const notesRouter = new Hono<AppEnv>();
 notesRouter.use('*', requireAuth, requireFeature('notes'));
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Page fields for lists. The document itself is loaded separately: it can be large. */
+const pageFields = {
+  id: notePages.id,
+  userId: notePages.userId,
+  parentId: notePages.parentId,
+  title: notePages.title,
+  icon: notePages.icon,
+  isFavorite: notePages.isFavorite,
+  coverColor: notePages.coverColor,
+  fullWidth: notePages.fullWidth,
+  position: notePages.position,
+  createdAt: notePages.createdAt,
+  updatedAt: notePages.updatedAt,
+};
 
 async function assertPageOwner(pageId: string, userId: string): Promise<boolean> {
   const [row] = await db
     .select({ id: notePages.id })
     .from(notePages)
-    .where(and(eq(notePages.id, pageId), eq(notePages.userId, userId)))
+    .where(and(eq(notePages.id, pageId), eq(notePages.userId, userId), isNull(notePages.deletedAt)))
     .limit(1);
   return Boolean(row);
 }
 
-async function ensureStarterNote(userId: string, locale: ReturnType<typeof resolveLocale> = 'ru') {
-  const existing = await db
+/** First block of a page that app versions without the rich text editor can still open and save. */
+const legacyParagraph = (pageId: string, content: string) => ({
+  id: createId(),
+  pageId,
+  type: 'paragraph',
+  content,
+  position: 0,
+  updatedAt: nowIso(),
+});
+
+async function loadLegacyDoc(pageId: string): Promise<DocNode> {
+  const blocks = await db
     .select()
+    .from(noteBlocks)
+    .where(eq(noteBlocks.pageId, pageId))
+    .orderBy(asc(noteBlocks.position));
+  return blocksToDoc(blocks);
+}
+
+/** Puts a page at `index` among its new siblings and renumbers them. */
+async function placePage(
+  tx: Tx,
+  userId: string,
+  pageId: string,
+  parentId: string | null,
+  index?: number,
+) {
+  const siblings = await tx
+    .select({ id: notePages.id, position: notePages.position })
+    .from(notePages)
+    .where(
+      and(
+        eq(notePages.userId, userId),
+        parentId === null ? isNull(notePages.parentId) : eq(notePages.parentId, parentId),
+        isNull(notePages.deletedAt),
+        ne(notePages.id, pageId),
+      ),
+    )
+    .orderBy(asc(notePages.position), asc(notePages.createdAt));
+
+  const order: { id: string; position: number }[] = [...siblings];
+  order.splice(Math.min(index ?? order.length, order.length), 0, { id: pageId, position: -1 });
+  for (const [position, sibling] of order.entries()) {
+    if (sibling.position !== position) {
+      await tx.update(notePages).set({ position }).where(eq(notePages.id, sibling.id));
+    }
+  }
+}
+
+type TreeRow = { id: string; parentId: string | null; deletedAt: string | null };
+
+/** The page and everything nested in it, as long as `follow` accepts the nested page. */
+function collectSubtree(rows: TreeRow[], rootId: string, follow: (row: TreeRow) => boolean) {
+  const byParent = new Map<string, TreeRow[]>();
+  for (const row of rows) {
+    if (row.parentId) byParent.set(row.parentId, [...(byParent.get(row.parentId) ?? []), row]);
+  }
+  const ids = new Set([rootId]);
+  const queue = [rootId];
+  while (queue.length > 0) {
+    for (const child of byParent.get(queue.pop()!) ?? []) {
+      if (!ids.has(child.id) && follow(child)) {
+        ids.add(child.id);
+        queue.push(child.id);
+      }
+    }
+  }
+  return ids;
+}
+
+function loadTree(executor: Tx | typeof db, userId: string): Promise<TreeRow[]> {
+  return executor
+    .select({ id: notePages.id, parentId: notePages.parentId, deletedAt: notePages.deletedAt })
+    .from(notePages)
+    .where(eq(notePages.userId, userId));
+}
+
+async function ensureStarterPage(userId: string, locale: ReturnType<typeof resolveLocale>) {
+  const [known] = await db
+    .select({ id: notePages.id })
     .from(notePages)
     .where(eq(notePages.userId, userId))
-    .orderBy(asc(notePages.position), asc(notePages.createdAt));
-  if (existing.length > 0) return existing;
+    .limit(1);
+  if (known) return;
 
-  const pageId = createId();
   const ts = nowIso();
-  const [created] = await db
-    .insert(notePages)
-    .values({
-      id: pageId,
-      userId,
-      parentId: null,
-      title: t(locale, 'Добро пожаловать в Заметки'),
-      icon: 'sparkles',
-      isFavorite: true,
-      coverColor: 'ocean',
-      fullWidth: false,
-      position: 0,
-      createdAt: ts,
-      updatedAt: ts,
-    })
-    .returning();
-
-  await db.insert(noteBlocks).values([
-    {
-      id: createId(),
+  const pageId = createId();
+  await db.insert(notePages).values({
+    id: pageId,
+    userId,
+    title: t(locale, 'Добро пожаловать в Тетрадь'),
+    createdAt: ts,
+    updatedAt: ts,
+  });
+  await db.insert(noteBlocks).values(
+    legacyParagraph(
       pageId,
-      type: 'paragraph',
-      content: t(locale, 'Пишите мысли, конспекты и планы. Наберите / чтобы вставить блок.'),
-      checked: false,
-      collapsed: false,
-      toggleBody: '',
-      indentLevel: 0,
-      blockColor: null,
-      linkedPageId: null,
-      position: 0,
-      updatedAt: ts,
-    },
-  ]);
-
-  return [created];
+      t(locale, 'Пишите мысли, конспекты и планы. Нажмите / чтобы вставить блок.'),
+    ),
+  );
 }
 
 notesRouter.get('/pages', async (c) => {
   const user = c.get('user');
-  const pages = await ensureStarterNote(user.id, resolveLocale(c.req.header('accept-language')));
+  await ensureStarterPage(user.id, resolveLocale(c.req.header('accept-language')));
+  const pages = await db
+    .select(pageFields)
+    .from(notePages)
+    .where(and(eq(notePages.userId, user.id), isNull(notePages.deletedAt)))
+    .orderBy(asc(notePages.position), asc(notePages.createdAt));
   return c.json({ pages });
 });
 
 notesRouter.get('/search', async (c) => {
   const user = c.get('user');
   const q = (c.req.query('q') ?? '').trim();
-  if (!q) return c.json({ pageIds: [] });
+  if (!q) return c.json({ pageIds: [], results: [] });
 
-  const pattern = `%${q}%`;
-  const [matchedPages, userPages] = await Promise.all([
+  const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+  const live = and(eq(notePages.userId, user.id), isNull(notePages.deletedAt));
+
+  const [pages, blocks] = await Promise.all([
     db
-      .select({ id: notePages.id })
+      .select({
+        id: notePages.id,
+        title: notePages.title,
+        text: notePages.contentText,
+        updatedAt: notePages.updatedAt,
+      })
       .from(notePages)
-      .where(and(eq(notePages.userId, user.id), ilike(notePages.title, pattern))),
-    db.select({ id: notePages.id }).from(notePages).where(eq(notePages.userId, user.id)),
-  ]);
-
-  const idSet = new Set(matchedPages.map((p) => p.id));
-  const userPageIds = userPages.map((p) => p.id);
-
-  if (userPageIds.length > 0) {
-    const matchedBlocks = await db
-      .select({ pageId: noteBlocks.pageId })
+      .where(and(live, or(ilike(notePages.title, pattern), ilike(notePages.contentText, pattern))))
+      .orderBy(desc(notePages.updatedAt)),
+    // Pages that were not saved in the new editor yet
+    db
+      .select({
+        id: notePages.id,
+        title: notePages.title,
+        content: noteBlocks.content,
+        toggleBody: noteBlocks.toggleBody,
+        updatedAt: notePages.updatedAt,
+      })
       .from(noteBlocks)
+      .innerJoin(notePages, eq(notePages.id, noteBlocks.pageId))
       .where(
         and(
-          inArray(noteBlocks.pageId, userPageIds),
+          live,
+          isNull(notePages.content),
           or(ilike(noteBlocks.content, pattern), ilike(noteBlocks.toggleBody, pattern)),
         ),
-      );
+      )
+      .orderBy(asc(noteBlocks.position)),
+  ]);
 
-    for (const b of matchedBlocks) {
-      idSet.add(b.pageId);
-    }
+  const found = new Map<string, { inTitle: boolean; snippet: string | null; updatedAt: string }>();
+  const add = (id: string, title: string, text: string, updatedAt: string) => {
+    const known = found.get(id);
+    if (known?.snippet) return;
+    found.set(id, {
+      inTitle: title.toLowerCase().includes(q.toLowerCase()),
+      snippet: snippetAround(text, q),
+      updatedAt,
+    });
+  };
+  for (const page of pages) add(page.id, page.title, page.text, page.updatedAt);
+  for (const block of blocks) {
+    add(block.id, block.title, `${block.content}\n${block.toggleBody}`, block.updatedAt);
   }
 
-  return c.json({ pageIds: Array.from(idSet) });
+  const results = [...found]
+    .sort(
+      ([, a], [, b]) =>
+        Number(b.inTitle) - Number(a.inTitle) || b.updatedAt.localeCompare(a.updatedAt),
+    )
+    .slice(0, SEARCH_LIMIT)
+    .map(([pageId, { snippet }]) => ({ pageId, snippet }));
+
+  return c.json({ pageIds: results.map((r) => r.pageId), results });
 });
 
 notesRouter.post(
@@ -115,6 +233,11 @@ notesRouter.post(
   zValidator(
     'json',
     z.object({
+      /**
+       * Generated by the client so that a new page opens without waiting for the server.
+       * Only the rich text editor sends it: without it the page stays in the legacy block format.
+       */
+      id: z.string().regex(/^[\w-]{8,64}$/).optional(),
       parentId: z.string().nullable().optional(),
       title: z.string().optional(),
       icon: z.string().optional(),
@@ -127,44 +250,39 @@ notesRouter.post(
     if (body.parentId && !(await assertPageOwner(body.parentId, user.id))) {
       return apiError(c, 'Родительская страница не найдена', 404);
     }
-    const existing = await db.select().from(notePages).where(eq(notePages.userId, user.id));
-    const maxPos = existing.reduce((acc, p) => Math.max(acc, p.position), -1);
     const ts = nowIso();
-    const id = createId();
+    const id = body.id ?? createId();
+    const parentId = body.parentId ?? null;
 
-    const [created] = await db
-      .insert(notePages)
-      .values({
-        id,
-        userId: user.id,
-        parentId: body.parentId ?? null,
-        title: body.title ?? '',
-        icon: body.icon ?? 'notes',
-        isFavorite: false,
-        coverColor: body.coverColor ?? null,
-        fullWidth: false,
-        position: maxPos + 1,
-        createdAt: ts,
-        updatedAt: ts,
-      })
-      .returning();
-
-    await db.insert(noteBlocks).values({
-      id: createId(),
-      pageId: id,
-      type: 'paragraph',
-      content: '',
-      checked: false,
-      collapsed: false,
-      toggleBody: '',
-      indentLevel: 0,
-      blockColor: null,
-      linkedPageId: null,
-      position: 0,
-      updatedAt: ts,
+    const page = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(notePages)
+        .values({
+          id,
+          userId: user.id,
+          parentId,
+          title: body.title ?? '',
+          icon: body.icon ?? 'notes',
+          coverColor: body.coverColor ?? null,
+          content: body.id ? emptyDoc() : null,
+          createdAt: ts,
+          updatedAt: ts,
+        })
+        .onConflictDoNothing()
+        .returning({ id: notePages.id });
+      if (created) {
+        await placePage(tx, user.id, id, parentId);
+        if (!body.id) await tx.insert(noteBlocks).values(legacyParagraph(id, ''));
+      }
+      // A repeated request returns the page made by the first one
+      const [row] = await tx
+        .select(pageFields)
+        .from(notePages)
+        .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)));
+      return row;
     });
-
-    return c.json({ page: created }, 201);
+    if (!page) return apiError(c, 'Страница не найдена', 404);
+    return c.json({ page }, 201);
   },
 );
 
@@ -178,99 +296,170 @@ notesRouter.patch(
       isFavorite: z.boolean().optional(),
       coverColor: z.string().nullable().optional(),
       fullWidth: z.boolean().optional(),
-      parentId: z.string().nullable().optional(),
-      position: z.number().int().min(0).optional(),
     }),
   ),
   async (c) => {
     const user = c.get('user');
-    const id = c.req.param('id');
-    const body = c.req.valid('json');
-
-    const patch: Partial<typeof notePages.$inferInsert> = { updatedAt: nowIso() };
-    if (body.title !== undefined) patch.title = body.title;
-    if (body.icon !== undefined) patch.icon = body.icon;
-    if (body.isFavorite !== undefined) patch.isFavorite = body.isFavorite;
-    if (body.coverColor !== undefined) patch.coverColor = body.coverColor;
-    if (body.fullWidth !== undefined) patch.fullWidth = body.fullWidth;
-    if (body.parentId !== undefined) {
-      if (body.parentId !== null) {
-        if (body.parentId === id || !(await assertPageOwner(body.parentId, user.id))) {
-          return apiError(c, 'Родительская страница не найдена', 400);
-        }
-      }
-      patch.parentId = body.parentId;
-    }
-    if (body.position !== undefined) patch.position = body.position;
-
+    const patch = c.req.valid('json');
     const [updated] = await db
       .update(notePages)
-      .set(patch)
-      .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
-      .returning();
+      .set({
+        ...patch,
+        updatedAt: nowIso(),
+        // The title is saved together with the text, so an editor open elsewhere must notice
+        ...(patch.title !== undefined ? { revision: sql`${notePages.revision} + 1` } : null),
+      })
+      .where(and(eq(notePages.id, c.req.param('id')), eq(notePages.userId, user.id)))
+      .returning(pageFields);
 
     if (!updated) return apiError(c, 'Страница не найдена', 404);
     return c.json({ page: updated });
   },
 );
 
+notesRouter.get('/pages/:id/content', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  const [page] = await db
+    .select({
+      title: notePages.title,
+      content: notePages.content,
+      revision: notePages.revision,
+    })
+    .from(notePages)
+    .where(and(eq(notePages.id, id), eq(notePages.userId, user.id), isNull(notePages.deletedAt)))
+    .limit(1);
+  if (!page) return apiError(c, 'Страница не найдена', 404);
+  return c.json({ ...page, content: page.content ?? (await loadLegacyDoc(id)) });
+});
+
+const docNode: z.ZodType<DocNode> = z.lazy(() =>
+  z.object({
+    type: z.string().min(1).max(40),
+    attrs: z.record(z.string(), z.unknown()).optional(),
+    content: z.array(docNode).optional(),
+    // Postgres JSON cannot store the null character
+    text: z.string().transform((text) => text.replaceAll('\0', '')).optional(),
+    marks: z
+      .array(
+        z.object({
+          type: z.string().min(1).max(40),
+          attrs: z.record(z.string(), z.unknown()).optional(),
+        }),
+      )
+      .optional(),
+  }),
+);
+
+notesRouter.put(
+  '/pages/:id/content',
+  zValidator(
+    'json',
+    z.object({
+      baseRevision: z.number().int().min(0),
+      title: z.string().max(500),
+      content: docNode.refine((doc) => doc.type === 'doc'),
+    }),
+  ),
+  async (c) => {
+    const user = c.get('user');
+    const id = c.req.param('id');
+    const { baseRevision, title, content } = c.req.valid('json');
+
+    // A link to a page deleted for good is fine, a link to someone else's page is not
+    const links = linkedPageIds(content);
+    if (links.length > 0) {
+      const [foreign] = await db
+        .select({ id: notePages.id })
+        .from(notePages)
+        .where(and(inArray(notePages.id, links), ne(notePages.userId, user.id)))
+        .limit(1);
+      if (foreign) return apiError(c, 'Связанная страница не найдена', 400);
+    }
+
+    const own = and(eq(notePages.id, id), eq(notePages.userId, user.id));
+    const updatedAt = nowIso();
+    const [saved] = await db
+      .update(notePages)
+      .set({
+        title,
+        content,
+        contentText: docToText(content),
+        revision: baseRevision + 1,
+        updatedAt,
+      })
+      .where(and(own, eq(notePages.revision, baseRevision)))
+      .returning({ revision: notePages.revision });
+    if (saved) return c.json({ revision: saved.revision, updatedAt });
+
+    const [current] = await db
+      .select({
+        revision: notePages.revision,
+        updatedAt: notePages.updatedAt,
+        same: sql<boolean>`${notePages.content} = ${JSON.stringify(content)}::jsonb and ${notePages.title} = ${title}`,
+      })
+      .from(notePages)
+      .where(own);
+    if (!current) return apiError(c, 'Страница не найдена', 404);
+    // The previous attempt was saved, only its answer got lost
+    if (current.same) return c.json({ revision: current.revision, updatedAt: current.updatedAt });
+    return apiError(c, 'Страница изменена на другом устройстве', 409);
+  },
+);
+
 notesRouter.post('/pages/:id/duplicate', async (c) => {
   const user = c.get('user');
   const id = c.req.param('id');
+  const locale = resolveLocale(c.req.header('accept-language'));
   const [src] = await db
     .select()
     .from(notePages)
-    .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
+    .where(and(eq(notePages.id, id), eq(notePages.userId, user.id), isNull(notePages.deletedAt)))
     .limit(1);
   if (!src) return apiError(c, 'Страница не найдена', 404);
 
-  const srcBlocks = await db
-    .select()
-    .from(noteBlocks)
-    .where(eq(noteBlocks.pageId, id))
-    .orderBy(asc(noteBlocks.position));
-
   const newId = createId();
   const ts = nowIso();
-  const [created] = await db
-    .insert(notePages)
-    .values({
+  const page = await db.transaction(async (tx) => {
+    await tx.insert(notePages).values({
       id: newId,
       userId: user.id,
       parentId: src.parentId,
-      title: src.title
-        ? t(resolveLocale(c.req.header('accept-language')), '{title} (копия)', { title: src.title })
-        : t(resolveLocale(c.req.header('accept-language')), 'Копия'),
+      title: src.title ? t(locale, '{title} (копия)', { title: src.title }) : t(locale, 'Копия'),
       icon: src.icon,
-      isFavorite: false,
       coverColor: src.coverColor,
       fullWidth: src.fullWidth,
-      position: src.position + 1,
+      content: src.content,
+      contentText: src.contentText,
       createdAt: ts,
       updatedAt: ts,
-    })
-    .returning();
+    });
+    if (!src.content) {
+      const blocks = await tx.select().from(noteBlocks).where(eq(noteBlocks.pageId, id));
+      if (blocks.length > 0) {
+        await tx
+          .insert(noteBlocks)
+          .values(blocks.map((b) => ({ ...b, id: createId(), pageId: newId, updatedAt: ts })));
+      }
+    }
+    const siblings = await tx
+      .select({ id: notePages.id })
+      .from(notePages)
+      .where(
+        and(
+          eq(notePages.userId, user.id),
+          src.parentId === null ? isNull(notePages.parentId) : eq(notePages.parentId, src.parentId),
+          isNull(notePages.deletedAt),
+          ne(notePages.id, newId),
+        ),
+      )
+      .orderBy(asc(notePages.position), asc(notePages.createdAt));
+    await placePage(tx, user.id, newId, src.parentId, siblings.findIndex((p) => p.id === id) + 1);
+    const [row] = await tx.select(pageFields).from(notePages).where(eq(notePages.id, newId));
+    return row;
+  });
 
-  if (srcBlocks.length > 0) {
-    await db.insert(noteBlocks).values(
-      srcBlocks.map((b, idx) => ({
-        id: createId(),
-        pageId: newId,
-        type: b.type,
-        content: b.content,
-        checked: b.checked,
-        collapsed: b.collapsed,
-        toggleBody: b.toggleBody,
-        indentLevel: b.indentLevel,
-        blockColor: b.blockColor,
-        linkedPageId: null,
-        position: idx,
-        updatedAt: ts,
-      })),
-    );
-  }
-
-  return c.json({ page: created }, 201);
+  return c.json({ page }, 201);
 });
 
 notesRouter.put(
@@ -287,53 +476,106 @@ notesRouter.put(
     const id = c.req.param('id');
     const { targetParentId, targetIndex } = c.req.valid('json');
 
-    if (targetParentId !== null) {
-      if (targetParentId === id || !(await assertPageOwner(targetParentId, user.id))) {
-        return apiError(c, 'Целевая страница не найдена', 400);
+    const outcome = await db.transaction(async (tx) => {
+      const rows = await loadTree(tx, user.id);
+      const isLive = (pageId: string) => rows.some((r) => r.id === pageId && !r.deletedAt);
+      if (!isLive(id)) return 'missing' as const;
+      if (targetParentId !== null) {
+        if (!isLive(targetParentId)) return 'no-target' as const;
+        if (collectSubtree(rows, id, () => true).has(targetParentId)) return 'cycle' as const;
       }
-    }
+      await tx.update(notePages).set({ parentId: targetParentId }).where(eq(notePages.id, id));
+      await placePage(tx, user.id, id, targetParentId, targetIndex);
+      return 'moved' as const;
+    });
 
-    await db
-      .update(notePages)
-      .set({
-        parentId: targetParentId,
-        position: targetIndex ?? 0,
-        updatedAt: nowIso(),
-      })
-      .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)));
-
+    if (outcome === 'missing') return apiError(c, 'Страница не найдена', 404);
+    if (outcome === 'no-target') return apiError(c, 'Целевая страница не найдена', 400);
+    if (outcome === 'cycle') return apiError(c, 'Нельзя перенести страницу внутрь неё самой', 400);
     return c.json({ ok: true });
   },
 );
 
+/** Moves the page and its nested pages to the trash. Pages of one deletion share `deletedAt`. */
 notesRouter.delete('/pages/:id', async (c) => {
   const user = c.get('user');
   const id = c.req.param('id');
-  const all = await db.select().from(notePages).where(eq(notePages.userId, user.id));
-  const toDelete = new Set<string>([id]);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const p of all) {
-      if (p.parentId && toDelete.has(p.parentId) && !toDelete.has(p.id)) {
-        toDelete.add(p.id);
-        changed = true;
-      }
-    }
-  }
   await db.transaction(async (tx) => {
-    for (const pid of toDelete) {
-      await tx.delete(notePages).where(and(eq(notePages.id, pid), eq(notePages.userId, user.id)));
-    }
+    const rows = await loadTree(tx, user.id);
+    if (!rows.some((r) => r.id === id && !r.deletedAt)) return;
+    const ids = collectSubtree(rows, id, (row) => !row.deletedAt);
+    await tx
+      .update(notePages)
+      .set({ deletedAt: nowIso() })
+      .where(and(eq(notePages.userId, user.id), inArray(notePages.id, [...ids])));
   });
   return c.json({ ok: true });
 });
 
+notesRouter.post('/pages/:id/restore', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  const restored = await db.transaction(async (tx) => {
+    const rows = await loadTree(tx, user.id);
+    const root = rows.find((r) => r.id === id);
+    if (!root) return false;
+    if (!root.deletedAt) return true;
+    const ids = collectSubtree(rows, id, (row) => row.deletedAt === root.deletedAt);
+    await tx.update(notePages).set({ deletedAt: null }).where(inArray(notePages.id, [...ids]));
+    const parentAlive = rows.some((r) => r.id === root.parentId && !r.deletedAt);
+    if (root.parentId && !parentAlive) {
+      await tx.update(notePages).set({ parentId: null }).where(eq(notePages.id, id));
+      await placePage(tx, user.id, id, null);
+    }
+    return true;
+  });
+  if (!restored) return apiError(c, 'Страница не найдена', 404);
+  return c.json({ ok: true });
+});
+
+notesRouter.get('/trash', async (c) => {
+  const user = c.get('user');
+  const cutoff = new Date(Date.now() - TRASH_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await db
+    .delete(notePages)
+    .where(and(eq(notePages.userId, user.id), lt(notePages.deletedAt, cutoff)));
+
+  const rows = await db
+    .select({ ...pageFields, deletedAt: notePages.deletedAt })
+    .from(notePages)
+    .where(and(eq(notePages.userId, user.id), isNotNull(notePages.deletedAt)))
+    .orderBy(desc(notePages.deletedAt));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const pages = rows
+    .filter((row) => byId.get(row.parentId ?? '')?.deletedAt !== row.deletedAt)
+    .map((row) => ({
+      ...row,
+      nestedCount: collectSubtree(rows, row.id, (r) => r.deletedAt === row.deletedAt).size - 1,
+    }));
+  return c.json({ pages, keepDays: TRASH_DAYS });
+});
+
+notesRouter.delete('/trash/:id', async (c) => {
+  const user = c.get('user');
+  const id = c.req.param('id');
+  await db.transaction(async (tx) => {
+    const rows = await loadTree(tx, user.id);
+    const root = rows.find((r) => r.id === id);
+    if (!root?.deletedAt) return;
+    const ids = collectSubtree(rows, id, (row) => row.deletedAt === root.deletedAt);
+    await tx
+      .delete(notePages)
+      .where(and(eq(notePages.userId, user.id), inArray(notePages.id, [...ids])));
+  });
+  return c.json({ ok: true });
+});
+
+// Legacy block API: kept for app versions released before the rich text editor.
 notesRouter.get('/pages/:id/blocks', async (c) => {
   const user = c.get('user');
   const id = c.req.param('id');
   const [page] = await db
-    .select()
+    .select({ id: notePages.id })
     .from(notePages)
     .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
     .limit(1);
@@ -372,12 +614,6 @@ notesRouter.put(
   async (c) => {
     const user = c.get('user');
     const id = c.req.param('id');
-    const [page] = await db
-      .select()
-      .from(notePages)
-      .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
-      .limit(1);
-    if (!page) return apiError(c, 'Страница не найдена', 404);
 
     const { blocks } = c.req.valid('json');
     const linkedIds = Array.from(
@@ -390,7 +626,15 @@ notesRouter.put(
     }
     const ts = nowIso();
 
-    await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
+      const [page] = await tx
+        .select({ converted: sql<boolean>`${notePages.content} is not null` })
+        .from(notePages)
+        .where(and(eq(notePages.id, id), eq(notePages.userId, user.id)))
+        .for('update');
+      if (!page) return 'missing' as const;
+      if (page.converted) return 'converted' as const;
+
       await tx.delete(noteBlocks).where(eq(noteBlocks.pageId, id));
       if (blocks.length > 0) {
         await tx.insert(noteBlocks).values(
@@ -410,8 +654,15 @@ notesRouter.put(
           })),
         );
       }
-      await tx.update(notePages).set({ updatedAt: ts }).where(eq(notePages.id, id));
+      await tx
+        .update(notePages)
+        .set({ updatedAt: ts, revision: sql`${notePages.revision} + 1` })
+        .where(eq(notePages.id, id));
+      return 'saved' as const;
     });
+
+    if (outcome === 'missing') return apiError(c, 'Страница не найдена', 404);
+    if (outcome === 'converted') return apiError(c, 'Страница изменена на другом устройстве', 409);
 
     return c.json({ ok: true });
   },

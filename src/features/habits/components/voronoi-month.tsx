@@ -492,7 +492,7 @@ const VoronoiSvgMonth = memo(function VoronoiSvgMonth({
                   x={cx}
                   y={cy + 3.1}
                   fontSize={zoomMode || large ? 4.3 : 5.0}
-                  fontWeight={item.isToday || item.isMarked ? '700' : '500'}
+                  fontWeight={item.isToday || item.isMarked ? '600' : '500'}
                   fill={textColor}
                   fillOpacity={item.isMarked ? 0.98 : item.isFuture ? 0.32 : 0.8}
                   textAnchor="middle">
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
   },
   monthTitle: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   headerRight: {
     flexDirection: 'row',
@@ -548,8 +548,8 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   monthCount: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     borderRadius: 1,
   },
   svgBox: {
-    borderRadius: 11,
+    borderRadius: 8,
     overflow: 'hidden',
   },
 });

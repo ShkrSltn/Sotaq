@@ -82,9 +82,7 @@ export function CheckinsArchiveModal({
           style={[
             StyleSheet.absoluteFill,
             {
-              backgroundColor: colors.isDark
-                ? 'rgba(0, 0, 0, 0.68)'
-                : 'rgba(15, 23, 42, 0.42)',
+              backgroundColor: 'rgba(0, 0, 0, 0.68)',
             },
           ]}
           onPress={onClose}
@@ -213,7 +211,7 @@ export function CheckinsArchiveModal({
                       <View
                         style={[
                           styles.weekBadge,
-                          { backgroundColor: withAlpha(c, colors.isDark ? 0.16 : 0.12) },
+                          { backgroundColor: withAlpha(c, 0.16) },
                         ]}>
                         <Text style={[styles.weekBadgeText, { color: c }]}>
                           W{item.weekNumber}
@@ -260,7 +258,7 @@ export function CheckinsArchiveModal({
                         ) : null}
                         {item.adjustment ? (
                           <Text style={[styles.expandedAdj, { color: colors.muted }]}>
-                            <Text style={{ fontWeight: '600' }}>{t('Правка')}: </Text>
+                            <Text style={{ fontWeight: '500' }}>{t('Правка')}: </Text>
                             {item.adjustment}
                           </Text>
                         ) : null}
@@ -334,8 +332,8 @@ const styles = StyleSheet.create({
   cardSheet: {
     maxWidth: '100%',
     maxHeight: '90%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     borderBottomWidth: 0,
@@ -362,8 +360,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
     letterSpacing: -0.3,
   },
   subtitle: {
@@ -399,8 +397,8 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   filterPillText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   listScroll: {
     maxHeight: 500,
@@ -413,7 +411,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: 13.5,
+    fontSize: 14,
   },
   row: {
     flexDirection: 'row',
@@ -431,13 +429,13 @@ const styles = StyleSheet.create({
   weekBadge: {
     width: 38,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   weekBadgeText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   rowMain: {
@@ -452,17 +450,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rowDate: {
-    fontSize: 13.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   rowRating: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   rowPreview: {
-    fontSize: 12.5,
+    fontSize: 13,
     lineHeight: 17,
   },
   expandedBody: {
@@ -478,7 +476,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   expandedWin: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
   },
   expandedAdj: {
@@ -497,11 +495,11 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   actionBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 });

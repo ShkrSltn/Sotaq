@@ -73,10 +73,10 @@ function DragTrashZoneInner({
                 : 'rgba(240, 106, 96, 0.16)',
             },
           ]}>
-          <AppIcon name="trash" size="sm" color={isOver ? '#FFFFFF' : colors.danger} />
+          <AppIcon name="trash" size="sm" color={isOver ? colors.accentText : colors.danger} />
         </View>
         <Text
-          style={[styles.title, { color: isOver ? '#FFFFFF' : colors.danger }]}
+          style={[styles.title, { color: isOver ? colors.accentText : colors.danger }]}
           numberOfLines={1}>
           {isOver ? t('Отпустите для удаления') : label}
         </Text>
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 18,
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     ...(Platform.OS === 'web'
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   hint: {
     fontSize: 12,

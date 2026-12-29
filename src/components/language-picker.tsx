@@ -56,7 +56,7 @@ export function LanguagePicker({ compact = false }: Props) {
                 compact ? styles.labelCompact : null,
                 {
                   color: active ? colors.text : colors.muted,
-                  fontWeight: active ? '600' : '500',
+                  fontWeight: active ? '500' : '500',
                 },
               ]}
               numberOfLines={1}>
@@ -74,12 +74,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 3,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 3,
   },
   trackCompact: {
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 2,
     gap: 2,
   },
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 10,
     minWidth: 34,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   label: {
     fontSize: 12,

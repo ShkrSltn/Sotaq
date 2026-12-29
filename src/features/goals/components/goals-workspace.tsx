@@ -21,10 +21,8 @@ import {
 } from '@/features/goals/coach-voice';
 import { CheckinEditorModal } from '@/features/goals/components/checkin-editor-modal';
 import { CheckinsArchiveModal } from '@/features/goals/components/checkins-archive-modal';
-import { CoachStateIcon } from '@/features/goals/components/coach-state-icon';
 import { GoalEditorModal } from '@/features/goals/components/goal-editor-modal';
 import {
-  GoalsAtmosphere,
   GoalsFeedbackOverlay,
   type SparkBurstSignal,
 } from '@/features/goals/components/goals-atmosphere';
@@ -414,7 +412,6 @@ export function GoalsWorkspace() {
 
   return (
     <View ref={screenRef} style={[styles.screen, { backgroundColor: colors.background }]}>
-      <GoalsAtmosphere tone={coachVerdict.tone} isDark={colors.isDark} />
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -546,10 +543,9 @@ export function GoalsWorkspace() {
                 borderColor:
                   coachVerdict.tone === 'steady' || coachVerdict.tone === 'prep'
                     ? colors.line
-                    : withAlpha(coachToneColor, 0.28),
+                    : 'transparent',
               },
             ]}>
-            <CoachStateIcon tone={coachVerdict.tone} size={isDesktop ? 46 : 36} />
             <View style={styles.coachTextCol}>
               <Text style={[styles.coachLabel, { color: coachToneColor }]}>
                 {coachVerdict.label}
@@ -629,13 +625,6 @@ export function GoalsWorkspace() {
                         : goal.type === 'milestones'
                           ? t('Этапы')
                           : t('Счётчик');
-                    const typeBadgeColor =
-                      goal.type === 'binary'
-                        ? colors.modules.goals
-                        : goal.type === 'milestones'
-                          ? colors.info
-                          : colors.muted;
-
                     const stepperOrValue =
                       goal.type === 'counter' && !goal.linkedModule ? (
                         <View
@@ -694,7 +683,7 @@ export function GoalsWorkspace() {
                                   hovered && goal.currentValue < goal.targetValue
                                     ? withAlpha(
                                         colors.success,
-                                        colors.isDark ? 0.2 : 0.14,
+                                        0.2,
                                       )
                                     : 'transparent',
                                 opacity: goal.currentValue >= goal.targetValue ? 0.3 : 1,
@@ -753,20 +742,9 @@ export function GoalsWorkspace() {
 
                     const metaBadges = (
                       <View style={styles.goalMetaRow}>
-                        <View
-                          style={[
-                            styles.typePill,
-                            {
-                              backgroundColor: withAlpha(
-                                typeBadgeColor,
-                                colors.isDark ? 0.16 : 0.11,
-                              ),
-                            },
-                          ]}>
-                          <Text style={[styles.typePillText, { color: typeBadgeColor }]}>
-                            {typeBadgeLabel}
-                          </Text>
-                        </View>
+                        <Text style={[styles.typePillText, { color: colors.muted }]}>
+                          {typeBadgeLabel}
+                        </Text>
                         {goal.type === 'binary' ? (
                           goal.done ? (
                             <Text style={[styles.paceLabel, { color: colors.success }]}>
@@ -1218,7 +1196,7 @@ export function GoalsWorkspace() {
                               !isDesktop ? styles.ratingCellMobile : null,
                               {
                                 backgroundColor: selected
-                                  ? withAlpha(c, colors.isDark ? 0.22 : 0.14)
+                                  ? withAlpha(c, 0.22)
                                   : colors.surfaceSubtle,
                                 borderColor: selected ? c : 'transparent',
                               },
@@ -1451,7 +1429,7 @@ export function GoalsWorkspace() {
                             ) : null}
                             {activeHistoryItem.adjustment ? (
                               <Text style={[styles.historyAdj, { color: colors.muted }]}>
-                                <Text style={{ fontWeight: '600' }}>{t('Правка')}: </Text>
+                                <Text style={{ fontWeight: '500' }}>{t('Правка')}: </Text>
                                 {activeHistoryItem.adjustment}
                               </Text>
                             ) : null}
@@ -1608,13 +1586,13 @@ const styles = StyleSheet.create({
     minWidth: 160,
   },
   pageTitle: {
-    fontSize: 30,
-    fontWeight: '800',
+    fontSize: 28,
+    fontWeight: '600',
     letterSpacing: -0.9,
     fontVariant: ['tabular-nums'],
   },
   pageTitleMobile: {
-    fontSize: 26,
+    fontSize: 24,
   },
   pageSub: {
     fontSize: 14,
@@ -1635,7 +1613,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 3,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 2,
   },
@@ -1647,7 +1625,7 @@ const styles = StyleSheet.create({
   },
   yearText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   addYearBtn: {
@@ -1661,7 +1639,7 @@ const styles = StyleSheet.create({
   coachStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -1677,13 +1655,13 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   coachLabel: {
-    fontSize: 12.5,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   coachHeadline: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 22,
   },
   coachHeadlineMobile: {
@@ -1734,7 +1712,7 @@ const styles = StyleSheet.create({
   },
   panelTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.2,
   },
   panelMeta: {
@@ -1751,7 +1729,7 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   emptyBox: {
     paddingHorizontal: 18,
@@ -1807,7 +1785,7 @@ const styles = StyleSheet.create({
   },
   goalTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 20,
   },
   goalTitleMobile: {
@@ -1827,13 +1805,13 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   typePillText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
   },
   binaryCheck: {
     width: 22,
     height: 22,
-    borderRadius: 7,
+    borderRadius: 6,
     borderWidth: 1.75,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1869,14 +1847,14 @@ const styles = StyleSheet.create({
   },
   goalVal: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   stepperPill: {
     flexDirection: 'row',
     alignItems: 'center',
     height: 32,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
@@ -1896,7 +1874,7 @@ const styles = StyleSheet.create({
   },
   stepperSign: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     lineHeight: 16,
   },
   stepperValueWrap: {
@@ -1905,19 +1883,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   stepperValueMain: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   stepperValueTarget: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   iconBtn: {
     width: 28,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
@@ -1953,13 +1931,13 @@ const styles = StyleSheet.create({
   milestoneDot: {
     width: 17,
     height: 17,
-    borderRadius: 5,
+    borderRadius: 4,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   milestoneText: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
   },
   antiRow: {
@@ -1996,7 +1974,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   antiText: {
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,
   },
@@ -2004,12 +1982,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   antiSub: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
   antiStreak: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   slipBtn: {
@@ -2023,7 +2001,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   slipBtnText: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '500',
   },
   antiInputRow: {
@@ -2036,7 +2014,7 @@ const styles = StyleSheet.create({
   antiInput: {
     flex: 1,
     height: 36,
-    fontSize: 13.5,
+    fontSize: 14,
   },
   antiAddBtn: {
     width: 32,
@@ -2050,12 +2028,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   checkinSubtitle: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
   checkinStatus: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   checkinForm: {
     paddingHorizontal: 18,
@@ -2072,11 +2050,11 @@ const styles = StyleSheet.create({
   },
   questionLabel: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   ratingVerbal: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   ratingBar: {
     flexDirection: 'row',
@@ -2085,7 +2063,7 @@ const styles = StyleSheet.create({
   ratingCell: {
     flex: 1,
     height: 36,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2096,28 +2074,28 @@ const styles = StyleSheet.create({
   },
   ratingText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   textarea: {
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
     minHeight: 54,
     textAlignVertical: 'top',
   },
   saveBtn: {
     height: 40,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
   },
   saveBtnText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   historyDivider: {
     height: StyleSheet.hairlineWidth,
@@ -2137,7 +2115,7 @@ const styles = StyleSheet.create({
   },
   historySectionTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   historyAvgText: {
@@ -2155,7 +2133,7 @@ const styles = StyleSheet.create({
   },
   archiveOpenText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   rhythmStripContent: {
     flexDirection: 'row',
@@ -2200,7 +2178,7 @@ const styles = StyleSheet.create({
   weekNavArrow: {
     width: 28,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
@@ -2232,16 +2210,16 @@ const styles = StyleSheet.create({
   },
   historyWeek: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
   historyScore: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   historyBody: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 19,
   },
   historyAdj: {

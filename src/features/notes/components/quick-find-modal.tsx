@@ -1,384 +1,229 @@
-import { useMemo, useState } from "react";
-import {
-    Modal,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    type TextInputKeyPressEvent,
-    View,
-} from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
-import { KeyboardAvoidingModalView } from '@/components/keyboard-avoiding-modal-view';
-import type { NotePageRecord } from '@/features/notes/types';
+import { NotebookDialog } from '@/features/notes/components/notebook-dialog';
+import { useNotebookContext } from '@/features/notes/notebook-context';
+import { type PageSearchResult, searchNotePages } from '@/features/notes/notes-repository';
+import { type NotePageRecord, resolveNotePageIcon } from '@/features/notes/types';
+import { t, tStored, useLocale } from '@/i18n';
 import { useThemeColors, useViewport } from '@/theme/colors';
-import { t, useLocale } from '@/i18n';
 
-type Props = {
-  visible: boolean;
-  pages: NotePageRecord[];
-  onClose: () => void;
-  onSelectPage: (pageId: string) => void;
-  onCreatePageWithTitle: (title: string) => void;
-};
+const RECENT_COUNT = 8;
+const SEARCH_DELAY = 180;
+const isMac = Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
-export function QuickFindModal(props: Props) {
-
-  if (!props.visible) {
-    return null;
-  }
-  return <QuickFindModalContent {...props} />;
+function Highlighted({ text, query }: { text: string; query: string }) {
+  const colors = useThemeColors();
+  const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <Text style={{ color: colors.accent }}>{text.slice(at, at + query.length)}</Text>
+      {text.slice(at + query.length)}
+    </>
+  );
 }
 
-function QuickFindModalContent({
-  pages,
-  onClose,
-  onSelectPage,
-  onCreatePageWithTitle,
-}: Props) {
+export function QuickFindModal({ onClose }: { onClose: () => void }) {
   useLocale();
-
   const colors = useThemeColors();
   const { isDesktop } = useViewport();
-  const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState("");
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const { pages: loaded, activePageId, openPage, addPage } = useNotebookContext();
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState(0);
+  const [found, setFound] = useState<{ query: string; results: PageSearchResult[] } | null>(null);
+  const clean = query.trim();
 
-  const pageById = useMemo(() => new Map(pages.map((p) => [p.id, p])), [pages]);
+  useEffect(() => {
+    if (!clean) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      searchNotePages(clean).then(
+        (results) => !stale && setFound({ query: clean, results }),
+        // Offline: titles are still searched on the device
+        () => !stale && setFound({ query: clean, results: [] }),
+      );
+    }, SEARCH_DELAY);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [clean]);
 
-  const filtered = useMemo(() => {
-    const clean = query.trim().toLowerCase();
-    if (!clean) {
-      return [...pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const pages = loaded ?? [];
+  const byId = new Map(pages.map((page) => [page.id, page]));
+  const titleOf = (page: NotePageRecord) => tStored(page.title.trim()) || t('Без названия');
+  const pathOf = (page: NotePageRecord) => {
+    const names: string[] = [];
+    const seen = new Set([page.id]);
+    let parent = page.parentId ? byId.get(page.parentId) : undefined;
+    while (parent && !seen.has(parent.id)) {
+      seen.add(parent.id);
+      names.unshift(titleOf(parent));
+      parent = parent.parentId ? byId.get(parent.parentId) : undefined;
     }
-    return pages.filter((page) => page.title.toLowerCase().includes(clean));
-  }, [pages, query]);
+    return names.join(' / ');
+  };
 
-  const canCreateFromQuery = query.trim().length > 0;
-  const totalOptions = filtered.length + (canCreateFromQuery ? 1 : 0);
-  const clampedIndex =
-    totalOptions > 0 ? Math.min(selectedIndex, totalOptions - 1) : 0;
+  const settled = found?.query === clean;
+  // While the next answer is on its way the previous one stays, so rows do not jump
+  const snippets = new Map(clean ? found?.results.map((r) => [r.pageId, r.snippet]) : []);
+  const byTitle = pages.filter((page) => titleOf(page).toLowerCase().includes(clean.toLowerCase()));
+  const titleIds = new Set(byTitle.map((page) => page.id));
+  const matches = clean
+    ? [...byTitle, ...pages.filter((page) => snippets.has(page.id) && !titleIds.has(page.id))]
+    : pages
+        .filter((page) => page.id !== activePageId)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+        .slice(0, RECENT_COUNT);
+  const count = matches.length + (clean ? 1 : 0);
+  const index = Math.min(selected, Math.max(0, count - 1));
 
-  function getBreadcrumbPath(page: NotePageRecord): string {
-    const parts: string[] = [];
-    let parentId = page.parentId;
-    const seen = new Set<string>([page.id]);
-    while (parentId && !seen.has(parentId)) {
-      seen.add(parentId);
-      const parent = pageById.get(parentId);
-      if (!parent) {
-        break;
-      }
-      parts.unshift(parent.title.trim() || t('Без названия'));
-      parentId = parent.parentId;
-    }
-    return parts.join(" / ");
-  }
-
-  function confirmSelection(indexToRun: number) {
-    if (indexToRun < filtered.length) {
-      onSelectPage(filtered[indexToRun].id);
+  const create = () => {
+    onClose();
+    addPage(null, clean);
+  };
+  const choose = (at: number) => {
+    const page = matches[at];
+    if (page) {
       onClose();
-    } else if (canCreateFromQuery) {
-      onCreatePageWithTitle(query.trim());
-      onClose();
+      openPage(page.id);
+    } else if (clean && settled) {
+      create();
     }
-  }
+  };
 
-  function handleKeyPress(event: TextInputKeyPressEvent) {
-    const key = event.nativeEvent.key;
-    if (key === "Escape") {
-      onClose();
-      return;
-    }
-    if (key === "ArrowDown" && totalOptions > 0) {
-      if (Platform.OS === "web") event.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % totalOptions);
-      return;
-    }
-    if (key === "ArrowUp" && totalOptions > 0) {
-      if (Platform.OS === "web") event.preventDefault();
-      setSelectedIndex((prev) => (prev - 1 + totalOptions) % totalOptions);
-      return;
-    }
-    if (key === "Enter" && totalOptions > 0) {
-      if (Platform.OS === "web") event.preventDefault();
-      confirmSelection(clampedIndex);
-    }
-  }
+  const row = (key: string, at: number, onPress: () => void, content: React.ReactNode) => (
+    <Pressable
+      key={key}
+      role="option"
+      aria-selected={at === index}
+      tabIndex={-1}
+      onPress={onPress}
+      onHoverIn={() => setSelected(at)}
+      ref={(node) => {
+        if (at === index && Platform.OS === 'web') {
+          (node as unknown as HTMLElement | null)?.scrollIntoView?.({ block: 'nearest' });
+        }
+      }}
+      style={[
+        styles.row,
+        isDesktop ? null : styles.rowMobile,
+        at === index && isDesktop ? { backgroundColor: colors.surfaceActive } : null,
+      ]}>
+      {content}
+    </Pressable>
+  );
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <KeyboardAvoidingModalView
-        style={[
-          styles.root,
-          !isDesktop
-            ? { paddingTop: Math.max(insets.top + 10, 16), paddingHorizontal: 12 }
-            : null,
-        ]}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <Animated.View
-          entering={FadeIn.duration(130)}
-          style={[
-            styles.dialog,
-            !isDesktop ? styles.dialogMobile : null,
-            { backgroundColor: colors.surface, borderColor: colors.line },
-          ]}
-        >
-          <View style={[styles.searchRow, { borderBottomColor: colors.line }]}>
-            <AppIcon name="search" size="md" color={colors.muted} />
-            <TextInput
-              value={query}
-              onChangeText={(value) => {
-                setQuery(value);
-                setSelectedIndex(0);
-              }}
-              onKeyPress={handleKeyPress}
-              onSubmitEditing={() => confirmSelection(clampedIndex)}
-              autoFocus
-              returnKeyType="search"
-              placeholder={t('Найти или создать страницу…')}
-              placeholderTextColor={colors.muted}
-              style={[styles.searchInput, { color: colors.text }]}
-            />
-            {query.length > 0 ? (
-              <Pressable
-                accessibilityLabel={t('Очистить поиск')}
-                hitSlop={6}
-                onPress={() => {
-                  setQuery('');
-                  setSelectedIndex(0);
-                }}
-                style={[styles.clearPill, { backgroundColor: colors.surfaceSubtle }]}>
-                <AppIcon name="close" size={11} color={colors.muted} />
-              </Pressable>
-            ) : null}
-            {isDesktop ? (
-              <View style={[styles.kbdPill, { backgroundColor: colors.surfaceSubtle }]}>
-                <Text style={[styles.kbdText, { color: colors.muted }]}>ESC</Text>
-              </View>
-            ) : (
-              <Pressable
-                accessibilityLabel={t('Закрыть поиск')}
-                hitSlop={6}
-                onPress={onClose}
-                style={styles.cancelBtn}>
-                <Text style={[styles.cancelText, { color: colors.text }]}>{t('Отмена')}</Text>
-              </Pressable>
-            )}
-          </View>
+    <NotebookDialog label={t('Найти')} onClose={onClose}>
+      <View style={[styles.search, { borderBottomColor: colors.line }]}>
+        <AppIcon name="search" size={17} color={colors.muted} />
+        <TextInput
+          value={query}
+          onChangeText={(value) => {
+            setQuery(value);
+            setSelected(0);
+          }}
+          onKeyPress={(event) => {
+            const native = event.nativeEvent as unknown as KeyboardEvent;
+            const step = native.key === 'ArrowDown' ? 1 : native.key === 'ArrowUp' ? -1 : 0;
+            if (step && count > 0) {
+              event.preventDefault();
+              setSelected((index + step + count) % count);
+            } else if (native.key === 'Enter' && Platform.OS === 'web') {
+              event.preventDefault();
+              if (native.isComposing) return;
+              if ((native.ctrlKey || native.metaKey) && clean) create();
+              else choose(index);
+            }
+          }}
+          onSubmitEditing={Platform.OS === 'web' ? undefined : () => choose(index)}
+          autoFocus
+          returnKeyType="search"
+          aria-label={t('Найти страницу или текст')}
+          placeholder={t('Найти страницу или текст')}
+          placeholderTextColor={colors.muted}
+          style={[styles.input, { color: colors.text }]}
+        />
+        {isDesktop ? null : (
+          <Pressable role="button" hitSlop={10} onPress={onClose}>
+            <Text style={[styles.title, { color: colors.muted }]}>{t('Отмена')}</Text>
+          </Pressable>
+        )}
+      </View>
 
-          <ScrollView style={styles.results} keyboardShouldPersistTaps="always">
-            {filtered.length === 0 && !canCreateFromQuery ? (
-              <Text style={[styles.empty, { color: colors.muted }]}>{t('Нет страниц')}</Text>
-            ) : (
-              <>
-                {filtered.map((page, idx) => {
-                  const active = idx === clampedIndex;
-                  const path = getBreadcrumbPath(page);
-                  return (
-                    <Pressable
-                      key={page.id}
-                      onPress={() => confirmSelection(idx)}
-                      onHoverIn={() => setSelectedIndex(idx)}
-                      style={[
-                        styles.resultRow,
-                        active
-                          ? { backgroundColor: colors.surfaceActive }
-                          : null,
-                      ]}
-                    >
-                      <Text style={styles.resultIcon}>{page.icon}</Text>
-                      <View style={styles.resultMeta}>
-                        <Text
-                          style={[styles.resultTitle, { color: colors.text }]}
-                          numberOfLines={1}
-                        >
-                          {page.title.trim() || t('Без названия')}
-                        </Text>
-                        {path ? (
-                          <Text
-                            style={[styles.resultPath, { color: colors.muted }]}
-                            numberOfLines={1}
-                          >
-                            {path}
-                          </Text>
-                        ) : null}
-                      </View>
-                      {page.isFavorite ? (
-                        <AppIcon
-                          name="star"
-                          size="xs"
-                          color={colors.warning}
-                          fill={colors.warning}
-                        />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-
-                {canCreateFromQuery ? (
-                  <Pressable
-                    onPress={() => confirmSelection(filtered.length)}
-                    onHoverIn={() => setSelectedIndex(filtered.length)}
-                    style={[
-                      styles.resultRow,
-                      styles.createRow,
-                      { borderTopColor: colors.line },
-                      clampedIndex === filtered.length
-                        ? { backgroundColor: colors.surfaceActive }
-                        : null,
-                    ]}
-                  >
-                    <AppIcon name="plus" size="sm" color={colors.text} />
-                    <Text
-                      style={[styles.resultTitle, { color: colors.text }]}
-                      numberOfLines={1}
-                    >
-                      {t('Создать страницу «{title}»', { title: query.trim() })}
-                    </Text>
-                  </Pressable>
+      <ScrollView role="list" style={styles.results} keyboardShouldPersistTaps="always">
+        {!clean && matches.length > 0 ? (
+          <Text style={[styles.caption, { color: colors.muted }]}>{t('Недавние')}</Text>
+        ) : null}
+        {matches.map((page, at) => {
+          const detail = (clean && !titleIds.has(page.id) && snippets.get(page.id)) || pathOf(page);
+          return row(
+            page.id,
+            at,
+            () => choose(at),
+            <>
+              <AppIcon name={resolveNotePageIcon(page.icon)} size={16} color={colors.muted} />
+              <View style={styles.texts}>
+                <Text numberOfLines={1} style={[styles.title, { color: colors.text }]}>
+                  <Highlighted text={titleOf(page)} query={clean} />
+                </Text>
+                {detail ? (
+                  <Text numberOfLines={1} style={[styles.detail, { color: colors.muted }]}>
+                    <Highlighted text={detail} query={clean} />
+                  </Text>
                 ) : null}
-              </>
-            )}
-          </ScrollView>
-
-          {isDesktop ? (
-            <View style={[styles.footer, { borderTopColor: colors.line }]}>
-              <Text style={[styles.footerHint, { color: colors.muted }]}>{t('↑↓ навигация · Enter открыть · Esc закрыть')}</Text>
-            </View>
-          ) : null}
-        </Animated.View>
-      </KeyboardAvoidingModalView>
-    </Modal>
+              </View>
+            </>,
+          );
+        })}
+        {clean
+          ? row(
+              'create',
+              matches.length,
+              create,
+              <>
+                <AppIcon name="plus" size={16} color={colors.muted} />
+                <Text numberOfLines={1} style={[styles.title, styles.texts, { color: colors.text }]}>
+                  {t('Создать страницу «{title}»', { title: clean })}
+                </Text>
+                {isDesktop ? (
+                  <Text style={[styles.detail, { color: colors.muted }]}>
+                    {matches.length === 0 ? 'Enter' : isMac ? '⌘ Enter' : 'Ctrl Enter'}
+                  </Text>
+                ) : null}
+              </>,
+            )
+          : null}
+      </ScrollView>
+    </NotebookDialog>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    alignItems: "center",
-    paddingTop: 72,
-    paddingHorizontal: 16,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(10, 12, 16, 0.5)",
-  },
-  dialog: {
-    width: "100%",
-    maxWidth: 520,
-    maxHeight: "72%",
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
-  dialogMobile: {
-    maxHeight: '80%',
-  },
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    paddingVertical: 2,
-    minWidth: 0,
-    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
-  },
-  clearPill: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+  search: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelBtn: {
-    paddingLeft: 4,
-    paddingVertical: 2,
-  },
-  cancelText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  kbdPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 5,
-  },
-  kbdText: {
-    fontSize: 10,
-    fontWeight: "700",
-  },
-  results: {
-    maxHeight: 340,
-    paddingVertical: 6,
-  },
-  empty: {
-    fontSize: 13,
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-  },
-  resultRow: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginHorizontal: 6,
-    borderRadius: 9,
-    ...(Platform.OS === "web"
-      ? ({
-          cursor: "pointer",
-          transition: "background-color 110ms ease",
-        } as object)
-      : null),
+    height: 50,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
   },
-  resultIcon: {
-    fontSize: 16,
-  },
-  resultMeta: {
+  input: {
     flex: 1,
     minWidth: 0,
-    gap: 1,
-  },
-  resultTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  resultPath: {
-    fontSize: 11,
-  },
-  star: {
-    fontSize: 13,
-  },
-  createRow: {
-    marginTop: 4,
-    paddingTop: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  createPlus: {
+    height: '100%',
     fontSize: 16,
-    fontWeight: "700",
-    width: 18,
-    textAlign: "center",
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
-  footer: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  footerHint: {
-    fontSize: 11,
-  },
+  results: { padding: 6, maxHeight: 420 },
+  caption: { fontSize: 12, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4 },
+  row: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
+  rowMobile: { minHeight: 50 },
+  texts: { flex: 1, minWidth: 0 },
+  title: { fontSize: 14 },
+  detail: { fontSize: 12, marginTop: 1 },
 });

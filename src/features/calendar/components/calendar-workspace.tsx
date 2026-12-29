@@ -89,6 +89,7 @@ import {
 import { useUndoRedoHotkeys } from "@/hooks/use-undo-redo";
 import { t, tStored, useLocale } from "@/i18n";
 import { useThemeColors, useViewport, withAlpha } from "@/theme/colors";
+import { getDisplayTone } from '@/theme/tones';
 
 type CalendarUndoEntry =
   | {
@@ -832,7 +833,7 @@ export function CalendarWorkspace() {
                 <Text
                   style={[styles.inboxSectionLabel, { color: colors.danger }]}
                 >
-                  {t("ПРОСРОЧЕНО · {n}", { n: overdueItems.length })}
+                  {t("Просрочено · {n}", { n: overdueItems.length })}
                 </Text>
               </View>
 
@@ -880,7 +881,7 @@ export function CalendarWorkspace() {
                   <Text
                     style={[styles.inboxSectionLabel, { color: colors.muted }]}
                   >
-                    {t("ЗАДАЧИ · {n}", { n: todoUnscheduled.length })}
+                    {t("Задачи · {n}", { n: todoUnscheduled.length })}
                   </Text>
                 </View>
                 <View style={styles.inboxList}>
@@ -903,7 +904,7 @@ export function CalendarWorkspace() {
                   <Text
                     style={[styles.inboxSectionLabel, { color: colors.muted }]}
                   >
-                    {t("ДОСКА · {n}", { n: kanbanUnscheduled.length })}
+                    {t("Доска · {n}", { n: kanbanUnscheduled.length })}
                   </Text>
                 </View>
                 <View style={styles.inboxList}>
@@ -927,7 +928,7 @@ export function CalendarWorkspace() {
               />
               <AppIcon name="checkCircle" size={11} color={colors.success} />
               <Text style={[styles.inboxSectionLabel, { color: colors.muted }]}>
-                {t("ВЫПОЛНЕНО · {n}", { n: doneUnscheduledItems.length })}
+                {t("Выполнено · {n}", { n: doneUnscheduledItems.length })}
               </Text>
             </RipplePressable>
             {inboxDoneExpanded ? (
@@ -1655,10 +1656,10 @@ export function CalendarWorkspace() {
                                 styles.monthEventPill,
                                 {
                                   backgroundColor: withAlpha(
-                                    ev.color,
+                                    getDisplayTone(ev.color),
                                     ev.eventType === "blocker" ? 0.14 : 0.12,
                                   ),
-                                  borderColor: withAlpha(ev.color, 0.35),
+                                  borderColor: withAlpha(getDisplayTone(ev.color), 0.35),
                                 },
                               ]}
                             >
@@ -1666,13 +1667,13 @@ export function CalendarWorkspace() {
                                 <AppIcon
                                   name="clock"
                                   size={9}
-                                  color={ev.color}
+                                  color={getDisplayTone(ev.color)}
                                 />
                               ) : (
                                 <View
                                   style={[
                                     styles.monthEventDot,
-                                    { backgroundColor: ev.color },
+                                    { backgroundColor: getDisplayTone(ev.color) },
                                   ]}
                                 />
                               )}
@@ -1680,7 +1681,7 @@ export function CalendarWorkspace() {
                                 <Text
                                   style={[
                                     styles.monthEventTime,
-                                    { color: ev.color },
+                                    { color: getDisplayTone(ev.color) },
                                   ]}
                                 >
                                   {formatMinutesToClock(ev.startMinute)}
@@ -1771,7 +1772,7 @@ export function CalendarWorkspace() {
                       const dayItems = itemsByDate.get(cell.dateKey) ?? [];
                       const dayEvents = eventsByDate.get(cell.dateKey) ?? [];
                       const dotColors = [
-                        ...dayEvents.map((ev) => ev.color),
+                        ...dayEvents.map((ev) => getDisplayTone(ev.color)),
                         ...dayItems.map((item) =>
                           item.isDone ? colors.success : item.accentColor,
                         ),
@@ -1913,15 +1914,15 @@ export function CalendarWorkspace() {
                               style={[
                                 styles.agendaEventRow,
                                 {
-                                  backgroundColor: withAlpha(ev.color, 0.1),
-                                  borderColor: withAlpha(ev.color, 0.3),
+                                  backgroundColor: withAlpha(getDisplayTone(ev.color), 0.1),
+                                  borderColor: withAlpha(getDisplayTone(ev.color), 0.3),
                                 },
                               ]}
                             >
                               <View
                                 style={[
                                   styles.agendaEventBar,
-                                  { backgroundColor: ev.color },
+                                  { backgroundColor: getDisplayTone(ev.color) },
                                 ]}
                               />
                               <View style={styles.agendaEventInfo}>
@@ -2293,15 +2294,15 @@ export function CalendarWorkspace() {
                         style={[
                           styles.agendaEventRow,
                           {
-                            backgroundColor: withAlpha(ev.color, 0.1),
-                            borderColor: withAlpha(ev.color, 0.3),
+                            backgroundColor: withAlpha(getDisplayTone(ev.color), 0.1),
+                            borderColor: withAlpha(getDisplayTone(ev.color), 0.3),
                           },
                         ]}
                       >
                         <View
                           style={[
                             styles.agendaEventBar,
-                            { backgroundColor: ev.color },
+                            { backgroundColor: getDisplayTone(ev.color) },
                           ]}
                         />
                         <View style={styles.agendaEventInfo}>
@@ -2586,14 +2587,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 2,
   },
   navIconBtn: {
     width: 28,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -2604,25 +2605,25 @@ const styles = StyleSheet.create({
   },
   periodText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   todayBtn: {
     height: 34,
     paddingHorizontal: 10,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: "center",
   },
   todayBtnText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   segmented: {
     flexDirection: "row",
     alignItems: "center",
     padding: 3,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 2,
   },
@@ -2632,7 +2633,7 @@ const styles = StyleSheet.create({
   segBtn: {
     height: 26,
     paddingHorizontal: 10,
-    borderRadius: 7,
+    borderRadius: 6,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -2641,7 +2642,7 @@ const styles = StyleSheet.create({
   },
   segText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   toolbarRight: {
     flexDirection: "row",
@@ -2655,20 +2656,20 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 34,
     paddingHorizontal: 10,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
   },
   filterIconOnlyBtn: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
   },
   filterBtnText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   divider: {
     width: 1,
@@ -2681,16 +2682,16 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 13,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
   },
   primaryBtnText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   iconPill: {
     width: 34,
     height: 34,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
@@ -2702,7 +2703,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   mobileInboxCard: {
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 10,
     maxHeight: 240,
@@ -2733,7 +2734,7 @@ const styles = StyleSheet.create({
   },
   weekCol: {
     flex: 1,
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
     minWidth: 0,
@@ -2753,20 +2754,19 @@ const styles = StyleSheet.create({
   },
   weekdayLabel: {
     fontSize: 11,
-    fontWeight: "700",
-    textTransform: "uppercase",
+    fontWeight: "600",
   },
   dayNumCircle: {
     minWidth: 22,
     height: 22,
     paddingHorizontal: 5,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
   dayNumLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   dayNumBox: {
@@ -2778,7 +2778,7 @@ const styles = StyleSheet.create({
   },
   dayNumBoxText: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   dayMetaCol: {
@@ -2788,12 +2788,12 @@ const styles = StyleSheet.create({
   },
   dayMetaWeekday: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     lineHeight: 14,
   },
   dayMetaMonth: {
-    fontSize: 10,
-    fontWeight: "600",
+    fontSize: 11,
+    fontWeight: "500",
     lineHeight: 13,
   },
   weekColHeaderRight: {
@@ -2813,12 +2813,12 @@ const styles = StyleSheet.create({
   },
   colCountPillText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   colCountMeta: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "500",
     opacity: 0.7,
     fontVariant: ["tabular-nums"],
   },
@@ -2837,13 +2837,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   inlineAddBox: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 8,
     gap: 6,
   },
   inlineAddInput: {
-    fontSize: 12.5,
+    fontSize: 13,
     paddingVertical: 2,
   },
   inlineAddActions: {
@@ -2874,7 +2874,7 @@ const styles = StyleSheet.create({
   },
   inboxPane: {
     width: 256,
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
     flexShrink: 0,
@@ -2894,7 +2894,7 @@ const styles = StyleSheet.create({
   },
   inboxDropBannerText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   inboxSection: {
     padding: 10,
@@ -2906,8 +2906,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   inboxSectionLabel: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 11,
+    fontWeight: "600",
     letterSpacing: 0.6,
   },
   overdueBlock: {
@@ -2932,17 +2932,17 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   overdueTitle: {
-    fontSize: 11.5,
-    fontWeight: "700",
+    fontSize: 12,
+    fontWeight: "600",
   },
   moveTodayBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 7,
+    borderRadius: 6,
   },
   moveTodayText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   unscheduledSection: {
     padding: 9,
@@ -2953,7 +2953,7 @@ const styles = StyleSheet.create({
   },
   unscheduledTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   unscheduledHint: {
     fontSize: 11,
@@ -2973,7 +2973,7 @@ const styles = StyleSheet.create({
   },
   inboxPaneHeaderTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   inboxCountBadge: {
     paddingHorizontal: 6,
@@ -2982,19 +2982,19 @@ const styles = StyleSheet.create({
   },
   inboxCountBadgeText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "500",
     fontVariant: ["tabular-nums"],
   },
   inboxCloseBtn: {
     width: 24,
     height: 24,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
   inboxCollapsedRail: {
     width: 44,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
@@ -3017,7 +3017,7 @@ const styles = StyleSheet.create({
   },
   inboxCollapsedBadgeText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   inboxSplitWrap: {
@@ -3041,8 +3041,8 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   inboxSubgroupLabel: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 11,
+    fontWeight: "600",
     letterSpacing: 0.5,
   },
   inboxList: {
@@ -3064,20 +3064,20 @@ const styles = StyleSheet.create({
   },
   inboxQuickInput: {
     flex: 1,
-    fontSize: 12.5,
+    fontSize: 13,
     paddingVertical: 4,
     minWidth: 0,
   },
   inboxQuickBtn: {
     width: 26,
     height: 26,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
   monthWrap: {
     flex: 1,
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
@@ -3094,8 +3094,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   monthGrid: {
+    flexGrow: 1,
     flexDirection: "row",
     flexWrap: "wrap",
+    alignContent: "stretch",
   },
   monthCell: {
     width: `${100 / 7}%` as `${number}%`,
@@ -3123,13 +3125,13 @@ const styles = StyleSheet.create({
   },
   monthDayNum: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   monthAddBtn: {
     width: 20,
     height: 20,
-    borderRadius: 5,
+    borderRadius: 4,
     alignItems: "center",
     justifyContent: "center",
     opacity: 0.7,
@@ -3140,12 +3142,12 @@ const styles = StyleSheet.create({
   moreBtn: {
     paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 5,
+    borderRadius: 4,
     alignSelf: "flex-start",
   },
   moreCountText: {
-    fontSize: 10.5,
-    fontWeight: "600",
+    fontSize: 11,
+    fontWeight: "500",
   },
   mobileScroll: {
     flex: 1,
@@ -3155,7 +3157,7 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   mobileDayCard: {
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 11,
     gap: 8,
@@ -3201,7 +3203,7 @@ const styles = StyleSheet.create({
   },
   dayPopoverTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     textTransform: "capitalize",
   },
   dayPopoverAddBtn: {
@@ -3225,7 +3227,7 @@ const styles = StyleSheet.create({
   },
   dayPopoverOpenText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   dayPopoverList: {
     maxHeight: 240,
@@ -3239,7 +3241,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 5,
-    borderRadius: 13,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 4,
   },
@@ -3250,26 +3252,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 6,
-    borderRadius: 9,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 3,
   },
   dayStripWeekday: {
-    fontSize: 10.5,
-    fontWeight: "700",
-    textTransform: "uppercase",
+    fontSize: 11,
+    fontWeight: "600",
   },
   dayStripNumWrap: {
     minWidth: 24,
     height: 24,
     paddingHorizontal: 5,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
   dayStripNum: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
   },
   dayStripDot: {
@@ -3279,7 +3280,7 @@ const styles = StyleSheet.create({
   },
   dayFocusCard: {
     flex: 1,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
     minHeight: 0,
@@ -3299,8 +3300,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   dayFocusTitle: {
-    fontSize: 17,
-    fontWeight: "700",
+    fontSize: 16,
+    fontWeight: "600",
   },
   todayPillBadge: {
     paddingHorizontal: 8,
@@ -3309,7 +3310,7 @@ const styles = StyleSheet.create({
   },
   todayPillText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   dayProgressRow: {
     flexDirection: "row",
@@ -3318,7 +3319,7 @@ const styles = StyleSheet.create({
   },
   dayProgressText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   dayProgressTrack: {
     width: 84,
@@ -3347,7 +3348,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     paddingLeft: 12,
     paddingRight: 5,
@@ -3355,21 +3356,21 @@ const styles = StyleSheet.create({
   },
   dayQuickAddInput: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: 14,
     paddingVertical: 5,
     minWidth: 0,
   },
   dayQuickExpandBtn: {
     width: 28,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
   dayQuickSubmitBtn: {
     width: 28,
     height: 28,
-    borderRadius: 7,
+    borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -3386,14 +3387,14 @@ const styles = StyleSheet.create({
   },
   dayDoneTitle: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   mobileMonthWrap: {
     gap: 12,
     paddingBottom: 24,
   },
   mobileMonthCard: {
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
@@ -3408,7 +3409,7 @@ const styles = StyleSheet.create({
   mobileDotDayNumWrap: {
     width: 28,
     height: 28,
-    borderRadius: 9,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -3425,7 +3426,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   mobileAgendaCard: {
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
@@ -3439,7 +3440,7 @@ const styles = StyleSheet.create({
   },
   mobileAgendaTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     textTransform: "capitalize",
   },
   mobileAgendaBody: {
@@ -3455,8 +3456,8 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(10, 12, 16, 0.5)",
   },
   mobileSheetBody: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
     maxHeight: "80%",
     overflow: "hidden",
@@ -3481,7 +3482,7 @@ const styles = StyleSheet.create({
   },
   mobileSheetTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   secondaryActionBtn: {
     flexDirection: "row",
@@ -3494,7 +3495,7 @@ const styles = StyleSheet.create({
   },
   secondaryActionText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: "500",
   },
   monthEventPill: {
     flexDirection: "row",
@@ -3502,7 +3503,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 5,
+    borderRadius: 4,
     borderWidth: StyleSheet.hairlineWidth,
   },
   monthEventDot: {
@@ -3512,14 +3513,14 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   monthEventTime: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontSize: 11,
+    fontWeight: "600",
     fontVariant: ["tabular-nums"],
     flexShrink: 0,
   },
   monthEventTitle: {
-    fontSize: 10.5,
-    fontWeight: "600",
+    fontSize: 11,
+    fontWeight: "500",
     flex: 1,
     minWidth: 0,
   },
@@ -3542,8 +3543,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   agendaEventTitle: {
-    fontSize: 12.5,
-    fontWeight: "600",
+    fontSize: 13,
+    fontWeight: "500",
   },
   agendaEventMeta: {
     fontSize: 11,

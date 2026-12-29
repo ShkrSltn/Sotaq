@@ -25,7 +25,7 @@ import {
 } from '@/features/cinema/cinema-api';
 import type { CinemaRoomSummary } from '@/features/cinema/types';
 import { t, useLocale } from '@/i18n';
-import { useThemeColors, useViewport, withAlpha } from '@/theme/colors';
+import { useThemeColors, useViewport } from '@/theme/colors';
 
 function parseJoinInput(raw: string): { code: string; key: string } | null {
   const trimmed = raw.trim();
@@ -180,14 +180,13 @@ export function CinemaLobby() {
           showsVerticalScrollIndicator={false}>
           {/* Header */}
           <View style={styles.headerBlock}>
-            <View style={[styles.iconHero, { backgroundColor: withAlpha(accent, 0.14) }]}>
-              <AppIcon name="cinema" size={26} color={accent} />
-            </View>
             <View style={styles.headerTexts}>
-              <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Кинозал')}</Text>
+              {isDesktop ? (
+                <Text style={[styles.pageTitle, { color: colors.text }]}>{t('Кинозал')}</Text>
+              ) : null}
               <Text style={[styles.pageSubtitle, { color: colors.muted }]}>
                 {t(
-                  'Смотрите фильмы и сериалы вместе на расстоянии: демонстрация вкладки со звуком, прямые ссылки, YouTube, локальные файлы и видеозвонок поверх экрана.',
+                  'Смотрите вместе на расстоянии: вкладка со звуком, YouTube, ссылка на видео или файл с компьютера.',
                 )}
               </Text>
             </View>
@@ -201,18 +200,17 @@ export function CinemaLobby() {
                 styles.actionCard,
                 {
                   backgroundColor: colors.surface,
-                  borderColor: withAlpha(accent, 0.35),
+                  borderColor: colors.line,
                 },
               ]}>
               <View style={styles.cardHeadRow}>
-                <AppIcon name="sparkles" size={18} color={accent} />
                 <Text style={[styles.cardTitle, { color: colors.text }]}>
                   {t('Новый сеанс для двоих')}
                 </Text>
               </View>
               <Text style={[styles.cardDesc, { color: colors.muted }]}>
                 {t(
-                  'Создайте комнату и отправьте гостевую ссылку партнёру — вход в 1 клик без создания аккаунта.',
+                  'Создайте комнату и отправьте ссылку. Гостю не нужен аккаунт.',
                 )}
               </Text>
 
@@ -240,9 +238,9 @@ export function CinemaLobby() {
                 }}
                 disabled={creating}
                 style={[styles.createBtn, { backgroundColor: accent }]}>
-                <AppIcon name="play" size={16} color="#FFFFFF" />
-                <Text style={styles.createBtnText}>
-                  {creating ? t('Создаём зал...') : t('Создать и войти в Кинозал')}
+                <AppIcon name="play" size={16} color={colors.accentText} />
+                <Text style={[styles.createBtnText, { color: colors.accentText }]}>
+                  {creating ? t('Создаём зал...') : t('Создать комнату')}
                 </Text>
               </Pressable>
             </View>
@@ -257,7 +255,6 @@ export function CinemaLobby() {
                 },
               ]}>
               <View style={styles.cardHeadRow}>
-                <AppIcon name="link" size={18} color={colors.info} />
                 <Text style={[styles.cardTitle, { color: colors.text }]}>
                   {t('Войти по коду или ссылке')}
                 </Text>
@@ -293,7 +290,6 @@ export function CinemaLobby() {
                     borderColor: colors.line,
                   },
                 ]}>
-                <AppIcon name="arrowRight" size={16} color={colors.text} />
                 <Text style={[styles.secondaryBtnText, { color: colors.text }]}>
                   {t('Подключиться к залу')}
                 </Text>
@@ -301,42 +297,10 @@ export function CinemaLobby() {
             </View>
           </View>
 
-          {/* Feature Capabilities Strip */}
-          <View
-            style={[
-              styles.modesBanner,
-              { backgroundColor: colors.surface, borderColor: colors.line },
-            ]}>
-            <View style={styles.modeChip}>
-              <AppIcon name="screenShare" size={15} color={accent} />
-              <Text style={[styles.modeChipText, { color: colors.text }]}>
-                {t('Вкладка со звуком 1080p')}
-              </Text>
-            </View>
-            <View style={styles.modeChip}>
-              <AppIcon name="globe" size={15} color="#3B82F6" />
-              <Text style={[styles.modeChipText, { color: colors.text }]}>
-                {t('YouTube · MP4 · HLS')}
-              </Text>
-            </View>
-            <View style={styles.modeChip}>
-              <AppIcon name="upload" size={15} color="#10B981" />
-              <Text style={[styles.modeChipText, { color: colors.text }]}>
-                {t('Стрим файла с ПК + .SRT')}
-              </Text>
-            </View>
-            <View style={styles.modeChip}>
-              <AppIcon name="video" size={15} color="#F59E0B" />
-              <Text style={[styles.modeChipText, { color: colors.text }]}>
-                {t('Голос + PiP камеры')}
-              </Text>
-            </View>
-          </View>
-
           {/* My Active Rooms */}
           <View style={styles.roomsSection}>
             <Text style={[styles.sectionEyebrow, { color: colors.muted }]}>
-              {t('МОИ ЗАЛЫ')}
+              {t('Мои залы')}
             </Text>
 
             {loading ? (
@@ -347,10 +311,10 @@ export function CinemaLobby() {
               <View
                 style={[
                   styles.emptyRoomsCard,
-                  { backgroundColor: colors.surface, borderColor: colors.line },
+                  { borderColor: colors.line },
                 ]}>
                 <Text style={[styles.emptyRoomsText, { color: colors.muted }]}>
-                  {t('Активных комнат пока нет. Создайте первый зал выше!')}
+                  {t('Комнат пока нет.')}
                 </Text>
               </View>
             ) : (
@@ -371,14 +335,14 @@ export function CinemaLobby() {
                           {
                             backgroundColor:
                               room.onlineCount > 0
-                                ? withAlpha('#10B981', 0.16)
+                                ? colors.successBg
                                 : colors.surfaceSubtle,
                           },
                         ]}>
                         <AppIcon
                           name="cinema"
                           size={18}
-                          color={room.onlineCount > 0 ? '#10B981' : accent}
+                          color={room.onlineCount > 0 ? colors.success : colors.muted}
                         />
                       </View>
 
@@ -391,8 +355,8 @@ export function CinemaLobby() {
                           </Text>
                           {room.onlineCount > 0 ? (
                             <View style={styles.liveCountPill}>
-                              <View style={styles.liveGreenDot} />
-                              <Text style={styles.liveCountText}>
+                              <View style={[styles.liveGreenDot, { backgroundColor: colors.success }]} />
+                              <Text style={[styles.liveCountText, { color: colors.success }]}>
                                 {t('Онлайн: {n}', { n: room.onlineCount })}
                               </Text>
                             </View>
@@ -422,7 +386,7 @@ export function CinemaLobby() {
                       <Pressable
                         onPress={() => openRoomAsHost(room.code, room.inviteKey, room.title)}
                         style={[styles.enterRoomBtn, { backgroundColor: accent }]}>
-                        <Text style={styles.enterRoomBtnText}>{t('Войти')}</Text>
+                        <Text style={[styles.enterRoomBtnText, { color: colors.accentText }]}>{t('Войти')}</Text>
                       </Pressable>
 
                       <Pressable
@@ -485,23 +449,16 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 14,
   },
-  iconHero: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   headerTexts: {
     flex: 1,
     gap: 4,
   },
   pageTitle: {
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   pageSubtitle: {
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
   },
   cardsGrid: {
@@ -512,7 +469,7 @@ const styles = StyleSheet.create({
   actionCard: {
     flex: 1,
     minWidth: 280,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 20,
     gap: 12,
@@ -524,7 +481,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   cardDesc: {
     fontSize: 13,
@@ -532,28 +489,27 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 42,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: 1,
     paddingHorizontal: 13,
-    fontSize: 13.5,
+    fontSize: 14,
     marginTop: 'auto',
   },
   createBtn: {
     height: 42,
-    borderRadius: 11,
+    borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   createBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
   },
   secondaryBtn: {
     height: 42,
-    borderRadius: 11,
+    borderRadius: 8,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
@@ -561,54 +517,34 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   secondaryBtnText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-  },
-  modesBanner: {
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 16,
-    justifyContent: 'space-between',
-  },
-  modeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  modeChipText: {
-    fontSize: 12.5,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   roomsSection: {
     gap: 10,
   },
   sectionEyebrow: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.9,
+    fontSize: 16,
+    fontWeight: '600',
   },
   loaderWrap: {
     paddingVertical: 28,
     alignItems: 'center',
   },
   emptyRoomsCard: {
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     padding: 24,
     alignItems: 'center',
   },
   emptyRoomsText: {
-    fontSize: 13.5,
+    fontSize: 14,
   },
   roomsList: {
     gap: 10,
   },
   roomRow: {
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     padding: 14,
     flexDirection: 'row',
@@ -641,8 +577,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   roomTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     flexShrink: 1,
   },
   liveCountPill: {
@@ -652,18 +588,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: 'rgba(16, 185, 129, 0.14)',
+    backgroundColor: 'rgba(140,196,168, 0.14)',
   },
   liveGreenDot: {
     width: 6,
     height: 6,
     borderRadius: 999,
-    backgroundColor: '#10B981',
   },
   liveCountText: {
-    color: '#10B981',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   roomMeta: {
     fontSize: 12,
@@ -676,7 +610,7 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -684,13 +618,12 @@ const styles = StyleSheet.create({
   enterRoomBtn: {
     height: 36,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   enterRoomBtnText: {
-    color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

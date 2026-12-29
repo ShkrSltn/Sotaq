@@ -6,10 +6,10 @@ export const CEFR_LEVEL_META: Record<
   CefrLevel,
   { label: string; title: string; color: string }
 > = {
-  A1: { label: 'A1', title: 'Старт и база', color: '#10B981' },
-  A2: { label: 'A2', title: 'Повседневная речь', color: '#38BDF8' },
-  B1: { label: 'B1', title: 'Свободное общение', color: '#A78BFA' },
-  B2: { label: 'B2', title: 'Уверенный уровень', color: '#F59E0B' },
+  A1: { label: 'A1', title: 'Старт и база', color: '#4F8F72' },
+  A2: { label: 'A2', title: 'Повседневная речь', color: '#4C86A8' },
+  B1: { label: 'B1', title: 'Свободное общение', color: '#7F78B0' },
+  B2: { label: 'B2', title: 'Уверенный уровень', color: '#B9822E' },
 };
 
 export type LessonRuleCard = {

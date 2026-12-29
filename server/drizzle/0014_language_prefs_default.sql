@@ -1,0 +1,1 @@
+ALTER TABLE "language_user_prefs" ALTER COLUMN "enabled_tabs_json" SET DEFAULT '["studio","cheatsheet","board","sentences"]';

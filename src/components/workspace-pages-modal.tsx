@@ -301,7 +301,7 @@ export function WorkspacePagesModal({ visible, onClose }: Props) {
               })}
             </View>
 
-            <Text style={[styles.hint, { color: colors.muted }]}>{t('Скрытые страницы не удаляют данные — их можно вернуть в любой момент. Порядок применяется к сайдбару и мобильной панели.')}</Text>
+            <Text style={[styles.hint, { color: colors.muted }]}>{t('Скрытые страницы не удаляют данные — их можно вернуть в любой момент. На телефоне первые три включённые страницы закреплены в нижней панели.')}</Text>
 
             <View style={[styles.languageSection, { borderTopColor: colors.line }]}>
               <Text style={[styles.languageSectionTitle, { color: colors.muted }]}>

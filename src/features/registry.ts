@@ -16,10 +16,22 @@ export type FeatureKey =
   | 'cinema'
   | 'admin';
 
+export type FeatureGroupKey = 'daily' | 'notes' | 'projects' | 'leisure' | 'manage';
+
+/** How the mobile sections menu splits the app, in display order. */
+export const FEATURE_GROUPS: readonly { key: FeatureGroupKey; title: string }[] = [
+  { key: 'daily', title: 'Каждый день' },
+  { key: 'notes', title: 'Записи' },
+  { key: 'projects', title: 'Цели и проекты' },
+  { key: 'leisure', title: 'Учёба и отдых' },
+  { key: 'manage', title: 'Управление' },
+];
+
 export type FeatureStatus = 'active' | 'planned';
 
 export type FeatureDefinition = {
   key: FeatureKey;
+  group: FeatureGroupKey;
   title: string;
   shortTitle: string;
   description: string;
@@ -35,6 +47,7 @@ export type FeatureDefinition = {
 export const FEATURES: readonly FeatureDefinition[] = [
   {
     key: 'home',
+    group: 'daily',
     title: 'Главная',
     shortTitle: 'Главная',
     description: 'Обзор дня, привычки и быстрый доступ к модулям',
@@ -46,8 +59,9 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'calendar',
+    group: 'daily',
     title: 'Календарь',
-    shortTitle: 'План',
+    shortTitle: 'Календарь',
     description: 'Недельный и месячный план задач и карточек с дедлайнами',
     icon: 'calendarDays',
     route: '/calendar' as Href,
@@ -57,6 +71,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'todos',
+    group: 'notes',
     title: 'Быстрые заметки',
     shortTitle: 'Заметки',
     description: 'Стикеры, быстрые мысли, пины и папки',
@@ -68,6 +83,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'kanban',
+    group: 'projects',
     title: 'Доска',
     shortTitle: 'Доска',
     description: 'Канбан для задач и проектов',
@@ -79,6 +95,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'habits',
+    group: 'daily',
     title: 'Привычки',
     shortTitle: 'Привычки',
     description: 'Минималистичный трекер привычек по дням и серии',
@@ -90,6 +107,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'focus',
+    group: 'daily',
     title: 'Фокус',
     shortTitle: 'Фокус',
     description: 'Помодоро-таймер, графики концентрации и индекс дисциплины',
@@ -101,6 +119,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'notes',
+    group: 'notes',
     title: 'Тетрадь',
     shortTitle: 'Тетрадь',
     description: 'Страницы для мыслей, конспектов и планов',
@@ -112,6 +131,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'language',
+    group: 'leisure',
     title: 'Языки',
     shortTitle: 'Языки',
     description: 'Словарь, озвучка, флеш-карточки и разбор предложений',
@@ -123,6 +143,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'roadmap',
+    group: 'projects',
     title: 'Карта пути',
     shortTitle: 'Путь',
     description: 'Динамическое дерево целей, веток, шагов и вех',
@@ -134,6 +155,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'goals',
+    group: 'projects',
     title: 'Планы года',
     shortTitle: 'Планы',
     description: 'Глобальные цели года, правила без срыва и недельные итоги',
@@ -145,6 +167,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'cinema',
+    group: 'leisure',
     title: 'Кинозал',
     shortTitle: 'Кинозал',
     description: 'Совместный просмотр фильмов, демонстрация экрана, голос и видео',
@@ -156,6 +179,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   },
   {
     key: 'admin',
+    group: 'manage',
     title: 'Админ-панель',
     shortTitle: 'Админ',
     description: 'Пользователи, роли и доступ к фичам',

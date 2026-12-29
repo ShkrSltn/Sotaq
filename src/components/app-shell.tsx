@@ -1,10 +1,11 @@
 import { router, usePathname } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/app-icon';
 import { KeyboardAvoidingScreen, useKeyboardState } from '@/components/keyboard-context';
+import { MobileSectionsSheet } from '@/components/mobile-sections-sheet';
 import { RipplePressable } from '@/components/ripple-pressable';
 import { SotaqBrandIcon } from '@/components/sotaq-brand-icon';
 import { type WebDomDragEvent, WebDragBox } from '@/components/web-drag-box';
@@ -52,7 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const keyboard = useKeyboardState();
   const pathname = usePathname();
   const { status, user, canAccess, orderedControllableKeys, reorderMyPage, logout } = useAuth();
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
   const [pagesModalOpen, setPagesModalOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readInitialSidebarCollapsed);
   const [draggingNavKey, setDraggingNavKey] = useState<ControllableFeatureKey | null>(null);
@@ -136,8 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const mobileBarCandidates = activeFeatures.filter((item) => item.showInMobileBar !== false);
   const visibleMobileTabs = mobileBarCandidates.slice(0, MAX_MOBILE_BAR_ITEMS - 1);
-  const overflowTabs = mobileBarCandidates.slice(MAX_MOBILE_BAR_ITEMS - 1);
-  const isMoreActive = moreOpen || overflowTabs.some((item) => isActiveRoute(item));
+  const isSectionsActive = !visibleMobileTabs.some((item) => isActiveRoute(item));
 
   function isActiveRoute(feature: FeatureDefinition): boolean {
     if (!feature.route || typeof feature.route !== 'string') {
@@ -153,8 +153,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!feature.route) {
       return;
     }
-    setMoreOpen(false);
     router.navigate(feature.route);
+  }
+
+  /** A section always opens right above Home, so Back always leads Home, not through every visit. */
+  function openMobileSection(feature: FeatureDefinition) {
+    setSectionsOpen(false);
+    if (!feature.route) {
+      return;
+    }
+    // A section may have pushed screens of its own: drop them all, not only the top one
+    if (pathname !== '/' && !isActiveRoute(feature)) {
+      router.dismissTo('/');
+    }
+    if (feature.route !== '/') {
+      router.navigate(feature.route);
+    }
   }
 
   if (isDesktop) {
@@ -444,14 +458,25 @@ export function AppShell({ children }: { children: ReactNode }) {
           styles.mobileHeader,
           {
             backgroundColor: colors.background,
-            paddingTop: Math.max(insets.top, 10),
+            paddingTop: Math.max(insets.top, 4),
           },
         ]}>
         <View style={styles.mobileHeaderLeft}>
-          <SotaqBrandIcon size={24} />
-          <Text style={[styles.mobileBrand, { color: colors.text }]} numberOfLines={1}>
-            {currentFeature && currentFeature.key !== 'home' ? t(currentFeature.title) : 'Sotaq'}
-          </Text>
+          <RipplePressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Разделы')}
+            onPress={() => setSectionsOpen(true)}
+            style={styles.mobileSwitcher}>
+            {currentFeature && currentFeature.key !== 'home' ? (
+              <AppIcon name={currentFeature.icon} size={21} color={colors.accent} />
+            ) : (
+              <SotaqBrandIcon size={24} />
+            )}
+            <Text style={[styles.mobileBrand, { color: colors.text }]} numberOfLines={1}>
+              {currentFeature && currentFeature.key !== 'home' ? t(currentFeature.title) : 'Sotaq'}
+            </Text>
+            <AppIcon name="chevronDown" size={16} color={colors.muted} />
+          </RipplePressable>
         </View>
 
         <View style={styles.mobileHeaderRight}>
@@ -478,7 +503,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={feature.key}
               disableHover
               accessibilityLabel={t(feature.title)}
-              onPress={() => navigateTo(feature)}
+              accessibilityState={{ selected: active }}
+              onPress={() => openMobileSection(feature)}
               style={styles.mobileTab}>
               <AppIcon
                 name={feature.icon}
@@ -496,97 +522,35 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <RipplePressable
           disableHover
-          accessibilityLabel={t('Ещё разделы')}
-          onPress={() => setMoreOpen(true)}
+          accessibilityLabel={t('Все разделы')}
+          onPress={() => setSectionsOpen(true)}
           style={styles.mobileTab}>
-          <AppIcon name="more" size={21} color={isMoreActive ? colors.accent : colors.muted} />
+          <AppIcon name="grid" size={21} color={isSectionsActive ? colors.accent : colors.muted} />
           <Text
-            style={[styles.mobileTabLabel, { color: isMoreActive ? colors.accent : colors.muted }]}>{t('Ещё')}</Text>
+            style={[styles.mobileTabLabel, { color: isSectionsActive ? colors.accent : colors.muted }]}
+            numberOfLines={1}>
+            {t('Разделы')}
+          </Text>
         </RipplePressable>
       </View>
       ) : null}
 
-      <Modal
-        visible={moreOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMoreOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setMoreOpen(false)}>
-          <View
-            style={[
-              styles.moreSheet,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.line,
-                paddingBottom: Math.max(insets.bottom, 16),
-              },
-            ]}>
-            <Text style={[styles.moreTitle, { color: colors.text }]}>{t('Ещё разделы')}</Text>
-            {overflowTabs.map((feature) => {
-              const active = isActiveRoute(feature);
-              return (
-                <RipplePressable
-                  key={feature.key}
-                  onPress={() => navigateTo(feature)}
-                  style={StyleSheet.flatten([
-                    styles.moreItem,
-                    active ? { backgroundColor: colors.surfaceActive } : null,
-                  ])}>
-                  <AppIcon
-                    name={feature.icon}
-                    size={20}
-                    color={active ? colors.accent : colors.muted}
-                  />
-                  <Text style={[styles.moreItemLabel, { color: colors.text }]}>
-                    {t(feature.title)}
-                  </Text>
-                </RipplePressable>
-              );
-            })}
-
-            <RipplePressable
-              onPress={() => {
-                setMoreOpen(false);
-                setPagesModalOpen(true);
-              }}
-              style={styles.moreItem}>
-              <AppIcon name="filter" size={20} color={colors.muted} />
-              <Text style={[styles.moreItemLabel, { color: colors.muted }]}>
-                {t('Настроить страницы')}
-              </Text>
-            </RipplePressable>
-
-            <View style={[styles.moreProfileBlock, { borderTopColor: colors.line }]}>
-              <View style={styles.profileRow}>
-                <View style={styles.profileInfo}>
-                  <View style={styles.profileNameRow}>
-                    <Text style={[styles.profileName, { color: colors.text }]} numberOfLines={1}>
-                      {user.displayName}
-                    </Text>
-                  </View>
-                  <Text style={[styles.profileHandle, { color: colors.muted }]} numberOfLines={1}>
-                    @{user.username}
-                  </Text>
-                </View>
-
-                <RipplePressable
-                  accessibilityLabel={t('Выйти из аккаунта')}
-                  onPress={() => {
-                    setMoreOpen(false);
-                    logout();
-                  }}
-                  style={StyleSheet.flatten([
-                    styles.moreLogoutBtn,
-                    { backgroundColor: colors.surfaceSubtle },
-                  ])}>
-                  <AppIcon name="logout" size="xs" color={colors.muted} />
-                  <Text style={[styles.moreLogoutText, { color: colors.text }]}>{t('Выйти')}</Text>
-                </RipplePressable>
-              </View>
-            </View>
-          </View>
-        </Pressable>
-      </Modal>
+      <MobileSectionsSheet
+        visible={sectionsOpen}
+        features={activeFeatures}
+        currentKey={currentFeature?.key}
+        user={user}
+        onSelect={openMobileSection}
+        onCustomize={() => {
+          setSectionsOpen(false);
+          setPagesModalOpen(true);
+        }}
+        onLogout={() => {
+          setSectionsOpen(false);
+          void logout();
+        }}
+        onClose={() => setSectionsOpen(false)}
+      />
       <FocusAbandonGuardModal />
       <WorkspacePagesModal visible={pagesModalOpen} onClose={() => setPagesModalOpen(false)} />
     </View>
@@ -789,15 +753,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
-    paddingBottom: 10,
+    paddingBottom: 4,
     gap: 8,
   },
   mobileHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
     flex: 1,
     minWidth: 0,
+  },
+  mobileSwitcher: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
+    minHeight: 44,
+    marginLeft: -8,
+    paddingHorizontal: 8,
+    borderRadius: 10,
   },
   mobileBrand: {
     fontSize: 18,
@@ -819,8 +792,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingTop: 6,
-    paddingHorizontal: 8,
-    gap: 6,
+    paddingHorizontal: 4,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   mobileTab: {
@@ -828,62 +800,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     borderRadius: 8,
     gap: 3,
   },
   mobileTabLabel: {
     fontSize: 11,
-    fontWeight: '500',
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    justifyContent: 'flex-end',
-  },
-  moreSheet: {
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 14,
-    paddingHorizontal: 10,
-    gap: 2,
-  },
-  moreItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    minHeight: 46,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  moreItemLabel: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  moreTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    paddingHorizontal: 10,
-    paddingBottom: 6,
-  },
-  moreProfileBlock: {
-    marginTop: 8,
-    paddingTop: 12,
-    paddingHorizontal: 6,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  moreLogoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  moreLogoutText: {
-    fontSize: 12,
     fontWeight: '500',
   },
 });

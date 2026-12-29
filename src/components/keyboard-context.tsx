@@ -93,8 +93,15 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
         if (vv.height > baselineHeight) {
           baselineHeight = vv.height;
         }
+        // Without a focused field there is no keyboard: the window itself got shorter
+        // (browser toolbar, split screen). Treating that as a keyboard hides the tab bar.
+        if (!isEditableDomElement(document.activeElement)) {
+          baselineHeight = vv.height;
+        }
         const referenceHeight = Math.max(innerH, baselineHeight);
-        const raw = referenceHeight - vv.height - vv.offsetTop;
+        const raw = isEditableDomElement(document.activeElement)
+          ? referenceHeight - vv.height - vv.offsetTop
+          : 0;
         const nextHeight = raw > 80 ? Math.round(raw) : 0;
         const nextViewportHeight = Math.round(vv.height);
 

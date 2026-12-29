@@ -476,7 +476,7 @@ export function AdminWorkspace() {
 
               <View style={[styles.panelNote, { backgroundColor: colors.surfaceSubtle }]}>
                 <AppIcon name="filter" size="xs" color={colors.muted} />
-                <Text style={[styles.panelNoteText, { color: colors.muted }]}>{t('Обычные пользователи тоже могут настраивать свои видимые страницы через кнопку «Настроить страницы» в сайдбаре или меню «Ещё» (в рамках разрешённых ролью).')}</Text>
+                <Text style={[styles.panelNoteText, { color: colors.muted }]}>{t('Обычные пользователи тоже могут настраивать свои видимые страницы через кнопку «Настроить страницы» в сайдбаре или меню «Разделы» (в рамках разрешённых ролью).')}</Text>
               </View>
             </View>
           </View>

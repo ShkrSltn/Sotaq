@@ -286,7 +286,7 @@ function LanguageSection({ userId }: { userId: string }) {
             onPress: run(() => setHideTranslations(!hideTranslations)),
           },
           {
-            key: 'manual',
+            key: 'add',
             label: t('Добавить без перевода'),
             icon: 'edit',
             onPress: startManual,

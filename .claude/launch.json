@@ -1,6 +1,8 @@
 {
   "version": "0.0.1",
   "configurations": [
+    { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "server", "run", "dev"], "port": 4000 },
+    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "web"], "port": 8081 },
     { "name": "design-api", "runtimeExecutable": "node", "runtimeArgs": [".dev/design-api.mjs"], "port": 4001 },
     { "name": "design-web", "runtimeExecutable": "node", "runtimeArgs": [".dev/design-web.mjs"], "port": 8082 }
   ]

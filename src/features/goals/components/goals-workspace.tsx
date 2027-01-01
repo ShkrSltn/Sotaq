@@ -27,6 +27,7 @@ import {
   GoalsFeedbackOverlay,
   type SparkBurstSignal,
 } from '@/features/goals/components/goals-atmosphere';
+import { MilestoneSteps } from '@/features/goals/components/milestone-steps';
 import { YearChronometer } from '@/features/goals/components/year-chronometer';
 import {
   createYearlyAntiGoal,
@@ -958,56 +959,10 @@ export function GoalsWorkspace() {
                             ) : null}
                           </View>
                         ) : goal.type === 'milestones' && goal.milestones.length > 0 ? (
-                          <View style={styles.segmentedTrack}>
-                            {goal.milestones.map((m) => (
-                              <View
-                                key={`seg-${m.id}`}
-                                style={[
-                                  styles.segmentBar,
-                                  {
-                                    backgroundColor: m.done
-                                      ? colors.success
-                                      : colors.surfaceSubtle,
-                                  },
-                                ]}
-                              />
-                            ))}
-                          </View>
-                        ) : null}
-
-                        {/* Clickable milestones if type === 'milestones' */}
-                        {goal.type === 'milestones' && goal.milestones.length > 0 ? (
-                          <View style={styles.milestonesWrap}>
-                            {goal.milestones.map((m) => (
-                              <Pressable
-                                key={m.id}
-                                onPress={(e) => void handleToggleMilestone(goal, m.id, e)}
-                                style={styles.milestoneRow}>
-                                <View
-                                  style={[
-                                    styles.milestoneDot,
-                                    {
-                                      backgroundColor: m.done ? colors.success : 'transparent',
-                                      borderColor: m.done ? colors.success : colors.muted,
-                                    },
-                                  ]}>
-                                  {m.done ? (
-                                    <AppIcon name="check" size={10} color="#FFFFFF" />
-                                  ) : null}
-                                </View>
-                                <Text
-                                  style={[
-                                    styles.milestoneText,
-                                    {
-                                      color: m.done ? colors.muted : colors.text,
-                                      textDecorationLine: m.done ? 'line-through' : 'none',
-                                    },
-                                  ]}>
-                                  {m.label}
-                                </Text>
-                              </Pressable>
-                            ))}
-                          </View>
+                          <MilestoneSteps
+                            milestones={goal.milestones}
+                            onToggle={(id, event) => void handleToggleMilestone(goal, id, event)}
+                          />
                         ) : null}
                       </View>
                     );
@@ -1871,16 +1826,6 @@ const styles = StyleSheet.create({
     height: 24,
     marginTop: 1,
   },
-  segmentedTrack: {
-    flexDirection: 'row',
-    gap: 4,
-    height: 6,
-  },
-  segmentBar: {
-    flex: 1,
-    height: '100%',
-    borderRadius: 999,
-  },
   paceLabel: {
     fontSize: 13,
     fontWeight: '500',
@@ -1966,28 +1911,6 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 2,
     opacity: 0.65,
-  },
-  milestonesWrap: {
-    marginTop: 2,
-    gap: 7,
-  },
-  milestoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as object) : null),
-  },
-  milestoneDot: {
-    width: 17,
-    height: 17,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  milestoneText: {
-    fontSize: 14,
-    lineHeight: 19,
   },
   antiRow: {
     flexDirection: 'row',

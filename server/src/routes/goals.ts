@@ -513,6 +513,33 @@ goalsRouter.post(
   },
 );
 
+// 8b. Save the manual order of rules within a year
+goalsRouter.put(
+  '/years/:year/anti-goals/reorder',
+  zValidator('json', z.object({ orderedIds: z.array(z.string().min(1)).max(500) })),
+  async (c) => {
+    const user = c.get('user');
+    const year = parseYearParam(c.req.param('year'));
+    if (!year) return apiError(c, 'Некорректный год', 400);
+    const { orderedIds } = c.req.valid('json');
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < orderedIds.length; i += 1) {
+        await tx
+          .update(yearlyAntiGoals)
+          .set({ position: i })
+          .where(
+            and(
+              eq(yearlyAntiGoals.id, orderedIds[i]),
+              eq(yearlyAntiGoals.userId, user.id),
+              eq(yearlyAntiGoals.year, year),
+            ),
+          );
+      }
+    });
+    return c.json({ ok: true });
+  },
+);
+
 // 9. Slip (reset auto-streak, preserve best record)
 goalsRouter.post('/anti-goals/:id/slip', async (c) => {
   const user = c.get('user');

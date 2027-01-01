@@ -38,6 +38,7 @@ import {
   deleteYearlyPlan,
   getYearlyOverview,
   listYearlyPlans,
+  reorderYearlyAntiGoals,
   reorderYearlyGoals,
   saveYearlyCheckin,
   slipYearlyAntiGoal,
@@ -283,21 +284,33 @@ export function GoalsWorkspace() {
     setOverview((prev) => (prev ? { ...prev, goals: updater(prev.goals) } : prev));
   }
 
-  function handleReorderGoals(orderedIds: string[]) {
+  function saveOrder(kind: 'goals' | 'antiGoals', orderedIds: string[]) {
     const year = activeYear;
-    const byId = new Map(goals.map((g) => [g.id, g]));
-    patchActiveGoals(() => orderedIds.flatMap((id) => byId.get(id) ?? []));
+    const save = kind === 'goals' ? reorderYearlyGoals : reorderYearlyAntiGoals;
     // One at a time, so quick successive moves cannot be saved out of order.
     reorderQueue.current = reorderQueue.current
-      .then(() => reorderYearlyGoals(year, orderedIds))
+      .then(() => save(year, orderedIds))
       .catch(async () => {
         toast.show({ title: t('Не удалось сохранить порядок'), tone: 'danger' });
         const fresh = await getYearlyOverview(year).catch(() => null);
         if (!fresh) return;
         setOverview((prev) =>
-          prev?.plan.year === year ? { ...prev, goals: fresh.goals } : prev,
+          prev?.plan.year === year ? { ...prev, [kind]: fresh[kind] } : prev,
         );
       });
+  }
+
+  function handleReorderGoals(orderedIds: string[]) {
+    const byId = new Map(goals.map((g) => [g.id, g]));
+    patchActiveGoals(() => orderedIds.flatMap((id) => byId.get(id) ?? []));
+    saveOrder('goals', orderedIds);
+  }
+
+  function handleReorderAntiGoals(orderedIds: string[]) {
+    const byId = new Map(antiGoals.map((a) => [a.id, a]));
+    const next = orderedIds.flatMap((id) => byId.get(id) ?? []);
+    setOverview((prev) => (prev ? { ...prev, antiGoals: next } : prev));
+    saveOrder('antiGoals', orderedIds);
   }
 
   async function handleBumpGoal(
@@ -1022,7 +1035,11 @@ export function GoalsWorkspace() {
                   </Text>
                 </View>
 
-                {antiGoals.map((item: YearlyAntiGoalRecord, idx) => {
+                <SortableList
+                  items={antiGoals}
+                  scroll={goalsScroll}
+                  onReorder={handleReorderAntiGoals}
+                  renderItem={(item: YearlyAntiGoalRecord, idx) => {
                   const slipBtn = (
                     <Pressable
                       onPress={() =>
@@ -1076,7 +1093,6 @@ export function GoalsWorkspace() {
 
                   return (
                     <View
-                      key={item.id}
                       style={[
                         isDesktop ? styles.antiRow : styles.antiRowMobile,
                         idx < antiGoals.length - 1
@@ -1088,6 +1104,7 @@ export function GoalsWorkspace() {
                       ]}>
                       {isDesktop ? (
                         <>
+                          {antiGoals.length > 1 ? <SortableHandle /> : null}
                           <View style={styles.antiMain}>
                             <Text style={[styles.antiText, { color: colors.text }]}>
                               {item.rule}
@@ -1107,6 +1124,7 @@ export function GoalsWorkspace() {
                       ) : (
                         <>
                           <View style={styles.antiMobileTop}>
+                            {antiGoals.length > 1 ? <SortableHandle compact /> : null}
                             <Text
                               style={[
                                 styles.antiText,
@@ -1132,7 +1150,8 @@ export function GoalsWorkspace() {
                       )}
                     </View>
                   );
-                })}
+                  }}
+                />
 
                 {/* Quick inline add rule */}
                 <View

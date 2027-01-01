@@ -85,6 +85,10 @@ export async function createYearlyAntiGoal(year: number, rule: string): Promise<
   await apiClient.post(`/goals/years/${year}/anti-goals`, { rule });
 }
 
+export async function reorderYearlyAntiGoals(year: number, orderedIds: string[]): Promise<void> {
+  await apiClient.put(`/goals/years/${year}/anti-goals/reorder`, { orderedIds });
+}
+
 export async function slipYearlyAntiGoal(id: string): Promise<void> {
   await apiClient.post(`/goals/anti-goals/${encodeURIComponent(id)}/slip`, {});
 }

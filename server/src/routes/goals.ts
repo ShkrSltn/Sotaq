@@ -390,6 +390,33 @@ goalsRouter.post(
   },
 );
 
+// 5b. Save the manual order of goals within a year
+goalsRouter.put(
+  '/years/:year/goals/reorder',
+  zValidator('json', z.object({ orderedIds: z.array(z.string().min(1)).max(500) })),
+  async (c) => {
+    const user = c.get('user');
+    const year = parseYearParam(c.req.param('year'));
+    if (!year) return apiError(c, 'Некорректный год', 400);
+    const { orderedIds } = c.req.valid('json');
+    await db.transaction(async (tx) => {
+      for (let i = 0; i < orderedIds.length; i += 1) {
+        await tx
+          .update(yearlyGoals)
+          .set({ position: i })
+          .where(
+            and(
+              eq(yearlyGoals.id, orderedIds[i]),
+              eq(yearlyGoals.userId, user.id),
+              eq(yearlyGoals.year, year),
+            ),
+          );
+      }
+    });
+    return c.json({ ok: true });
+  },
+);
+
 // 6. Update Goal (progress, milestones, title, target, done, links)
 goalsRouter.patch(
   '/goals/:id',

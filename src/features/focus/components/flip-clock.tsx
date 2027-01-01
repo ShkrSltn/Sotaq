@@ -132,12 +132,15 @@ export function FlipClock({
   // Short screens keep the start button in view at the expense of the dial
   const mobileDialSize = Math.min(
     308,
-    Math.max(172, Math.round(Math.min(winW - 40, winH * (winH < 640 ? 0.31 : 0.38)))),
+    Math.max(146, Math.round(Math.min(winW - 40, winH * (winH < 640 ? 0.26 : 0.38)))),
   );
-  const dialSize = isDesktop ? 356 : mobileDialSize;
+  // 398: everything around the dial on a low desktop window
+  const dialSize = isDesktop
+    ? Math.max(180, Math.min(356, winH - 398))
+    : mobileDialSize;
   const center = dialSize / 2;
   const outerR = center - 8;
-  const fontSize = isDesktop ? 98 : Math.round(dialSize * 0.27);
+  const fontSize = Math.round(dialSize * (isDesktop ? 0.275 : 0.27));
 
   const clampedProgress = Math.max(0, Math.min(1, progress));
   const litTicks = Math.round(clampedProgress * TICK_COUNT);

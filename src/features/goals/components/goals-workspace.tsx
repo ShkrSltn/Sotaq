@@ -13,6 +13,7 @@ import {
 import { AppIcon } from '@/components/app-icon';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ScreenLoader } from '@/components/screen-loader';
+import { SortableHandle, SortableList, useSortableScroll } from '@/components/sortable-list';
 import { useToast } from '@/components/toast-context';
 import {
   buildCoachVerdict,
@@ -37,6 +38,7 @@ import {
   deleteYearlyPlan,
   getYearlyOverview,
   listYearlyPlans,
+  reorderYearlyGoals,
   saveYearlyCheckin,
   slipYearlyAntiGoal,
   updateYearlyGoal,
@@ -67,6 +69,9 @@ export function GoalsWorkspace() {
   const [plans, setPlans] = useState<YearlyPlanRecord[]>([]);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [overview, setOverview] = useState<YearlyOverviewPayload | null>(null);
+
+  const { scroll: goalsScroll, scrollRef, scrollProps } = useSortableScroll();
+  const reorderQueue = useRef<Promise<void>>(Promise.resolve());
 
   // Theme inline edit
   const [editingTheme, setEditingTheme] = useState(false);
@@ -278,6 +283,23 @@ export function GoalsWorkspace() {
     setOverview((prev) => (prev ? { ...prev, goals: updater(prev.goals) } : prev));
   }
 
+  function handleReorderGoals(orderedIds: string[]) {
+    const year = activeYear;
+    const byId = new Map(goals.map((g) => [g.id, g]));
+    patchActiveGoals(() => orderedIds.flatMap((id) => byId.get(id) ?? []));
+    // One at a time, so quick successive moves cannot be saved out of order.
+    reorderQueue.current = reorderQueue.current
+      .then(() => reorderYearlyGoals(year, orderedIds))
+      .catch(async () => {
+        toast.show({ title: t('Не удалось сохранить порядок'), tone: 'danger' });
+        const fresh = await getYearlyOverview(year).catch(() => null);
+        if (!fresh) return;
+        setOverview((prev) =>
+          prev?.plan.year === year ? { ...prev, goals: fresh.goals } : prev,
+        );
+      });
+  }
+
   async function handleBumpGoal(
     goal: YearlyGoalRecord,
     delta: number,
@@ -413,6 +435,8 @@ export function GoalsWorkspace() {
   return (
     <View ref={screenRef} style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
+        ref={scrollRef}
+        {...scrollProps}
         contentContainerStyle={[
           styles.scrollContent,
           !isDesktop ? styles.scrollContentMobile : null,
@@ -609,7 +633,11 @@ export function GoalsWorkspace() {
                     </Text>
                   </View>
                 ) : (
-                  goals.map((goal, idx) => {
+                  <SortableList
+                    items={goals}
+                    scroll={goalsScroll}
+                    onReorder={handleReorderGoals}
+                    renderItem={(goal, idx) => {
                     const pct = computeGoalProgress(goal);
                     const pace = computeGoalPace(goal, timeMetrics.elapsedPercent);
                     const paceColor =
@@ -766,7 +794,6 @@ export function GoalsWorkspace() {
 
                     return (
                       <View
-                        key={goal.id}
                         style={[
                           styles.goalRow,
                           !isDesktop ? styles.goalRowMobile : null,
@@ -779,6 +806,7 @@ export function GoalsWorkspace() {
                         ]}>
                         {isDesktop ? (
                           <View style={styles.goalHeader}>
+                            {goals.length > 1 ? <SortableHandle /> : null}
                             {goal.type === 'binary' ? (
                               <Pressable
                                 accessibilityLabel={
@@ -833,6 +861,7 @@ export function GoalsWorkspace() {
                         ) : (
                           <View style={styles.goalMobileStack}>
                             <View style={styles.goalMobileTop}>
+                              {goals.length > 1 ? <SortableHandle compact /> : null}
                               {goal.type === 'binary' ? (
                                 <Pressable
                                   accessibilityLabel={
@@ -969,7 +998,8 @@ export function GoalsWorkspace() {
                         ) : null}
                       </View>
                     );
-                  })
+                    }}
+                  />
                 )}
               </View>
 

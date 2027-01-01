@@ -1760,4 +1760,6 @@ export const en: Record<string, string> = {
   "Без звука": "No sound",
   "Фоновый звук": "Background sound",
   "Назад к таймеру": "Back to timer",
+  "Переместить": "Move",
+  "Не удалось сохранить порядок": "Could not save the order",
 };

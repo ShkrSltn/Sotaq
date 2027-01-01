@@ -1,6 +1,15 @@
 import { router } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -162,6 +171,9 @@ function AmbientButton({ colors }: { colors: ThemeColors }) {
   );
 }
 
+/** Below this height the roomy desktop spacing does not fit around the dial. */
+const ROOMY_HEIGHT = 880;
+
 type Props = {
   colors: ThemeColors;
   isDesktop: boolean;
@@ -184,6 +196,8 @@ export function FocusStudioStage({ colors, isDesktop, allowQuiet, onOpenTaskPick
 
   const isFlowFocus = focus.stage === 'flow';
   const isBreak = focus.stage === 'break';
+  const { height: windowHeight } = useWindowDimensions();
+  const compact = !isDesktop || windowHeight < ROOMY_HEIGHT;
   const isPaused = focus.sessionStarted && !focus.isRunning;
   const accentColor = isBreak ? colors.info : colors.modules.focus;
 
@@ -345,9 +359,9 @@ export function FocusStudioStage({ colors, isDesktop, allowQuiet, onOpenTaskPick
           </View>
         </View>
       ) : (
-        <View style={[styles.clockCenter, !isDesktop ? styles.clockCenterMobile : null]}>
+        <View style={[styles.clockCenter, compact ? styles.clockCenterCompact : null]}>
           {/* Fixed-height upper slot (Linked Task on Focus / Breathing Halo on Break) */}
-          <View style={[styles.upperSlot, !isDesktop ? styles.upperSlotMobile : null]}>
+          <View style={[styles.upperSlot, compact ? styles.upperSlotCompact : null]}>
             {!isBreak ? (
               focus.linkedTarget ? (
                 <View style={styles.goalActiveRow}>
@@ -396,7 +410,7 @@ export function FocusStudioStage({ colors, isDesktop, allowQuiet, onOpenTaskPick
             ) : (
               <BreathingHalo
                 active={focus.isRunning}
-                compact={!isDesktop}
+                compact={compact}
                 accentColor={accentColor}
                 colors={colors}
               />
@@ -456,6 +470,7 @@ export function FocusStudioStage({ colors, isDesktop, allowQuiet, onOpenTaskPick
           {/* Clean Transport Controls */}
           <View style={styles.transportRow}>
             {/* While running, one button on each side keeps the main one centred */}
+            {(AMBIENT_SUPPORTED && !isBreak) || focus.sessionStarted ? (
             <QuietFade style={styles.transportSide}>
               {AMBIENT_SUPPORTED && !isBreak ? (
                 <AmbientButton colors={colors} />
@@ -471,6 +486,7 @@ export function FocusStudioStage({ colors, isDesktop, allowQuiet, onOpenTaskPick
                 </RipplePressable>
               ) : null}
             </QuietFade>
+            ) : null}
 
             <RipplePressable
               onPress={focus.toggle}
@@ -700,7 +716,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     gap: 16,
   },
-  clockCenterMobile: {
+  clockCenterCompact: {
     paddingVertical: 2,
     gap: 6,
   },
@@ -709,8 +725,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  upperSlotMobile: {
-    height: 44,
+  upperSlotCompact: {
+    height: 52,
   },
   subMetaSlot: {
     height: 32,

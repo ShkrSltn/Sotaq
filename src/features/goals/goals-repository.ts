@@ -73,6 +73,10 @@ export async function updateYearlyGoal(
   await apiClient.patch(`/goals/goals/${encodeURIComponent(id)}`, patch);
 }
 
+export async function reorderYearlyGoals(year: number, orderedIds: string[]): Promise<void> {
+  await apiClient.put(`/goals/years/${year}/goals/reorder`, { orderedIds });
+}
+
 export async function deleteYearlyGoal(id: string): Promise<void> {
   await apiClient.delete(`/goals/goals/${encodeURIComponent(id)}`);
 }
